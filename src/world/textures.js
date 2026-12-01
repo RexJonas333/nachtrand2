@@ -1,0 +1,269 @@
+// Prozedurale, kachelbare Texturen. Keine Bilddateien: alles entsteht beim Laden aus Rauschen.
+import * as THREE from 'three';
+import { rng, clamp, smoothstep, lerp } from '../core/math.js';
+
+// Periodisches Wertrauschen (kachelbar) als fBm, Werte ~0..1
+function periodicFbm(size, baseFreq, octaves, seed, gain = 0.5) {
+  const out = new Float32Array(size * size);
+  let amp = 1, freq = baseFreq, norm = 0;
+  for (let o = 0; o < octaves; o++) {
+    const r = rng(seed + o * 101);
+    const g = new Float32Array(freq * freq);
+    for (let k = 0; k < g.length; k++) g[k] = r();
+    for (let y = 0; y < size; y++) {
+      const fy = y / size * freq, y0 = Math.floor(fy), ty = fy - y0, sy = ty * ty * (3 - 2 * ty);
+      const ya = (y0 % freq) * freq, yb = ((y0 + 1) % freq) * freq;
+      for (let x = 0; x < size; x++) {
+        const fx = x / size * freq, x0 = Math.floor(fx), tx = fx - x0, sx = tx * tx * (3 - 2 * tx);
+        const xa = x0 % freq, xb = (x0 + 1) % freq;
+        const v = lerp(lerp(g[ya + xa], g[ya + xb], sx), lerp(g[yb + xa], g[yb + xb], sx), sy);
+        out[y * size + x] += v * amp;
+      }
+    }
+    norm += amp; amp *= gain; freq *= 2;
+  }
+  for (let k = 0; k < out.length; k++) out[k] /= norm;
+  return out;
+}
+
+// Zellrauschen (kachelbar) für Steine, Risse und Kiesel: liefert Abstand zum nächsten Zellpunkt
+function periodicCells(size, cells, seed) {
+  const r = rng(seed);
+  const pts = [];
+  for (let j = 0; j < cells; j++) for (let i = 0; i < cells; i++) pts.push([(i + r()) / cells, (j + r()) / cells]);
+  const f1 = new Float32Array(size * size), f2 = new Float32Array(size * size), id = new Float32Array(size * size);
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const u = x / size, v = y / size;
+    const ci = Math.floor(u * cells), cj = Math.floor(v * cells);
+    let d1 = 9, d2 = 9, best = 0;
+    for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+      const ii = (ci + di + cells) % cells, jj = (cj + dj + cells) % cells;
+      const p = pts[jj * cells + ii];
+      const px = p[0] + Math.floor((ci + di) / cells) * 1 + (ci + di < 0 ? 0 : 0);
+      let dx = p[0] - u, dy = p[1] - v;
+      dx -= Math.round(dx); dy -= Math.round(dy);
+      const d = Math.hypot(dx, dy) * cells;
+      if (d < d1) { d2 = d1; d1 = d; best = jj * cells + ii; } else if (d < d2) d2 = d;
+      void px;
+    }
+    const k = y * size + x; f1[k] = d1; f2[k] = d2; id[k] = (best * 0.6180339) % 1;
+  }
+  return { f1, f2, id };
+}
+
+function toTexture(size, fill, { srgb = true, alpha = false } = {}) {
+  const data = new Uint8Array(size * size * 4);
+  const c = [0, 0, 0, 255];
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    c[3] = 255;
+    fill(x, y, y * size + x, c);
+    const k = (y * size + x) * 4;
+    data[k] = clamp(c[0], 0, 255); data[k + 1] = clamp(c[1], 0, 255); data[k + 2] = clamp(c[2], 0, 255); data[k + 3] = alpha ? clamp(c[3], 0, 255) : 255;
+  }
+  const t = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.magFilter = THREE.LinearFilter;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.generateMipmaps = true;
+  if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+  t.needsUpdate = true;
+  return t;
+}
+
+const mixC = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+
+export function makeTerrainTextures(seed = 7) {
+  const S = 512;
+  // --- Wiesenboden: Erde mit Grasfilz und Halmstrichen ---
+  const n1 = periodicFbm(S, 8, 6, seed), n2 = periodicFbm(S, 32, 4, seed + 3), n3 = periodicFbm(S, 64, 3, seed + 5);
+  const grass = toTexture(S, (x, y, k, c) => {
+    const soil = [74, 58, 38], mossD = [52, 72, 30], mossL = [104, 124, 52], dry = [134, 122, 70];
+    let col = mixC(mossD, mossL, smoothstep(0.35, 0.7, n2[k]));
+    col = mixC(col, dry, smoothstep(0.62, 0.8, n1[k]) * 0.6);
+    col = mixC(col, soil, smoothstep(0.55, 0.75, n3[k]) * 0.45);
+    const streak = Math.sin((x * 0.9 + y * 0.35 + n2[k] * 40)) * 0.5 + 0.5;
+    const f = 0.88 + 0.22 * streak * n3[k];
+    c[0] = col[0] * f; c[1] = col[1] * f; c[2] = col[2] * f;
+  });
+  // --- Fels: Schichten, Flechten, Risse ---
+  const r1 = periodicFbm(S, 4, 6, seed + 11), r2 = periodicFbm(S, 16, 5, seed + 13);
+  const rc = periodicCells(S, 6, seed + 17);
+  const rock = toTexture(S, (x, y, k, c) => {
+    const strata = Math.sin(y / S * Math.PI * 2 * 9 + r1[k] * 9) * 0.5 + 0.5;
+    let col = mixC([92, 88, 82], [142, 134, 122], r2[k] * 0.7 + strata * 0.3);
+    col = mixC(col, [106, 112, 76], smoothstep(0.62, 0.78, r1[k]) * 0.55);           // Flechten
+    const crack = smoothstep(0.035, 0.0, rc.f2[k] - rc.f1[k]) * smoothstep(0.45, 0.65, r1[k]);
+    col = mixC(col, [52, 48, 44], crack * 0.5);
+    const facet = 0.94 + 0.1 * rc.id[k] + 0.12 * (r2[k] - 0.5);
+    c[0] = col[0] * facet; c[1] = col[1] * facet; c[2] = col[2] * facet;
+  });
+  // --- Sand: feine Körnung, Rippel ---
+  const s1 = periodicFbm(S, 8, 4, seed + 21), sg = periodicFbm(S, 128, 2, seed + 23);
+  const sand = toTexture(S, (x, y, k, c) => {
+    const ripple = Math.sin((y + s1[k] * 60) / S * Math.PI * 2 * 22) * 0.5 + 0.5;
+    let col = mixC([176, 156, 118], [212, 194, 152], ripple * 0.4 + s1[k] * 0.6);
+    const g = (sg[k] - 0.5) * 50;
+    c[0] = col[0] + g; c[1] = col[1] + g; c[2] = col[2] + g * 0.9;
+  });
+  // --- Weg: festgetretene Erde mit Kieseln ---
+  const p1 = periodicFbm(S, 8, 5, seed + 31), pc = periodicCells(S, 40, seed + 33);
+  const path = toTexture(S, (x, y, k, c) => {
+    let col = mixC([96, 76, 54], [138, 114, 82], p1[k]);
+    const pebble = smoothstep(0.42, 0.3, pc.f1[k]);
+    col = mixC(col, mixC([112, 100, 86], [150, 136, 116], pc.id[k]), pebble * 0.5 * smoothstep(0.35, 0.65, p1[k] + pc.id[k] * 0.4));
+    const shade = 1 - smoothstep(0.3, 0.45, pc.f1[k]) * pebble * 0.15;
+    c[0] = col[0] * shade; c[1] = col[1] * shade; c[2] = col[2] * shade;
+  });
+  return { grass, rock, sand, path };
+}
+
+// Blätter-Atlas: 2×2 Felder mit Blattbüscheln (Laub, Birke, Kiefernnadeln, Busch)
+export function makeLeafAtlas(seed = 3) {
+  const S = 512, cv = document.createElement('canvas');
+  cv.width = cv.height = S;
+  const g = cv.getContext('2d');
+  const r = rng(seed);
+  const cell = S / 2;
+  const drawLeaf = (x, y, len, wid, ang, col) => {
+    g.save(); g.translate(x, y); g.rotate(ang);
+    g.fillStyle = col; g.beginPath(); g.moveTo(0, 0);
+    g.quadraticCurveTo(wid, len * 0.45, 0, len); g.quadraticCurveTo(-wid, len * 0.45, 0, 0); g.fill();
+    g.strokeStyle = 'rgba(30,40,10,0.35)'; g.lineWidth = 1; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, len * 0.9); g.stroke();
+    g.restore();
+  };
+  const tones = (h, s, l) => `hsl(${h + r.range(-8, 8)},${s + r.range(-8, 8)}%,${l + r.range(-10, 10)}%)`;
+  const cluster = (ox, oy, kind) => {
+    const cx = ox + cell / 2, cy = oy + cell / 2;
+    if (kind === 2) { // Kiefer: Nadelfächer
+      for (let b = 0; b < 16; b++) {
+        const bx = cx + r.range(-75, 75), by = cy + r.range(-75, 75);
+        const a0 = r.range(0, 6.28);
+        for (let n = 0; n < 48; n++) {
+          const a = a0 + r.range(-1.2, 1.2), l = r.range(22, 42);
+          g.strokeStyle = tones(105, 32, 24); g.lineWidth = 2;
+          g.beginPath(); g.moveTo(bx, by); g.lineTo(bx + Math.cos(a) * l, by + Math.sin(a) * l); g.stroke();
+        }
+      }
+      return;
+    }
+    const count = kind === 3 ? 120 : 105;
+    for (let n = 0; n < count; n++) {
+      const a = r.range(0, 6.28), d = Math.sqrt(r()) * 100;
+      const x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d;
+      const len = kind === 1 ? r.range(16, 24) : r.range(22, 34), wid = kind === 1 ? len * 0.55 : len * 0.42;
+      const col = kind === 1 ? tones(78, 50, 40) : kind === 3 ? tones(96, 38, 26) : tones(92, 44, 28);
+      drawLeaf(x, y, len, wid, r.range(0, 6.28), col);
+    }
+  };
+  cluster(0, 0, 0); cluster(cell, 0, 1); cluster(0, cell, 2); cluster(cell, cell, 3);
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.premultiplyAlpha = false;
+  return t;
+}
+
+// Blüten-Atlas: 4 Felder (Margerite, Hahnenfuß, Glockenblume-Violett, Halm mit Rispe)
+export function makeFlowerAtlas() {
+  const S = 256, cv = document.createElement('canvas'); cv.width = cv.height = S;
+  const g = cv.getContext('2d'), c = S / 2;
+  const stem = (x, y0, y1) => { g.strokeStyle = '#3e5a22'; g.lineWidth = 3; g.beginPath(); g.moveTo(x, y1); g.quadraticCurveTo(x + 6, (y0 + y1) / 2, x, y0); g.stroke(); };
+  const bloom = (ox, oy, petals, rad, col, center) => {
+    const x = ox + c / 2, y = oy + 40; stem(x, y, oy + c);
+    for (let p = 0; p < petals; p++) { const a = p / petals * 6.28; g.fillStyle = col; g.beginPath(); g.ellipse(x + Math.cos(a) * rad, y + Math.sin(a) * rad, rad * 0.95, rad * 0.45, a, 0, 6.28); g.fill(); }
+    g.fillStyle = center; g.beginPath(); g.arc(x, y, rad * 0.55, 0, 6.28); g.fill();
+  };
+  bloom(0, 0, 12, 13, '#f3efe4', '#e3b52a');
+  bloom(c, 0, 5, 12, '#f2cf2e', '#c98a12');
+  // Glockenblumen
+  { const x = c / 2, oy = c; stem(x, oy + 20, oy + c); for (let k = 0; k < 4; k++) { const yy = oy + 26 + k * 18; g.fillStyle = '#7d5fc4'; g.beginPath(); g.moveTo(x + (k % 2 ? 8 : -8), yy); g.lineTo(x + (k % 2 ? 22 : -22), yy + 16); g.lineTo(x + (k % 2 ? 2 : -2), yy + 16); g.fill(); } }
+  // Rispengras
+  { const x = c + c / 2, oy = c; stem(x, oy + 10, oy + c); for (let k = 0; k < 14; k++) { g.fillStyle = '#b8a670'; g.beginPath(); g.ellipse(x + (k % 2 ? 6 : -6), oy + 14 + k * 6, 5, 2.5, k % 2 ? 0.6 : -0.6, 0, 6.28); g.fill(); } }
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+// Rinde: senkrechte Furchen
+export function makeBarkTexture(seed = 41, birch = false) {
+  const S = 256;
+  const n = periodicFbm(S, 8, 5, seed), f = periodicFbm(S, 32, 3, seed + 1);
+  return toTexture(S, (x, y, k, c) => {
+    if (birch) {
+      const band = smoothstep(0.62, 0.7, periodicSample(n, S, x * 4, y * 0.25));
+      const col = mixC([226, 222, 210], [42, 38, 34], band * 0.9);
+      c[0] = col[0] * (0.9 + 0.1 * f[k]); c[1] = col[1] * (0.9 + 0.1 * f[k]); c[2] = col[2] * (0.9 + 0.1 * f[k]);
+      return;
+    }
+    const groove = Math.abs(Math.sin((x / S * 14 + n[k] * 3) * Math.PI));
+    const col = mixC([46, 34, 26], [104, 86, 66], groove * 0.7 + f[k] * 0.3);
+    c[0] = col[0]; c[1] = col[1]; c[2] = col[2];
+  });
+}
+function periodicSample(arr, S, x, y) { const xi = ((Math.floor(x) % S) + S) % S, yi = ((Math.floor(y) % S) + S) % S; return arr[yi * S + xi]; }
+
+// Wasser-Normalenkarte aus kachelbarem Rauschen
+export function makeWaterNormals(seed = 61) {
+  const S = 256;
+  const h = periodicFbm(S, 8, 5, seed, 0.55);
+  return toTexture(S, (x, y, k, c) => {
+    const hx = h[y * S + ((x + 1) % S)] - h[y * S + ((x - 1 + S) % S)];
+    const hy = h[((y + 1) % S) * S + x] - h[((y - 1 + S) % S) * S + x];
+    const nx = -hx * 6, ny = -hy * 6, nz = 1, l = Math.hypot(nx, ny, nz);
+    c[0] = (nx / l * 0.5 + 0.5) * 255; c[1] = (ny / l * 0.5 + 0.5) * 255; c[2] = (nz / l * 0.5 + 0.5) * 255;
+  }, { srgb: false });
+}
+
+// Leinen für die Laken: Webstruktur mit eingesticktem Kartengitter
+export function makeLinenTexture() {
+  const S = 256;
+  const n = periodicFbm(S, 16, 3, 91);
+  return toTexture(S, (x, y, k, c) => {
+    const weave = ((x & 1) ^ (y & 1)) ? 0.96 : 1.0;
+    let v = (232 + n[k] * 18) * weave;
+    const grid = (x % 64 === 0 || y % 64 === 0) ? 1 : 0;
+    const cont = Math.abs(Math.sin(Math.hypot(x - 128, y - 140) * 0.09 + n[k] * 3)) < 0.06 ? 1 : 0;
+    const ink = Math.max(grid * 0.5, cont * 0.35);
+    c[0] = lerp(v, 70, ink); c[1] = lerp(v * 0.98, 86, ink); c[2] = lerp(v * 0.93, 120, ink);
+  });
+}
+
+// Gesicht der Kartografin: eine Kompassrose auf Pergament (Nadel separat als Mesh)
+export function makeCompassFace() {
+  const S = 256, cv = document.createElement('canvas'); cv.width = cv.height = S;
+  const g = cv.getContext('2d'), c = S / 2;
+  const grd = g.createRadialGradient(c, c, 10, c, c, c);
+  grd.addColorStop(0, '#f1e6cc'); grd.addColorStop(1, '#cdb88d');
+  g.fillStyle = grd; g.fillRect(0, 0, S, S);
+  g.strokeStyle = '#6a4a26'; g.lineWidth = 3; g.beginPath(); g.arc(c, c, c * 0.86, 0, 6.28); g.stroke();
+  g.lineWidth = 1; g.beginPath(); g.arc(c, c, c * 0.78, 0, 6.28); g.stroke();
+  for (let i = 0; i < 32; i++) { const a = i / 32 * 6.28, r0 = c * (i % 4 ? 0.8 : 0.72); g.beginPath(); g.moveTo(c + Math.cos(a) * r0, c + Math.sin(a) * r0); g.lineTo(c + Math.cos(a) * c * 0.86, c + Math.sin(a) * c * 0.86); g.stroke(); }
+  // achtstrahliger Stern
+  for (let i = 0; i < 8; i++) {
+    const a = i / 8 * 6.28 - Math.PI / 2, long = i % 2 === 0, r0 = long ? c * 0.66 : c * 0.42, w = long ? 0.16 : 0.2;
+    g.fillStyle = i % 2 ? '#9a7442' : '#3c2c1c';
+    g.beginPath(); g.moveTo(c, c); g.lineTo(c + Math.cos(a - w) * r0 * 0.35, c + Math.sin(a - w) * r0 * 0.35); g.lineTo(c + Math.cos(a) * r0, c + Math.sin(a) * r0); g.closePath(); g.fill();
+    g.fillStyle = i % 2 ? '#c9a46a' : '#6b5232';
+    g.beginPath(); g.moveTo(c, c); g.lineTo(c + Math.cos(a + w) * r0 * 0.35, c + Math.sin(a + w) * r0 * 0.35); g.lineTo(c + Math.cos(a) * r0, c + Math.sin(a) * r0); g.closePath(); g.fill();
+  }
+  g.fillStyle = '#3c2c1c'; g.font = 'bold 22px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText('N', c, c - c * 0.92 + 14); g.fillText('S', c, c + c * 0.92 - 14); g.fillText('O', c + c * 0.92 - 14, c); g.fillText('W', c - c * 0.92 + 14, c);
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+
+export function applyAnisotropy(list, renderer) {
+  const max = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  for (const t of list) { t.anisotropy = max; t.needsUpdate = true; }
+}
+
+// Holz: Planken mit Maserung
+export function makeWoodTexture(seed = 71) {
+  const S = 256;
+  const n = periodicFbm(S, 4, 5, seed), f = periodicFbm(S, 64, 2, seed + 2);
+  return toTexture(S, (x, y, k, c) => {
+    const ring = Math.sin((y / S * 40 + n[k] * 8) * Math.PI) * 0.5 + 0.5;
+    const plank = (x % 64 < 2) ? 0.55 : 1;
+    const col = mixC([70, 50, 34], [128, 98, 68], ring * 0.6 + f[k] * 0.4);
+    c[0] = col[0] * plank; c[1] = col[1] * plank; c[2] = col[2] * plank;
+  });
+}

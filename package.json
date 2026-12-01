@@ -1,0 +1,8 @@
+{
+  "name": "nachtrand2",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Nachtrand II – Das Archipel Unterlid. Surrealistisches Traum-Spiel im Browser.",
+  "scripts": { "start": "python -m http.server 8000" }
+}

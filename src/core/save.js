@@ -1,0 +1,69 @@
+// Spielstand und Einstellungen in localStorage. Versioniert, mit sauberem Rückfall bei kaputten Daten.
+import { STORAGE } from './config.js';
+
+const SAVE_VERSION = 1;
+
+export function freshSave() {
+  return {
+    v: SAVE_VERSION,
+    created: Date.now(),
+    playTime: 0,
+    hour: null,
+    pos: null,              // [x, y, z, yaw]
+    beacons: {},            // id -> true
+    flotsam: {},            // id -> Zeitpunkt
+    surveyed: {},           // id -> true
+    reveal: null,           // Karten-Aufdeckung als Base64 (64×64 Bit)
+    flags: {},
+  };
+}
+
+export class SaveStore {
+  constructor() { this.data = freshSave(); }
+  exists() { try { return !!localStorage.getItem(STORAGE.save); } catch { return false; } }
+  load() {
+    try {
+      const raw = localStorage.getItem(STORAGE.save);
+      if (!raw) return false;
+      const d = JSON.parse(raw);
+      if (!d || d.v !== SAVE_VERSION) return false;
+      this.data = Object.assign(freshSave(), d);
+      return true;
+    } catch (e) { console.warn('Spielstand unlesbar', e); return false; }
+  }
+  write() {
+    try { localStorage.setItem(STORAGE.save, JSON.stringify(this.data)); return true; } catch (e) { console.warn('Speichern fehlgeschlagen', e); return false; }
+  }
+  reset() { this.data = freshSave(); }
+  wipe() { try { localStorage.removeItem(STORAGE.save); } catch { /* egal */ } this.reset(); }
+}
+
+// Qualitätsstufen: alles, was die Grafikkarte belastet, an einer Stelle
+export const PRESETS = {
+  niedrig: { label: 'Niedrig', pixelRatio: 0.75, shadows: false, shadowSize: 1024, ao: false, bloom: false, smaa: false, grass: 22000, grassFar: 0, env: false, lod: 0.7, water: 0.7 },
+  mittel: { label: 'Mittel', pixelRatio: 1.0, shadows: true, shadowSize: 1024, ao: false, bloom: true, smaa: true, grass: 60000, grassFar: 14000, env: true, lod: 1.0, water: 1.0 },
+  hoch: { label: 'Hoch', pixelRatio: 1.0, shadows: true, shadowSize: 2048, ao: true, bloom: true, smaa: true, grass: 100000, grassFar: 24000, env: true, lod: 1.25, water: 1.0 },
+  ultra: { label: 'Ultra', pixelRatio: 1.0, shadows: true, shadowSize: 4096, ao: true, bloom: true, smaa: true, grass: 180000, grassFar: 50000, env: true, lod: 1.6, water: 1.0 },
+};
+export const PRESET_ORDER = ['niedrig', 'mittel', 'hoch', 'ultra'];
+
+export function defaultSettings() {
+  return {
+    preset: 'hoch', autoQuality: true, resScale: 1.0,
+    fov: 62, sensitivity: 1.0, invertY: false,
+    master: 0.8, music: 0.6, sfx: 0.8, ambience: 0.8,
+    subtitles: true, subtitleBg: false, uiScale: 1.0,
+    reduceMotion: false, grain: true, showFps: false,
+    dayMinutes: 24,
+  };
+}
+
+export class Settings {
+  constructor() { this.data = defaultSettings(); this.load(); }
+  load() {
+    try { const raw = localStorage.getItem(STORAGE.settings); if (raw) Object.assign(this.data, JSON.parse(raw)); } catch { /* Standard */ }
+    if (!PRESETS[this.data.preset]) this.data.preset = 'hoch';
+  }
+  write() { try { localStorage.setItem(STORAGE.settings, JSON.stringify(this.data)); } catch { /* egal */ } }
+  get preset() { return PRESETS[this.data.preset]; }
+}

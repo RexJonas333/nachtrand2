@@ -1,0 +1,173 @@
+// Klang ohne Dateien: Wind, Brandung, Grillen, Vögel, Musik-Flächen und Geräusche entstehen per Web Audio.
+import { clamp, rng } from '../core/math.js';
+
+export class Audio {
+  constructor(settings) {
+    this.settings = settings;
+    this.ctx = null;
+    this.ready = false;
+    this.r = rng(99);
+    this.state = { wind: 0.5, sea: 0.5, night: 0, forest: 0, height: 0, underwater: 0 };
+    this.nextChord = 0; this.nextBox = 0; this.nextBird = 0; this.nextCricket = 0;
+    this.chordIdx = 0;
+  }
+
+  start() {
+    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    const c = this.ctx = new AC();
+    this.master = c.createGain();
+    const comp = c.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 3;
+    this.master.connect(comp); comp.connect(c.destination);
+    this.bus = {};
+    for (const k of ['music', 'sfx', 'ambience']) { this.bus[k] = c.createGain(); this.bus[k].connect(this.master); }
+    // Hall für Musik und Stimmen
+    this.reverb = c.createConvolver(); this.reverb.buffer = this.impulse(3.2, 2.4);
+    const rv = c.createGain(); rv.gain.value = 0.55; this.reverb.connect(rv); rv.connect(this.master);
+    this.noiseBuf = this.makeNoise(2);
+    // Wind
+    this.wind = this.loopNoise(); this.windF = c.createBiquadFilter(); this.windF.type = 'bandpass'; this.windF.Q.value = 0.7;
+    this.windG = c.createGain(); this.windG.gain.value = 0;
+    this.wind.connect(this.windF); this.windF.connect(this.windG); this.windG.connect(this.bus.ambience);
+    // Brandung
+    this.sea = this.loopNoise(); this.seaF = c.createBiquadFilter(); this.seaF.type = 'lowpass'; this.seaF.frequency.value = 520;
+    this.seaG = c.createGain(); this.seaG.gain.value = 0;
+    this.sea.connect(this.seaF); this.seaF.connect(this.seaG); this.seaG.connect(this.bus.ambience);
+    this.applyVolumes();
+    this.ready = true;
+  }
+
+  applyVolumes() {
+    if (!this.ctx) return;
+    const s = this.settings.data, t = this.ctx.currentTime;
+    this.master.gain.setTargetAtTime(s.master, t, 0.1);
+    this.bus.music.gain.setTargetAtTime(s.music * 0.5, t, 0.1);
+    this.bus.sfx.gain.setTargetAtTime(s.sfx, t, 0.1);
+    this.bus.ambience.gain.setTargetAtTime(s.ambience, t, 0.1);
+  }
+
+  makeNoise(sec) {
+    const c = this.ctx, b = c.createBuffer(1, c.sampleRate * sec, c.sampleRate), d = b.getChannelData(0);
+    let last = 0;
+    for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; last = (last + 0.02 * w) / 1.02; d[i] = w * 0.6 + last * 3; }
+    return b;
+  }
+  impulse(sec, decay) {
+    const c = this.ctx, len = c.sampleRate * sec, b = c.createBuffer(2, len, c.sampleRate);
+    for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay); }
+    return b;
+  }
+  loopNoise() { const s = this.ctx.createBufferSource(); s.buffer = this.noiseBuf; s.loop = true; s.start(); return s; }
+
+  // Kurzer Rauschstoß durch Filter
+  burst({ type = 'bandpass', f = 1000, q = 1, dur = 0.08, gain = 0.3, attack = 0.004, bus = 'sfx', delay = 0, rate = 1 }) {
+    const c = this.ctx, t = c.currentTime + delay;
+    const s = c.createBufferSource(); s.buffer = this.noiseBuf; s.playbackRate.value = rate;
+    const fl = c.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q;
+    const g = c.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + attack); g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+    s.connect(fl); fl.connect(g); g.connect(this.bus[bus]);
+    s.start(t, Math.random() * 1.5); s.stop(t + dur + 0.05);
+    return fl;
+  }
+  tone({ f = 440, type = 'sine', dur = 0.3, gain = 0.2, attack = 0.005, bus = 'sfx', delay = 0, slide = 0, rev = 0 }) {
+    const c = this.ctx, t = c.currentTime + delay;
+    const o = c.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t);
+    if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(20, f * slide), t + dur);
+    const g = c.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + attack); g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+    o.connect(g); g.connect(this.bus[bus]);
+    if (rev) { const rg = this.ctx.createGain(); rg.gain.value = rev; g.connect(rg); rg.connect(this.reverb); }
+    o.start(t); o.stop(t + dur + 0.05);
+  }
+
+  play(name, o = {}) {
+    if (!this.ready) return;
+    const r = this.r;
+    switch (name) {
+      case 'step': {
+        const s = o.surface, k = o.run ? 1.3 : 1;
+        if (s === 'wood') { this.tone({ f: 150 + r() * 30, dur: 0.12, gain: 0.18 * k, type: 'triangle', slide: 0.6 }); this.burst({ type: 'lowpass', f: 700, dur: 0.07, gain: 0.12 * k }); }
+        else if (s === 'sand') this.burst({ type: 'highpass', f: 2600 + r() * 800, dur: 0.12, gain: 0.07 * k, attack: 0.02 });
+        else if (s === 'rock') { this.burst({ type: 'bandpass', f: 1100 + r() * 400, q: 2, dur: 0.06, gain: 0.16 * k }); this.burst({ type: 'highpass', f: 4000, dur: 0.03, gain: 0.05 }); }
+        else if (s === 'path') this.burst({ type: 'bandpass', f: 1500 + r() * 500, q: 0.8, dur: 0.09, gain: 0.12 * k });
+        else this.burst({ type: 'bandpass', f: 2400 + r() * 1200, q: 0.6, dur: 0.11, gain: 0.08 * k, attack: 0.015 });
+        break;
+      }
+      case 'jump': this.burst({ type: 'bandpass', f: 600, q: 0.7, dur: 0.25, gain: 0.08, attack: 0.05 }); break;
+      case 'land': { const st = o.strength || 0.4; this.tone({ f: 90, type: 'sine', dur: 0.18, gain: 0.25 * st, slide: 0.5 }); this.play('step', { surface: o.surface, run: true }); break; }
+      case 'glide': this.burst({ type: 'bandpass', f: 420, q: 0.5, dur: 0.9, gain: 0.12, attack: 0.25 }); break;
+      case 'grab': this.burst({ type: 'bandpass', f: 1800, q: 1.2, dur: 0.1, gain: 0.12 }); break;
+      case 'pickup': [0, 4, 7, 12].forEach((s, i) => this.tone({ f: 523 * Math.pow(2, s / 12), dur: 0.9, gain: 0.08, delay: i * 0.08, rev: 0.6 })); break;
+      case 'beacon': this.burst({ type: 'lowpass', f: 900, dur: 1.6, gain: 0.35, attack: 0.3 }); this.tone({ f: 82, type: 'triangle', dur: 3.5, gain: 0.25, attack: 0.05, rev: 0.8 }); this.tone({ f: 164.5, dur: 3, gain: 0.1, delay: 0.05, rev: 0.8 }); break;
+      case 'locked': for (let i = 0; i < 3; i++) this.burst({ type: 'bandpass', f: 2200, q: 4, dur: 0.05, gain: 0.2, delay: i * 0.09 }); break;
+      case 'ui': this.tone({ f: 880, dur: 0.06, gain: 0.05, type: 'triangle' }); break;
+      case 'paper': this.burst({ type: 'highpass', f: 2000, dur: 0.35, gain: 0.08, attack: 0.08, rate: 0.7 }); break;
+      case 'survey': this.tone({ f: 330, dur: 2.5, gain: 0.08, slide: 2, rev: 0.7 }); [0, 7, 12, 19].forEach((s, i) => this.tone({ f: 392 * Math.pow(2, s / 12), dur: 1.4, gain: 0.06, delay: 1.2 + i * 0.18, rev: 0.9 })); break;
+      case 'ink': this.burst({ type: 'lowpass', f: 300, dur: 1.2, gain: 0.4, attack: 0.05 }); for (let i = 0; i < 6; i++) this.tone({ f: 200 + r() * 300, dur: 0.15, gain: 0.06, delay: 0.1 + i * 0.1, slide: 1.8 }); break;
+      case 'travel': this.tone({ f: 220, dur: 1.8, gain: 0.1, slide: 3, rev: 0.9 }); this.burst({ type: 'bandpass', f: 800, dur: 1.5, gain: 0.1, attack: 0.5 }); break;
+      case 'voice': this.voice(o.text || '', o.voice); break;
+    }
+  }
+
+  // Gemurmel statt Sprachaufnahmen: Silben aus gefilterten Tönen
+  voice(text, kind = 'mid') {
+    const base = kind === 'low' ? 95 : kind === 'high' ? 240 : 150;
+    const syl = Math.min(14, Math.max(2, Math.round(text.length / 5)));
+    for (let i = 0; i < syl; i++) {
+      const f = base * (1 + (this.r() - 0.5) * 0.25);
+      this.tone({ f, type: 'sawtooth', dur: 0.12, gain: 0.025, delay: i * 0.11, attack: 0.02, rev: 0.4 });
+      this.burst({ type: 'bandpass', f: 700 + this.r() * 900, q: 6, dur: 0.1, gain: 0.04, delay: i * 0.11 });
+    }
+  }
+
+  // Musik und Atmosphäre fortlaufend
+  update(dt, s) {
+    if (!this.ready) return;
+    Object.assign(this.state, s);
+    const c = this.ctx, t = c.currentTime, st = this.state;
+    const windAmt = clamp(0.25 + st.wind * 0.35 + st.height / 60, 0, 1);
+    this.windG.gain.setTargetAtTime(windAmt * 0.16, t, 0.5);
+    this.windF.frequency.setTargetAtTime(350 + windAmt * 500 + Math.sin(t * 0.3) * 120, t, 0.5);
+    const wave = 0.55 + 0.45 * Math.sin(t * 0.7) * Math.sin(t * 0.23);
+    this.seaG.gain.setTargetAtTime(st.sea * 0.22 * wave, t, 0.3);
+    this.seaF.frequency.setTargetAtTime(380 + wave * 400, t, 0.3);
+
+    // Musik: langsame Flächen in d-dorisch, nachts mit Spieluhr
+    if (t > this.nextChord) {
+      const chords = [[50, 57, 62, 65], [48, 55, 60, 64], [53, 57, 60, 65], [45, 52, 57, 60], [50, 53, 57, 64]];
+      const ch = chords[this.chordIdx++ % chords.length];
+      const dur = 10;
+      ch.forEach((m, i) => {
+        const f = 440 * Math.pow(2, (m - 69) / 12);
+        this.pad(f, dur, i === 0 ? 0.05 : 0.03);
+      });
+      this.nextChord = t + 8.5 + this.r() * 2;
+    }
+    if (st.night > 0.4 && t > this.nextBox) {
+      const scale = [62, 64, 65, 69, 72, 74, 76, 81];
+      const m = scale[Math.floor(this.r() * scale.length)];
+      this.tone({ f: 440 * Math.pow(2, (m - 69) / 12), dur: 2.2, gain: 0.05, bus: 'music', rev: 1.0 });
+      this.nextBox = t + 0.8 + this.r() * 3;
+    }
+    // Vögel am Tag (im Wald mehr), Grillen in der Nacht
+    if (st.night < 0.3 && t > this.nextBird) {
+      const f = 2200 + this.r() * 1600;
+      for (let i = 0; i < 3 + this.r() * 4; i++) this.tone({ f: f * (1 + (this.r() - 0.5) * 0.2), dur: 0.08, gain: 0.02 + st.forest * 0.03, delay: i * 0.12, slide: 1.3, bus: 'ambience' });
+      this.nextBird = t + 3 + this.r() * (8 - st.forest * 5);
+    }
+    if (st.night > 0.5 && t > this.nextCricket) {
+      for (let i = 0; i < 4; i++) this.tone({ f: 4300, type: 'square', dur: 0.03, gain: 0.006, delay: i * 0.05, bus: 'ambience' });
+      this.nextCricket = t + 0.6 + this.r() * 1.2;
+    }
+  }
+
+  pad(f, dur, gain) {
+    const c = this.ctx, t = c.currentTime;
+    const g = c.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + 3); g.gain.setValueAtTime(gain, t + dur - 4); g.gain.linearRampToValueAtTime(0, t + dur);
+    const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900 + this.state.night * -400;
+    for (const det of [-6, 5]) { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = det; o.connect(lp); o.start(t); o.stop(t + dur + 0.1); }
+    const o2 = c.createOscillator(); o2.type = 'sine'; o2.frequency.value = f / 2; o2.connect(g); o2.start(t); o2.stop(t + dur + 0.1);
+    lp.connect(g); g.connect(this.bus.music);
+    const rg = c.createGain(); rg.gain.value = 0.7; g.connect(rg); rg.connect(this.reverb);
+  }
+}
