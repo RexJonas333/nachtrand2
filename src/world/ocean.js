@@ -173,7 +173,7 @@ export class Ocean {
 }
 
 // Kleiner Teich (Tinte, still, mit Spiegelung): flache Scheibe mit eigenem Material
-export function makePond(scene, x, z, level, radius, hfUniforms) {
+export function makePond(parent, x, z, level, radius, hfUniforms) {
   const geo = new THREE.CircleGeometry(radius + 8, 64);
   geo.rotateX(-Math.PI / 2);
   const mat = new THREE.ShaderMaterial({
@@ -217,6 +217,73 @@ export function makePond(scene, x, z, level, radius, hfUniforms) {
   m.position.set(x, level, z);
   m.renderOrder = 2;
   m.name = 'pond';
-  scene.add(m);
+  parent.add(m);
+  return m;
+}
+
+// Bach: Band entlang des Laufs, Wasserspiegel fällt mit dem Gelände, Tinte fließt sichtbar bergab
+export function makeRiver(parent, rv, hfUniforms) {
+  const P = rv.pts, W = rv.water, n = P.length / 2, w = rv.width + 1.5;
+  const pos = [], uv = [], idx = [];
+  let acc = 0;
+  for (let i = 0; i < n; i++) {
+    const x = P[i * 2], z = P[i * 2 + 1];
+    const nx = P[Math.min(i + 1, n - 1) * 2] - P[Math.max(i - 1, 0) * 2], nz = P[Math.min(i + 1, n - 1) * 2 + 1] - P[Math.max(i - 1, 0) * 2 + 1];
+    const l = Math.hypot(nx, nz) || 1, px = -nz / l, pz = nx / l;
+    if (i > 0) acc += Math.hypot(x - P[(i - 1) * 2], z - P[(i - 1) * 2 + 1]);
+    const y = W[i];
+    pos.push(x + px * w, y, z + pz * w, x - px * w, y, z - pz * w);
+    uv.push(0, acc, 1, acc);
+    if (i < n - 1) { const a = i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setIndex(idx);
+  geo.computeBoundingSphere();
+  const mat = new THREE.ShaderMaterial({
+    uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog]),
+    transparent: true, fog: true, side: THREE.DoubleSide,
+    vertexShader: /* glsl */`
+      varying vec3 vW; varying vec2 vUv;
+      #include <fog_pars_vertex>
+      void main() {
+        vUv = uv; vec3 p = (modelMatrix * vec4(position, 1.0)).xyz; vW = p;
+        vec4 mvPosition = viewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mvPosition;
+        #include <fog_vertex>
+      }`,
+    fragmentShader: /* glsl */`
+      ${SKY_GLSL}
+      ${HEIGHT_GLSL}
+      uniform sampler2D uNormals;
+      varying vec3 vW; varying vec2 vUv;
+      #include <fog_pars_fragment>
+      void main() {
+        float depth = vW.y - hfSample(vW.xz).r;
+        if (depth < -0.02) discard;
+        vec3 V = normalize(cameraPosition - vW);
+        vec2 flow = vec2(vUv.x * 3.0, vUv.y * 0.25 - uTime * 0.6);
+        vec3 d = texture2D(uNormals, flow * 0.5).xzy * 2.0 - 1.0;
+        vec3 d2 = texture2D(uNormals, flow * 0.9 + 0.37).xzy * 2.0 - 1.0;
+        vec3 N = normalize(vec3((d.x + d2.x) * 0.18, 1.0, (d.z + d2.z) * 0.18));
+        vec3 R = reflect(-V, N); R.y = abs(R.y);
+        float fres = 0.03 + 0.97 * pow(1.0 - max(dot(N, V), 0.0), 5.0);
+        vec3 ink = mix(vec3(0.02, 0.03, 0.06), vec3(0.05, 0.11, 0.12), smoothstep(0.8, 0.0, depth));
+        vec3 col = mix(ink * mix(1.0, 0.3, uNight), skyBase(R) * 0.85, fres);
+        col += uSunColor * pow(max(dot(N, normalize(uSunDir + V)), 0.0), 200.0) * 3.0 * uSunVis;
+        float foam = smoothstep(0.25, 0.0, depth) * (0.5 + 0.5 * sin(uTime * 3.0 + vUv.y));
+        col = mix(col, vec3(0.8), foam * 0.4);
+        // Strömungslinien aus Tinte, nachts leuchtend
+        float line = smoothstep(0.92, 1.0, sin((vUv.y * 0.8 - uTime * 1.2) + sin(vUv.x * 9.0) * 0.6));
+        col += vec3(0.25, 0.5, 0.8) * line * (0.04 + uNight * 0.12);
+        gl_FragColor = vec4(col, mix(0.95, 0.45, smoothstep(0.5, 0.0, depth)));
+        #include <fog_fragment>
+      }`,
+  });
+  Object.assign(mat.uniforms, skyUniforms, hfUniforms, { uNormals: oceanUniforms.uNormals });
+  const m = new THREE.Mesh(geo, mat);
+  m.renderOrder = 2;
+  m.name = 'river';
+  parent.add(m);
   return m;
 }

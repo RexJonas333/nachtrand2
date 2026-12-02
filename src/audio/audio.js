@@ -10,6 +10,19 @@ export class Audio {
     this.state = { wind: 0.5, sea: 0.5, night: 0, forest: 0, height: 0, underwater: 0 };
     this.nextChord = 0; this.nextBox = 0; this.nextBird = 0; this.nextCricket = 0;
     this.chordIdx = 0;
+    this.theme = 'hub'; this.nextAcc = 0; this.accIdx = 0;
+  }
+  setTheme(id) { this.theme = id; }
+  // Akkordeon: zwei verstimmte Sägezähne mit Tremolo
+  accordion(f, dur) {
+    if (!this.ready) return;
+    const c = this.ctx, t = c.currentTime;
+    const g = c.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.022, t + 0.12); g.gain.setValueAtTime(0.022, t + dur - 0.3); g.gain.linearRampToValueAtTime(0, t + dur);
+    const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1800;
+    const trem = c.createOscillator(); trem.frequency.value = 5.5; const tg = c.createGain(); tg.gain.value = 0.006; trem.connect(tg); tg.connect(g.gain);
+    for (const d of [-8, 7]) { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = d; o.connect(lp); o.start(t); o.stop(t + dur + 0.1); }
+    lp.connect(g); g.connect(this.bus.music); trem.start(t); trem.stop(t + dur + 0.1);
+    const rg = c.createGain(); rg.gain.value = 0.5; g.connect(rg); rg.connect(this.reverb);
   }
 
   start() {
@@ -106,6 +119,17 @@ export class Audio {
       case 'ink': this.burst({ type: 'lowpass', f: 300, dur: 1.2, gain: 0.4, attack: 0.05 }); for (let i = 0; i < 6; i++) this.tone({ f: 200 + r() * 300, dur: 0.15, gain: 0.06, delay: 0.1 + i * 0.1, slide: 1.8 }); break;
       case 'travel': this.tone({ f: 220, dur: 1.8, gain: 0.1, slide: 3, rev: 0.9 }); this.burst({ type: 'bandpass', f: 800, dur: 1.5, gain: 0.1, attack: 0.5 }); break;
       case 'voice': this.voice(o.text || '', o.voice); break;
+      case 'sheet': this.burst({ type: 'bandpass', f: 900, q: 0.6, dur: 0.35, gain: 0.25, attack: 0.01 }); this.burst({ type: 'highpass', f: 2500, dur: 0.2, gain: 0.08, delay: 0.05 }); break;
+      case 'crow': for (let i = 0; i < 3; i++) this.tone({ f: 520 + r() * 80, type: 'sawtooth', dur: 0.16, gain: 0.05, delay: i * 0.22, slide: 0.7 }); break;
+      case 'wind': this.burst({ type: 'bandpass', f: 500, q: 0.4, dur: 1.6, gain: 0.18, attack: 0.5 }); this.tone({ f: 160, type: 'triangle', dur: 0.4, gain: 0.08 }); break;
+      case 'hum': { const notes = [62, 64, 66, 67, 69, 67, 66, 64]; notes.forEach((m, i) => this.tone({ f: 440 * Math.pow(2, (m - 69) / 12), dur: 0.5, gain: 0.025, delay: i * 0.45, attack: 0.1, rev: 0.6 })); break; }
+      case 'glass': for (let i = 0; i < 6; i++) this.tone({ f: 2400 + r() * 2400, dur: 0.25, gain: 0.05, delay: i * 0.03 }); break;
+      case 'sand': [0, 5, 9].forEach((s, i) => this.tone({ f: 880 * Math.pow(2, s / 12), dur: 0.5, gain: 0.03, delay: i * 0.05, rev: 0.6 })); break;
+      case 'horn': this.tone({ f: 196, type: 'sawtooth', dur: 1.6, gain: 0.06, attack: 0.25, rev: 0.9 }); this.tone({ f: 294, type: 'triangle', dur: 1.4, gain: 0.05, attack: 0.3, delay: 0.1, rev: 0.9 }); break;
+      case 'shard': [0, 4, 7, 11, 14].forEach((s, i) => this.tone({ f: 660 * Math.pow(2, s / 12), dur: 2.2, gain: 0.05, delay: i * 0.12, rev: 1 })); break;
+      case 'memory': [0, 7, 12, 16, 19, 24].forEach((s, i) => this.tone({ f: 330 * Math.pow(2, s / 12), dur: 3, gain: 0.04, delay: i * 0.35, attack: 0.05, bus: 'music', rev: 1 })); break;
+      case 'stamp': this.tone({ f: 120, type: 'triangle', dur: 0.12, gain: 0.2, slide: 0.5 }); this.burst({ type: 'lowpass', f: 600, dur: 0.08, gain: 0.15 }); break;
+      case 'quill': for (let i = 0; i < 12; i++) this.burst({ type: 'highpass', f: 3000 + r() * 2000, dur: 0.08, gain: 0.03, delay: i * 0.12 }); break;
     }
   }
 
@@ -132,7 +156,13 @@ export class Audio {
     this.seaG.gain.setTargetAtTime(st.sea * 0.22 * wave, t, 0.3);
     this.seaF.frequency.setTargetAtTime(380 + wave * 400, t, 0.3);
 
-    // Musik: langsame Flächen in d-dorisch, nachts mit Spieluhr
+    // Musik: langsame Flächen in d-dorisch, nachts mit Spieluhr; Region 1 mit Akkordeon
+    if (this.theme === 'r1' && t > this.nextAcc) {
+      const mel = [69, 71, 72, 74, 72, 71, 69, 67, 69, 64];
+      const m = mel[this.accIdx++ % mel.length];
+      this.accordion(440 * Math.pow(2, (m - 69) / 12), 1.4);
+      this.nextAcc = t + (this.accIdx % 5 === 0 ? 4 + this.r() * 3 : 0.9);
+    }
     if (t > this.nextChord) {
       const chords = [[50, 57, 62, 65], [48, 55, 60, 64], [53, 57, 60, 65], [45, 52, 57, 60], [50, 53, 57, 64]];
       const ch = chords[this.chordIdx++ % chords.length];

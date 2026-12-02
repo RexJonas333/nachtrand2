@@ -1,7 +1,11 @@
 // Spielstand und Einstellungen in localStorage. Versioniert, mit sauberem Rückfall bei kaputten Daten.
 import { STORAGE } from './config.js';
 
-const SAVE_VERSION = 1;
+const SAVE_VERSION = 2;
+
+export function freshRegion() {
+  return { visited: false, reveal: null, ink: null, beacons: {}, surveyed: {}, finds: {}, stamps: [], seal: false, secretsSeen: {}, sand: {}, wind: 0, crows: {}, pins: {}, hands: {}, pos: null };
+}
 
 export function freshSave() {
   return {
@@ -9,12 +13,26 @@ export function freshSave() {
     created: Date.now(),
     playTime: 0,
     hour: null,
-    pos: null,              // [x, y, z, yaw]
-    beacons: {},            // id -> true
-    flotsam: {},            // id -> Zeitpunkt
-    surveyed: {},           // id -> true
-    reveal: null,           // Karten-Aufdeckung als Base64 (64×64 Bit)
+    day: 0,
+    region: 'hub',
+    introDone: false,
+    known: { hub: true },
+    tools: {},              // scope, boat, fork, stamp, sail, lantern, thread, eraser
+    horn: false,
+    shards: {},             // gefunden
+    shardsPlaced: {},       // im Turm eingesetzt
+    memories: {},           // gefunden
+    memoriesPlaced: {},     // im Archiv
+    letters: {},
+    traces: {},
+    constellations: {},
+    sand: 0,
+    quests: {},
+    met: {},
     flags: {},
+    beach: { night: 0, items: [], sand: [] },
+    beachFound: {},
+    regions: {},
   };
 }
 
@@ -35,6 +53,12 @@ export class SaveStore {
     try { localStorage.setItem(STORAGE.save, JSON.stringify(this.data)); return true; } catch (e) { console.warn('Speichern fehlgeschlagen', e); return false; }
   }
   reset() { this.data = freshSave(); }
+  region(id) {
+    const r = this.data.regions[id];
+    if (!r) return (this.data.regions[id] = freshRegion());
+    if (!r._ok) { for (const [k, v] of Object.entries(freshRegion())) if (!(k in r)) r[k] = v; r._ok = true; }
+    return r;
+  }
   wipe() { try { localStorage.removeItem(STORAGE.save); } catch { /* egal */ } this.reset(); }
 }
 

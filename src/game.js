@@ -1,19 +1,13 @@
-// Spielablauf: lädt die Welt, verbindet alle Systeme und führt die Hauptschleife.
+// Spielablauf: lädt Regionen, verbindet alle Systeme und führt die Hauptschleife.
 import * as THREE from 'three';
-import { DAY, DEBUG, TEST, SEED, VERSION, WORLD, PHYS } from './core/config.js';
-import { clamp, smoothstep, lerp } from './core/math.js';
+import { DAY, TEST, VERSION, WORLD, PHYS } from './core/config.js';
+import { clamp, smoothstep, lerp, dampAngle } from './core/math.js';
 import { Input } from './core/input.js';
 import { SaveStore, Settings, PRESETS, PRESET_ORDER, defaultSettings } from './core/save.js';
 import { Pipeline } from './render/pipeline.js';
 import { Atmosphere, skyUniforms } from './world/sky.js';
-import { Heightfield } from './world/heightfield.js';
-import { Terrain } from './world/terrain.js';
-import { GrassLayer, makeFlowers, grassUniforms } from './world/grass.js';
-import { Vegetation } from './world/vegetation.js';
-import { Ocean, makePond, oceanUniforms } from './world/ocean.js';
-import { Props } from './world/props.js';
-import { Collision } from './world/collision.js';
-import { LAYOUT } from './world/islandLayout.js';
+import { GrassLayer, grassUniforms } from './world/grass.js';
+import { Ocean, oceanUniforms } from './world/ocean.js';
 import * as TX from './world/textures.js';
 import { Player } from './actors/player.js';
 import { CameraRig } from './actors/cameraRig.js';
@@ -22,9 +16,20 @@ import { Hud } from './ui/hud.js';
 import { MapView } from './ui/map.js';
 import { Menus } from './ui/menus.js';
 import { Debug } from './ui/debug.js';
-import { generateIsland } from './worker/islandGen.js';
+import { Stars } from './ui/stars.js';
+import { Dialogue } from './systems/dialogue.js';
+import { Quests } from './systems/quests.js';
+import { Cartography } from './systems/cartography.js';
+import { WINDS } from './systems/sheets.js';
+import { Hub } from './regions/hub.js';
+import { Wascheleinen } from './regions/r1.js';
+import { makeFerry } from './regions/kit.js';
+import { DIALOGUES } from './data/dialogues.js';
+import { LETTERS, MEMORIES, TRACES } from './data/texts.js';
 
 const $ = id => document.getElementById(id);
+const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+export const REGIONS = { hub: { name: 'Leuchtturm-Insel', make: g => new Hub(g) }, r1: { name: 'Wäscheleinen-Weiden', make: g => new Wascheleinen(g) } };
 
 export class Game {
   constructor() {
@@ -38,12 +43,15 @@ export class Game {
     this.hour = DAY.startHour;
     this.timeScale = 1;
     this.windVec = new THREE.Vector2(1, 0.3);
+    this.windDir = new THREE.Vector2(1, 0);
+    this.windStrength = 1;
     this.autoQ = { acc: 0, slow: 0, cooldown: 10 };
-    this.saveTimer = 0;
-    this.revealTimer = 0;
+    this.saveTimer = 0; this.revealTimer = 0;
+    this.region = null;
+    this.carry = null;
   }
 
-  // ---------------------------------------------------------------- Laden
+  // ================================================================ Laden
   async boot(progress) {
     progress(0.02, 'Leinwand wird gespannt …');
     this.pipeline = new Pipeline(this.canvas);
@@ -53,58 +61,37 @@ export class Game {
     this.camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.1, 5000);
     this.camera.position.set(0, 60, 260);
     this.pipeline.init(this.scene, this.camera);
-
-    // Insel im Worker erzeugen (Rückfall: Hauptthread)
-    const data = await this.generate(progress);
-    this.islandData = data;
-    progress(0.52, 'Texturen werden gemalt …');
+    progress(0.05, 'Texturen werden gemalt …');
     await frame();
-    const terr = TX.makeTerrainTextures(SEED);
+    const terr = TX.makeTerrainTextures(1931);
     this.tex = {
       ...terr, leaves: TX.makeLeafAtlas(), flowers: TX.makeFlowerAtlas(), bark: TX.makeBarkTexture(), birch: TX.makeBarkTexture(43, true),
       water: TX.makeWaterNormals(), linen: TX.makeLinenTexture(), face: TX.makeCompassFace(), wood: TX.makeWoodTexture(),
     };
     TX.applyAnisotropy([terr.grass, terr.rock, terr.sand, terr.path, this.tex.wood], r);
-    this.hf = new Heightfield(data);
-    this.hfUniforms = { uHeightTex: { value: this.hf.texture }, uWorldHalf: { value: WORLD.half } };
-
-    progress(0.58, 'Himmel wird aufgehängt …');
-    await frame();
+    this.hfUniforms = { uHeightTex: { value: null }, uWorldHalf: { value: WORLD.half } };
     this.atmos = new Atmosphere(this.scene, r);
     this.ocean = new Ocean(this.scene, this.hfUniforms, this.tex.water);
-    this.pond = makePond(this.scene, LAYOUT.pond.x, LAYOUT.pond.z, LAYOUT.pond.level, LAYOUT.pond.r, this.hfUniforms);
-
-    this.terrain = new Terrain(this.scene, this.hf, terr);
-    let k = 0;
-    for (const _ of this.terrain.buildAll()) { if (++k % 6 === 0) { progress(0.6 + 0.2 * k / this.terrain.chunks.length, 'Gelände wird modelliert …'); await frame(); } }
-
-    progress(0.82, 'Wald wächst …');
-    await frame();
-    this.vegetation = new Vegetation(this.scene, data, this.tex);
     this.grass = new GrassLayer(this.scene, this.hfUniforms, { count: 180000, size: 54, name: 'grass_near' });
     this.grassFar = new GrassLayer(this.scene, this.hfUniforms, { count: 50000, size: 180, minDist: 24, bladeW: 0.13, bladeH: 0.5, segments: 3, name: 'grass_far' });
-    this.flowers = makeFlowers(this.scene, data.flowers, this.tex.flowers);
-    this.pipeline.noAO.push(this.grass.mesh, this.grassFar.mesh, this.flowers, this.ocean.mesh, this.pond, this.atmos.dome, ...this.vegetation.meshes.filter(m => m.name.includes('leaves') || m.name === 'bushes'));
-
-    progress(0.9, 'Treibgut wird angespült …');
-    await frame();
-    this.collision = new Collision(this.hf);
-    this.props = new Props(this);
-    this.collision.add(this.vegetation.colliders);
-    this.collision.add(this.props.colliders);
+    this.wheat = new GrassLayer(this.scene, this.hfUniforms, { count: 70000, size: 70, bladeW: 0.035, bladeH: 1.05, segments: 4, name: 'wheat', wheat: true });
+    this.lights = [];
+    for (let i = 0; i < 4; i++) { const l = new THREE.PointLight(0xffa050, 0, 20, 1.6); l.position.set(0, -50, 0); this.scene.add(l); this.lights.push(l); }
     this.player = new Player(this);
     this.cameraRig = new CameraRig(this, this.camera);
     this.hud = new Hud();
-    this.map = new MapView(this);
+    this.mapView = new MapView(this);
     this.menus = new Menus(this);
     this.debug = new Debug(this);
+    this.dialogue = new Dialogue(this);
+    this.quests = new Quests(this);
+    this.carto = new Cartography(this);
+    this.stars = new Stars(this);
+    if (this.save.exists()) this.save.load();
+    await this.loadRegion(this.save.data.region || 'hub', { progress: (p, m) => progress(0.1 + p * 0.85, m), silent: true });
     this.applySettings();
-
-    progress(0.95, 'Shader werden vorbereitet …');
+    progress(0.97, 'Shader werden vorbereitet …');
     await frame();
-    // Einmal alles kompilieren, damit es im Spiel nicht ruckelt
-    this.player.place(LAYOUT.pier.x, this.props.pierEnd.z - 3, Math.PI);
-    this.updateWorld(0.016);
     try { await r.compileAsync(this.scene, this.camera); } catch { r.compile(this.scene, this.camera); }
     this.pipeline.render(0.016, 0);
     this.bindInput();
@@ -113,24 +100,98 @@ export class Game {
     window.__nr2 = this;
   }
 
-  generate(progress) {
-    return new Promise((resolve, reject) => {
-      let worker;
-      try { worker = new Worker(new URL('./worker/terrainWorker.js', import.meta.url), { type: 'module' }); }
-      catch (e) { console.warn('Worker nicht möglich, erzeuge im Hauptthread', e); resolve(generateIsland(SEED, progress)); return; }
-      const t0 = performance.now();
-      worker.onmessage = e => {
-        const m = e.data;
-        if (m.type === 'progress') progress(0.05 + m.p * 0.45, m.msg);
-        if (m.type === 'done') { worker.terminate(); console.info(`Insel erzeugt in ${Math.round(performance.now() - t0)} ms`); resolve(m.data); }
-        if (m.type === 'error') { worker.terminate(); reject(new Error(m.message)); }
-      };
-      worker.onerror = e => { worker.terminate(); console.warn('Worker-Fehler, Rückfall', e.message); resolve(generateIsland(SEED, progress)); };
-      worker.postMessage({ seed: SEED });
-    });
+  // ================================================================ Regionen
+  async loadRegion(id, { progress = () => {}, silent = false, spawn } = {}) {
+    const prevState = this.state;
+    this.state = 'loading';
+    const fade = $('fade');
+    if (!silent) { fade.classList.add('on'); await wait(650); }
+    this.carto.cancel();
+    if (this.region) { this.region.dispose(); this.region = null; }
+    const R = REGIONS[id].make(this);
+    await R.build(progress);
+    this.region = R;
+    this.save.data.region = id;
+    this.save.data.known[id] = true;
+    const RS = this.save.region(id);
+    const first = !RS.visited;
+    RS.visited = true;
+    this.mapView.setRegion(R);
+    const sp = spawn || (RS.pos ? { x: RS.pos[0], z: RS.pos[2], yaw: RS.pos[3] } : null) || { x: R.pier.start.x, z: R.pier.start.z, yaw: R.pier.yaw + Math.PI };
+    this.player.place(sp.x, sp.z, sp.yaw);
+    if (RS.pos && !spawn) this.player.position.y = Math.max(this.player.position.y, RS.pos[1]);
+    this.cameraRig.yaw = sp.yaw; this.cameraRig.target.copy(this.player.position).y += 1.5;
+    if (this.carry && this.carry.region !== id) this.dropCarry(true);
+    if (this.region.terrain) this.region.terrain.setLodScale(this.settings.preset.lod);
+    this.region.vegetation.setShadows(this.settings.preset.shadows);
+    this.updateWorld(0.016);
+    if (id === 'hub') R.onNight(this.save.data.day);
+    this.audio.setTheme(id);
+    R.onEnter(first);
+    this.state = prevState === 'loading' ? 'play' : prevState;
+    if (!silent) {
+      this.regionCard(R.name, first ? 'Zum ersten Mal hier.' : '');
+      fade.classList.remove('on');
+    }
+    return R;
   }
 
-  // ---------------------------------------------------------------- Einstellungen
+  regionCard(name, sub) {
+    let el = $('regionCard');
+    if (!el) { el = document.createElement('div'); el.id = 'regionCard'; $('app').appendChild(el); }
+    el.innerHTML = `<h2>${name}</h2><p>${sub || ''}</p>`;
+    el.classList.add('on');
+    clearTimeout(this.cardT); this.cardT = setTimeout(() => el.classList.remove('on'), 3200);
+  }
+
+  // Boot gleitet an den Steg (Überfahrt-Ende und Intro). Überspringbar mit Leertaste/Esc.
+  boatArrival(dur, fromLocal, camFn) {
+    const R = this.region, pier = R.pier, boat = makeFerry(R);
+    R.add(boat.group);
+    const end = pier.toW(-2.2, pier.len - 2), from = pier.toW(fromLocal[0], pier.len + fromLocal[1]);
+    const yaw = pier.yaw + Math.PI;
+    let skip = false;
+    const onKey = c => { if (c === 'Escape' || c === 'Space' || c === 'KeyE') skip = true; };
+    this.input.onKey(onKey);
+    this.state = 'cine';
+    return new Promise(res => this.cameraRig.play(dur, k => {
+      const e = skip ? 1 : 1 - Math.pow(1 - k, 2.2);
+      const p = from.clone().lerp(end, e);
+      p.y = this.ocean.heightAt(p.x, p.z, this.time) + 0.15;
+      boat.group.position.copy(p); boat.group.rotation.y = yaw;
+      this.player.position.set(p.x, p.y + 0.15, p.z); this.player.yaw = yaw + Math.PI;
+      this.player.model.root.position.copy(this.player.position); this.player.model.root.rotation.y = this.player.yaw;
+      boat.lantern.getWorldPosition(boat.glow.position);
+      if (skip && this.cameraRig.cine) this.cameraRig.cine.t = this.cameraRig.cine.dur;
+      return camFn(p, e, pier);
+    }, () => {
+      this.input.listeners = this.input.listeners.filter(l => l !== onKey);
+      R.group.remove(boat.group); R.group.remove(boat.glow);
+      this.player.place(pier.end.x, pier.end.z, pier.yaw + Math.PI);
+      this.cameraRig.yaw = pier.yaw + Math.PI; this.cameraRig.pitch = 0.12;
+      this.cameraRig.target.copy(this.player.position).y += 1.5;
+      res();
+    }));
+  }
+
+  async travel(id) {
+    if (!REGIONS[id]) return;
+    this.persist();
+    this.player.frozen = true;
+    this.audio.play('travel');
+    await this.loadRegion(id, { spawn: null });
+    await this.boatArrival(5.5, [-6, 60], (p, e, pier) => ({
+      pos: p.clone().addScaledVector(pier.dir, 9).add(V3(Math.cos(pier.yaw) * 8, 4 - e * 1.5, -Math.sin(pier.yaw) * 8)), look: p.clone().add(V3(0, 1.5, 0)),
+    }));
+    this.player.frozen = false;
+    this.state = 'play';
+    this.relock();
+    if (id === 'r1' && this.quests.at('hub_main', 'ferry')) this.quests.set('hub_main', 'shard', true);
+    if (id === 'r1' && !this.quests.reached('r1_main', 'scarecrow')) { this.quests.start('r1_main', true); this.dialogue.run(d => DIALOGUES.faehrmann_r1_arrive(d, this)); }
+    this.persist();
+  }
+
+  // ================================================================ Einstellungen
   applySettings() {
     const s = this.settings.data, p = this.settings.preset;
     this.pipeline.apply(p, s);
@@ -138,10 +199,10 @@ export class Game {
     this.atmos.setShadowQuality(p.shadowSize, p.shadowSize >= 4096 ? 90 : 70);
     this.atmos.envEnabled = p.env;
     if (p.env) this.atmos.envHour = -99;
-    this.vegetation.setShadows(p.shadows);
+    if (this.region) { this.region.vegetation.setShadows(p.shadows); this.region.terrain.setLodScale(p.lod); }
     this.grass.setCount(p.grass);
     this.grassFar.setCount(p.grassFar);
-    this.terrain.setLodScale(p.lod);
+    this.wheat.setCount(Math.round(p.grass * 0.6));
     this.cameraRig.fovBase = s.fov;
     this.cameraRig.sens = s.sensitivity;
     this.cameraRig.invertY = s.invertY;
@@ -153,58 +214,65 @@ export class Game {
   }
   resetSettings() { this.settings.data = defaultSettings(); this.applySettings(); }
 
-  // ---------------------------------------------------------------- Ablauf
+  // ================================================================ Ablauf
   showTitle() {
     this.state = 'title';
     this.hud.show(false);
     this.menus.showTitle();
     this.input.unlock();
-    // Kamerafahrt um die Insel als Hintergrund
     this.titleT = 0;
   }
 
-  startGame(fresh) {
-    if (fresh || !this.save.load()) this.save.reset();
-    const S = this.save.data;
+  async startGame(fresh) {
     this.menus.hideTitle();
-    this.map.load(S.reveal);
-    for (const id of Object.keys(S.beacons)) this.props.setBeaconLit(id, true);
-    for (const id of Object.keys(S.flotsam)) this.props.setFlotsamTaken(id);
+    if (fresh) this.save.reset(); else if (!this.save.load()) this.save.reset();
+    const S = this.save.data;
     if (S.hour != null) this.hour = S.hour;
     this.state = 'play';
+    const target = S.region || 'hub';
+    if (fresh || !this.region || this.region.id !== target) await this.loadRegion(target, { silent: false });
+    else { const RS = this.save.region(target); if (RS.pos) { this.player.place(RS.pos[0], RS.pos[2], RS.pos[3]); this.cameraRig.yaw = RS.pos[3]; } }
     this.hud.show(true);
-    if (S.pos) {
-      this.player.place(S.pos[0], S.pos[2], S.pos[3]);
-      this.cameraRig.yaw = S.pos[3] + 0; this.cameraRig.target.copy(this.player.position);
-      this.hud.toast('Probeinsel', 'Die Karte liegt noch da, wo du sie gelassen hast.');
-    } else {
-      // Neues Spiel: Ankunft am Steg, Blick zur Insel
-      this.hour = DAY.startHour;
-      this.player.place(LAYOUT.pier.x, this.props.pierEnd.z - 4, Math.PI);
-      this.cameraRig.yaw = Math.PI; this.cameraRig.pitch = 0.12;
-      this.player.frozen = true;
-      this.introFlight(() => {
-        this.player.frozen = false;
-        this.say('', ['Ein Archipel aus Erinnerungen, auf einem Meer aus Tinte.', 'Was du vermisst, bleibt. Was du nicht vermisst, verschiebt sich, sobald du wegsiehst.', 'Dies ist die Probeinsel. Zeichne sie.'], { gap: 4.2 });
-        setTimeout(() => this.hud.toast('W A S D gehen · Leertaste springen · E benutzen · M Karte', 'Esc für Menü und Steuerung', 7), 13500);
-      });
-      this.persist();
-    }
-    if (!TEST) this.input.lock();
+    if (!S.introDone) return this.intro();
+    this.regionCard(this.region.name, 'Die Karte liegt noch da, wo du sie gelassen hast.');
+    this.relock();
+  }
+
+  // Intro: Ankunft im Boot an der dunklen Leuchtturm-Insel
+  async intro() {
+    this.player.frozen = true;
+    this.hour = 19.4; this.atmos.envHour = -99;
+    this.hud.show(false);
+    this.hud.subtitle('', 'Du bist eingeschlafen. Irgendwo tickt eine Uhr.', 4, true);
+    setTimeout(() => this.hud.subtitle('', 'Unter dir Tinte. Vor dir ein Leuchtturm, der nicht leuchtet.', 4, true), 4300);
+    await this.boatArrival(9, [-30, 140], (p, e, pier) => {
+      const side = V3(Math.cos(pier.yaw), 0, -Math.sin(pier.yaw));
+      return { pos: p.clone().addScaledVector(side, 7 + (1 - e) * 20).addScaledVector(pier.dir, 6 + (1 - e) * 10).add(V3(0, 3 + (1 - e) * 8, 0)), look: p.clone().add(V3(0, 1.2 + (1 - e) * 10, 0)).addScaledVector(pier.dir, -20 * (1 - e)) };
+    });
+    this.player.frozen = false;
+    this.state = 'play';
+    this.hud.show(true);
+    await this.dialogue.run(d => DIALOGUES.faehrmann_intro(d, this));
+    this.save.data.introDone = true;
+    this.quests.start('hub_main');
+    this.regionCard('Leuchtturm-Insel', '');
+    setTimeout(() => { if (this.state === 'play') this.hud.toast('W A S D gehen · Leertaste springen · E benutzen', 'M Karte · J Tagebuch · H Muschelhorn · Esc Menü', 7); }, 3800);
+    this.persist();
   }
 
   toTitle() { this.menus.close(); this.closePanels(); this.showTitle(); }
   pause() { if (this.state !== 'play') return; this.state = 'paused'; this.input.unlock(); this.menus.showPause(); }
-  resume() { this.menus.close(); this.closePanels(); this.state = 'play'; if (!TEST) this.input.lock(); }
+  resume() { this.menus.close(); this.closePanels(); this.state = 'play'; this.relock(); }
+  relock() { if (!TEST && this.state === 'play') this.input.lock(); }
 
   closePanels() {
-    this.map.show(false); this.menus.hideJournal(); this.menus.hideBugReport(); this.menus.cancelChoice();
-    if (this.state === 'panel') { this.state = 'play'; if (!TEST) this.input.lock(); }
+    this.mapView.show(false); this.menus.hideJournal(); this.menus.hideBugReport(); this.menus.cancelChoice(); this.menus.hidePaper();
+    if (this.state === 'panel') { this.state = 'play'; this.relock(); }
   }
   openPanel() { this.state = 'panel'; this.input.unlock(); }
   toggleMap(force) {
-    const on = force ?? !this.map.open;
-    if (on) { this.openPanel(); this.save.data.reveal = this.map.serialize(); this.map.show(true); this.audio.play('paper'); }
+    const on = force ?? !this.mapView.open;
+    if (on) { this.openPanel(); this.mapView.show(true); this.audio.play('paper'); }
     else this.closePanels();
   }
 
@@ -212,7 +280,9 @@ export class Game {
     this.input.onKey(code => {
       if (code === 'F3') { this.settings.data.showFps = !this.settings.data.showFps; this.debug.togglePerf(this.settings.data.showFps); this.settings.write(); return; }
       if (code === 'F9') { this.debug.toggle(); return; }
-      if (this.state === 'loading' || this.state === 'title') return;
+      if (['loading', 'title', 'cine', 'dialog'].includes(this.state)) return;
+      if (this.state === 'survey') { if (code === 'Escape' || code === 'KeyE' || code === 'KeyF') this.carto.cancel(); return; }
+      if (this.state === 'stars') { if (code === 'Escape') this.stars.close(); return; }
       if (code === 'F8') { this.openPanel(); this.menus.showBugReport(this.bugReport()); return; }
       if (code === 'Escape') {
         if (this.state === 'panel') return this.closePanels();
@@ -221,8 +291,8 @@ export class Game {
         return;
       }
       if (this.state === 'panel') {
-        if (code === 'KeyM' && this.map.open) this.closePanels();
-        if (code === 'KeyJ' && !this.menus.journal.classList.contains('hidden')) this.closePanels();
+        if (code === 'KeyM' && this.mapView.open) this.closePanels();
+        if (code === 'KeyJ' && this.menus.journalOpen) this.closePanels();
         return;
       }
       if (this.state !== 'play' || this.player.frozen) return;
@@ -231,16 +301,15 @@ export class Game {
       if (code === 'KeyH') this.horn();
       if (code === 'KeyV') { this.cameraRig.toggleView(); this.hud.setFP(this.cameraRig.fp); }
       if (code === 'KeyE') this.interact();
-      if (code === 'KeyF') this.hud.toast('Noch kein Werkzeug.', 'Das erste Werkzeug, das Messfernrohr, gibt es auf der Leuchtturm-Insel.');
+      if (code === 'KeyF') this.useTool();
     });
     this.canvas.addEventListener('click', () => { if (this.state === 'play') this.input.lock(); this.audio.start(); });
     document.addEventListener('pointerlockchange', () => {
-      // Lock verloren (z. B. Esc im Browser) -> Pause anbieten
       if (!this.input.locked && this.state === 'play' && !TEST && !this.player.frozen) this.pause();
     });
   }
 
-  // ---------------------------------------------------------------- Hauptschleife
+  // ================================================================ Hauptschleife
   start() {
     let last = performance.now();
     const loop = now => {
@@ -254,31 +323,38 @@ export class Game {
 
   tick(dt) {
     this.time += dt;
-    const playing = this.state === 'play';
-    if (this.state !== 'paused' && this.state !== 'panel') {
+    const playing = this.state === 'play' || this.state === 'dialog';
+    if (!['paused', 'panel', 'loading'].includes(this.state)) {
+      const prev = this.hour;
       this.hour = (this.hour + dt * 24 / (this.settings.data.dayMinutes * 60) * this.timeScale) % 24;
+      if (prev > 23 && this.hour < 1) this.newDay();
     }
     const inp = this.input.state();
-    if (playing) {
+    if (this.state === 'play') {
       if (this.input.locked || TEST) {
         this.cameraRig.look(this.input.mouseDX, this.input.mouseDY);
         if (this.input.wheel) this.cameraRig.zoom(this.input.wheel * 0.8);
       }
       if (inp.lookX || inp.lookY) this.cameraRig.look(inp.lookX * 900 * dt, inp.lookY * 700 * dt);
+    }
+    if (this.climbTick) this.climbTick(dt);
+    if (playing && !this.climbTick) {
       this.player.update(dt, inp, this.cameraRig.yaw);
       this.save.data.playTime += dt;
       this.revealTimer += dt;
-      if (this.revealTimer > 0.5) { this.revealTimer = 0; this.map.revealAt(this.player.position.x, this.player.position.z, 30); }
+      if (this.revealTimer > 0.5 && this.region) { this.revealTimer = 0; this.mapView.revealAt(this.player.position.x, this.player.position.z, 30); }
       this.saveTimer += dt;
-      if (this.saveTimer > 30) { this.saveTimer = 0; this.persist(); }
-      this.updateInteract();
+      if (this.saveTimer > 30 && this.state === 'play') { this.saveTimer = 0; this.persist(); }
     }
-    if (this.state === 'title') this.titleCamera(dt);
-    else this.cameraRig.update(dt, this.player);
-    this.updateWorld(dt);
+    if (this.state === 'play' && this.region) this.updateInteract();
+    if (this.state === 'survey') this.carto.update(dt);
+    else if (this.state === 'title') this.titleCamera(dt);
+    else if (this.state !== 'stars') this.cameraRig.update(dt, this.player);
+    if (this.region && this.state !== 'loading') this.updateWorld(dt);
+    if (this.state === 'stars') this.stars.update(dt);
     this.hud.update(dt, {
       camYaw: this.cameraRig.yaw, markers: this.compassMarkers(), stamina: this.player.stamina, staminaMax: PHYS.staminaMax,
-      climbing: this.player.mode === 'climb', clock: this.clockText(),
+      climbing: this.player.mode === 'climb', clock: this.clockText(), wind: this.region?.windVec ? WINDS[this.region.wind].name : '',
     });
     this.pipeline.render(dt, this.time);
     this.debug.tick(dt);
@@ -287,66 +363,80 @@ export class Game {
   }
 
   updateWorld(dt) {
-    const cam = this.camera.position, p = this.player.position;
-    // Wind dreht langsam, Böen
-    const wa = this.time * 0.02;
-    const gust = 0.7 + 0.3 * Math.sin(this.time * 0.37) * Math.sin(this.time * 0.11);
-    this.windVec.set(Math.cos(wa) * gust, Math.sin(wa) * 0.6 * gust);
+    const R = this.region, cam = this.camera.position, p = this.player.position;
+    const gust = 0.75 + 0.25 * Math.sin(this.time * 0.37) * Math.sin(this.time * 0.11);
+    let tx, tz;
+    if (R && R.windVec) { const w = R.windVec(); const wob = Math.sin(this.time * 0.13) * 0.12; tx = w.x * Math.cos(wob) - w.y * Math.sin(wob); tz = w.x * Math.sin(wob) + w.y * Math.cos(wob); }
+    else { const wa = this.time * 0.02; tx = Math.cos(wa); tz = Math.sin(wa) * 0.6; }
+    const cur = Math.atan2(this.windDir.y, this.windDir.x), want = Math.atan2(tz, tx);
+    const na = dampAngle(cur, want, 0.8, dt);
+    this.windDir.set(Math.cos(na), Math.sin(na));
+    this.windStrength = gust * 1.3;
+    this.windVec.set(this.windDir.x * gust, this.windDir.y * gust);
     grassUniforms.uTime.value = this.time;
-    grassUniforms.uWindDir.value.set(Math.cos(wa), Math.sin(wa) * 0.6).normalize();
-    grassUniforms.uWindStrength.value = gust * 1.3;
+    grassUniforms.uWindDir.value.copy(this.windDir);
+    grassUniforms.uWindStrength.value = this.windStrength;
     grassUniforms.uCenter.value.set(cam.x, cam.z);
     grassUniforms.uPlayer.value.copy(p);
-    skyUniforms.uWind.value.set(Math.cos(wa), Math.sin(wa));
+    skyUniforms.uWind.value.copy(this.windDir);
     this.atmos.update(this.hour, dt, this.time, this.state === 'title' ? cam : p);
     this.atmos.dome.position.copy(cam);
     this.ocean.update(this.time, cam);
-    this.terrain.update(cam);
-    this.props.update(dt, this.time, this.camera, this.player);
-    oceanUniforms.uInkGlow.value = 0.04 * (Object.keys(this.save.data.beacons).length);
-    // Belichtung: nachts heller (das Auge gewöhnt sich), mittags etwas zurück
+    if (R) {
+      R.terrain.update(cam);
+      R.update(dt, this.time, this.camera, this.player);
+      this.carto.updateDrift(R, dt, this.camera, this.player);
+      this.assignLights(R);
+    }
+    oceanUniforms.uInkGlow.value = 0.03 * Object.keys(this.save.data.shardsPlaced).length;
     const st = this.atmos.state;
     this.pipeline.renderer.toneMappingExposure = lerp(1.0, 2.4, st.night) - 0.12 * st.day;
     this.pipeline.finish.uniforms.uInk.value = 0.18 + st.night * 0.25;
     this.pipeline.finish.uniforms.uVignette.value = 0.28 + st.night * 0.2;
     this.pipeline.bloom.strength = 0.28 + st.night * 0.35;
-    // Klang
+    if (this.carry && this.carry.mesh) { this.player.model.arms[1].hand.getWorldPosition(this.carry.mesh.position); this.carry.mesh.position.y += 0.08; }
     const r = Math.hypot(p.x, p.z);
-    const fr = Math.hypot(p.x - LAYOUT.forest.x, p.z - LAYOUT.forest.z);
-    this.audio.update(dt, { wind: gust, sea: clamp(1 - Math.max(0, WORLD.islandRadius - r) / 90, 0.08, 1), night: st.night, forest: smoothstep(LAYOUT.forest.r, 20, fr), height: p.y });
+    this.audio.update(dt, { wind: gust, sea: clamp(1 - Math.max(0, (R?.layout.radius || 190) - r) / 80, 0.08, 1), night: st.night, forest: 0.3, height: p.y });
   }
 
-  // Titelbild: langsamer Flug um die Insel
+  // Feste Zahl Punktlichter, verteilt auf die nächsten Lichtquellen der Region
+  assignLights(R) {
+    const p = this.player.position;
+    const list = R.lightSources.map(l => ({ l, i: l.intensity(), d: l.pos.distanceTo(p) })).filter(o => o.i > 0.01 && o.d < 70).sort((a, b) => a.d - b.d);
+    for (let k = 0; k < this.lights.length; k++) {
+      const L = this.lights[k], o = list[k];
+      if (!o) { L.intensity = 0; continue; }
+      L.position.copy(o.l.pos); L.color.copy(o.l.color); L.distance = o.l.range;
+      L.intensity = o.i * (0.6 + 0.6 * smoothstep(0.0, 0.6, this.atmos.state.night + 0.25));
+    }
+  }
+
   titleCamera(dt) {
     this.titleT += dt;
     const a = this.titleT * 0.03 + 2.2;
-    const R = 230, cam = this.camera;
-    cam.position.set(Math.cos(a) * R, 46 + Math.sin(this.titleT * 0.1) * 6, Math.sin(a) * R);
-    cam.lookAt(Math.cos(a + 0.6) * 40, 14, Math.sin(a + 0.6) * 40);
+    const R = (this.region?.layout.radius || 190) * 1.25, cam = this.camera;
+    cam.position.set(Math.cos(a) * R, 36 + Math.sin(this.titleT * 0.1) * 6, Math.sin(a) * R);
+    cam.lookAt(Math.cos(a + 0.6) * 30, 10, Math.sin(a + 0.6) * 30);
     if (cam.fov !== 55) { cam.fov = 55; cam.updateProjectionMatrix(); }
   }
 
-  introFlight(done) {
-    const p = this.player.position.clone();
-    const from = new THREE.Vector3(p.x + 40, 26, p.z + 70), to = new THREE.Vector3(p.x + 2.5, p.y + 2.4, p.z + 6);
-    this.cameraRig.play(7, k => {
-      const e = k * k * (3 - 2 * k);
-      return { pos: from.clone().lerp(to, e), look: new THREE.Vector3(p.x, p.y + 1.5 + (1 - e) * 6, p.z - 30 * (1 - e)) };
-    }, () => { this.cameraRig.target.set(p.x, p.y + 1.5, p.z); this.cameraRig.curDist = 5; done && done(); });
+  newDay() {
+    this.save.data.day++;
+    if (this.region?.id === 'hub') this.region.onNight(this.save.data.day);
   }
 
-  // ---------------------------------------------------------------- Interaktion
+  // ================================================================ Interaktion
   updateInteract() {
     const p = this.player.position;
-    const fwd = new THREE.Vector3(Math.sin(this.player.yaw), 0, Math.cos(this.player.yaw));
+    const fwd = V3(Math.sin(this.player.yaw), 0, Math.cos(this.player.yaw));
     const cf = this.cameraRig.forward();
     let best = null, bestScore = 1e9;
-    for (const it of this.props.interactables) {
+    for (const it of this.region.interactables) {
       if (it.enabled && !it.enabled()) continue;
       const pos = it.posFn ? it.posFn() : it.pos;
       const d = Math.hypot(pos.x - p.x, pos.z - p.z);
-      if (d > it.radius || Math.abs(pos.y - (p.y + 1)) > 3) continue;
-      const dir = new THREE.Vector3(pos.x - p.x, 0, pos.z - p.z).normalize();
+      if (d > it.radius || Math.abs(pos.y - (p.y + 1)) > 2.2) continue;
+      const dir = V3(pos.x - p.x, 0, pos.z - p.z).normalize();
       const facing = Math.max(dir.dot(fwd), dir.dot(cf));
       if (facing < -0.2 && d > 1.2) continue;
       const score = d - facing * 1.5;
@@ -356,47 +446,55 @@ export class Game {
     this.hud.prompt(best && !this.player.frozen ? best.label() : '');
   }
   interact() { if (this.focus && !this.player.frozen) this.focus.action(this); }
+  toast(a, b, d) { this.hud.toast(a, b, d); }
 
-  say(speaker, lines, { voice = 'mid', gap = 3.4 } = {}) {
-    lines.forEach((l, i) => setTimeout(() => {
-      if (this.settings.data.subtitles || !speaker) this.hud.subtitle(speaker, l, gap - 0.2, this.settings.data.subtitleBg);
-      if (speaker) this.audio.play('voice', { text: l, voice });
-    }, i * gap * 1000));
+  talk(id, npc) { const s = DIALOGUES[id]; if (s) this.dialogue.run(d => s(d, this, this.region, npc)); }
+  talkFerryman() {
+    const R = this.region;
+    if (R.id === 'r1' && !this.quests.reached('r1_main', 'scarecrow')) { this.quests.start('r1_main', true); return this.dialogue.run(d => DIALOGUES.faehrmann_r1_arrive(d, this)); }
+    this.dialogue.run(async d => {
+      await DIALOGUES.faehrmann_small(d, this);
+      const opts = Object.entries(REGIONS).filter(([id]) => id !== R.id).map(([id, def]) => ({ id, label: def.name }));
+      const c = await d.choose([...opts.map(o => `Fahr mich: ${o.label}`), 'Noch nicht.']);
+      if (c < opts.length) {
+        if (opts[c].id === 'r1' && this.quests.at('hub_main', 'look')) this.quests.set('hub_main', 'ferry', true);
+        await d.say('Fährmann', 'Steig ein.', { voice: 'low' });
+        setTimeout(() => this.travel(opts[c].id), 50);
+      } else await d.say('Fährmann', 'Ich warte. Weiter draußen liegen noch mehr Inseln. Hafenstadt, Tanzwald, Papierwüste. Aber erst braucht der Turm Licht.', { voice: 'low' });
+    });
   }
-  toast(a, b) { this.hud.toast(a, b); }
 
-  lightBeacon(id, silent = false) {
-    const b = this.props.beacons.find(b => b.id === id);
+  lightBeacon(id) {
+    const R = this.region, b = R.beacons.find(b => b.id === id);
     if (!b || b.lit) return;
-    this.props.setBeaconLit(id, true);
-    this.save.data.beacons[id] = true;
-    this.map.revealAt(b.x, b.z, 45);
-    if (!silent) {
-      this.audio.play('beacon');
-      this.hud.toast(`${b.name} brennt`, 'Von jedem entzündeten Feuer aus kannst du hierher reisen.');
-      this.cameraRig.shake(0.15);
-    }
+    R.save.beacons[id] = true;
+    this.mapView.revealAt(b.x, b.z, 45);
+    this.audio.play('beacon');
+    this.hud.toast(`${b.name} brennt`, 'Von jedem entzündeten Feuer aus kannst du reisen. Hier wird auch gespeichert.');
+    this.cameraRig.shake(0.15);
     this.persist();
   }
 
   async fastTravelMenu(fromId) {
-    const S = this.save.data;
-    const opts = [{ label: 'Steg', id: 'steg' }, ...this.props.beacons.filter(b => b.id !== fromId).map(b => ({ label: b.name + (S.beacons[b.id] ? '' : ' (noch nicht entzündet)'), id: b.id, disabled: !S.beacons[b.id] }))];
+    const R = this.region, S = R.save;
+    const opts = [{ label: 'Steg', id: 'steg' }, ...R.beacons.filter(b => b.id !== fromId).map(b => ({ label: b.name + (S.beacons[b.id] ? '' : ' (noch nicht entzündet)'), id: b.id, disabled: !S.beacons[b.id] }))];
+    this.persist();
     this.openPanel();
-    const pick = await this.menus.choice('Schnellreise', 'Ein entzündetes Feuer kennt den Weg zu allen anderen.', opts);
+    const pick = await this.menus.choice('Schnellreise', 'Gespeichert. Ein entzündetes Feuer kennt den Weg zu allen anderen.', opts);
     this.closePanels();
     if (!pick || pick.disabled) return;
     this.audio.play('travel');
-    if (pick.id === 'steg') this.teleport(this.props.pierStart.x, this.props.pierStart.z + 2, 0, 'Steg');
-    else { const b = this.props.beacons.find(b => b.id === pick.id); this.teleport(b.x + 2.2, b.z + 2.2, Math.PI * 0.75, b.name); }
+    if (pick.id === 'steg') this.teleport(R.pier.start.x, R.pier.start.z, R.pier.yaw + Math.PI, 'Steg');
+    else { const b = R.beacons.find(b => b.id === pick.id); this.teleport(b.x + 2.2, b.z + 2.2, Math.PI * 0.75, b.name); }
   }
 
-  teleport(x, z, yaw, name) {
+  teleport(x, z, yaw, name, y) {
     const fade = $('fade');
     fade.classList.add('on');
     this.player.frozen = true;
     setTimeout(() => {
       this.player.place(x, z, yaw);
+      if (y !== undefined) this.player.position.y = y;
       this.cameraRig.yaw = yaw; this.cameraRig.target.copy(this.player.position).y += 1.5;
       fade.classList.remove('on');
       this.player.frozen = false;
@@ -404,69 +502,290 @@ export class Game {
     }, 700);
   }
 
+  giveHorn() { this.save.data.horn = true; this.audio.play('pickup'); }
   horn() {
-    this.audio.play('travel');
+    if (!this.save.data.horn) { this.toast('Du hast kein Muschelhorn.', 'Der Fährmann gibt dir eines.'); return; }
+    this.audio.play('horn');
     const first = !this.save.data.flags.hornUsed;
     this.save.data.flags.hornUsed = true;
-    this.teleport(this.props.pierStart.x, this.props.pierStart.z + 4, 0, first ? 'Das Muschelhorn ruft dich zum Steg zurück.' : 'Steg');
+    const ps = this.region.pier.start;
+    if (this.carry?.type === 'egg') this.dropCarry(false, 'Das Ei bleibt zurück. Das Huhn hat schon ein neues.');
+    this.teleport(ps.x, ps.z, this.region.pier.yaw + Math.PI, first ? 'Das Muschelhorn ruft dich zum Steg zurück.' : 'Steg');
   }
 
   inkFall() {
     if (this.player.frozen) return;
     this.audio.play('ink');
     this.save.data.flags.inkFalls = (this.save.data.flags.inkFalls || 0) + 1;
+    if (this.carry?.type === 'egg') this.dropCarry(false, 'Das Ei ist in der Tinte versunken. Das Huhn legt ein neues.');
     const s = this.player.lastSafe;
-    const first = this.save.data.flags.inkFalls === 1;
-    this.teleport(s.x, s.z, this.player.yaw, first ? 'Die Tinte gibt dich zurück.' : '');
+    this.teleport(s.x, s.z, this.player.yaw, this.save.data.flags.inkFalls === 1 ? 'Die Tinte gibt dich zurück.' : '', s.y);
   }
 
-  collectFlotsam(id, silent = false) {
-    const f = LAYOUT.flotsam.find(f => f.id === id);
-    if (!f || this.save.data.flotsam[id]) return;
-    this.save.data.flotsam[id] = Math.round(this.save.data.playTime);
-    this.props.setFlotsamTaken(id);
-    if (!silent) {
-      this.audio.play('pickup');
-      const n = Object.keys(this.save.data.flotsam).length;
-      this.hud.toast(f.name, `${f.text}  (${n} / ${LAYOUT.flotsam.length})`, 6);
-      if (n === LAYOUT.flotsam.length) setTimeout(() => this.hud.toast('Alles Treibgut gefunden.', 'Auf der Leuchtturm-Insel wird es einen Strand geben, an dem jede Nacht Neues anlandet.', 7), 6500);
-    }
+  // Leiter: Figur wird auf- oder abgeführt (läuft im Spieltakt über climbTick)
+  climbLadder(from, to, yaw) {
+    if (this.player.frozen || this.climbTick) return;
+    const P = this.player;
+    P.frozen = true;
+    this.hud.prompt('');
+    this.audio.play('grab');
+    const dur = Math.max(1.0, Math.abs(to.y - from.y) * 0.22);
+    let t = 0;
+    const start = P.position.clone();
+    this.climbTick = dt => {
+      t += dt;
+      const k = clamp(t / dur, 0, 1);
+      if (k < 0.15) P.position.lerpVectors(start, from, k / 0.15);
+      else {
+        const e = (k - 0.15) / 0.85, side = e > 0.85 ? (e - 0.85) / 0.15 : 0;
+        P.position.set(lerp(from.x, to.x, side), lerp(from.y, to.y, Math.min(1, e / 0.85)), lerp(from.z, to.z, side));
+      }
+      P.yaw = yaw;
+      P.model.root.position.copy(P.position); P.model.root.rotation.y = yaw;
+      P.model.animate(dt, { speed: 0, mode: 'climb', yaw, vy: 0, lean: 0, time: this.time, climbMove: 1 });
+      if (k >= 1) {
+        this.climbTick = null;
+        P.place(to.x, to.z, yaw); P.position.y = Math.max(P.position.y, to.y + 0.02);
+        const g = this.region.collision.ground(to.x, to.z, to.y + 0.5); P.position.y = g.y + 0.02;
+        P.mode = 'walk'; P.frozen = false; P.vel.set(0, 0, 0); P.onGround = true; P.lastSafe.copy(P.position);
+      }
+    };
+  }
+
+  // Durch ein Laken in ein anderes
+  sheetJump(out, yawDelta) {
+    const P = this.player;
+    this.audio.play('sheet');
+    const fade = $('fade');
+    fade.style.background = '#f4f1ea'; fade.style.transition = 'opacity .12s';
+    fade.classList.add('on');
+    if (this.carry?.type === 'egg') { /* Laken sind sanft: das Ei bleibt heil */ }
+    setTimeout(() => {
+      const g = this.region.collision.ground(out.x, out.z, out.y !== undefined ? out.y + 2 : 999);
+      P.position.set(out.x, g.y + 0.05, out.z);
+      P.yaw += yawDelta; this.cameraRig.yaw += yawDelta;
+      const v = P.vel.clone(), c = Math.cos(yawDelta), s = Math.sin(yawDelta);
+      P.vel.set(v.x * c + v.z * s, 0, -v.x * s + v.z * c);
+      P.lastSafe.copy(P.position);
+      this.cameraRig.target.copy(P.position).y += 1.5;
+      fade.classList.remove('on');
+      setTimeout(() => { fade.style.background = ''; fade.style.transition = ''; }, 400);
+      if (!this.save.data.flags.firstSheet) { this.save.data.flags.firstSheet = true; this.toast('Durch das Laken.', 'Laken mit demselben Zeichen sind verbunden, solange der Wind sie füllt.', 6); }
+      if (this.region.id === 'r1' && this.region.balcony && P.position.distanceTo(this.region.balcony.a) < 12 && !this.save.data.flags.r1Balcony) {
+        this.save.data.flags.r1Balcony = true;
+        this.toast('Der Balkon im siebten Stock.', 'Jemand hängt hier Wäsche auf und summt.');
+      }
+    }, 130);
+  }
+
+  turnWind(R) {
+    R.save.wind = (R.wind + 1) % 4;
+    this.audio.play('wind');
+    const w = WINDS[R.wind];
+    this.toast(w.name, R.wind % 2 === 0 ? 'Leinen, die von Norden nach Süden laufen, füllen sich.' : 'Leinen, die von Westen nach Osten laufen, füllen sich.');
     this.persist();
   }
 
-  survey(id, pos) {
+  untieSheet(R, c) {
+    R.save.crows[c.i] = true;
+    this.audio.play('sheet'); this.audio.play('crow');
+    const n = Object.keys(R.save.crows).length;
+    this.toast(n < 3 ? 'Das Laken knallt im Wind. Die Krähe flieht.' : 'Alle drei Krähen sind weg.', n < 3 ? `${n} von 3` : 'Die Vogelscheuche hört auf zu zittern.');
+    if (!this.quests.reached('r1_main', 'crows')) this.quests.set('r1_main', 'crows', true);
+    if (n >= 3) { this.quests.set('r1_main', 'scope', true); R.scarecrow.anim = 'idle'; }
+    this.persist();
+  }
+
+  giveTool(id) {
+    this.save.data.tools[id] = true;
+    this.audio.play('pickup');
+    const names = { scope: 'Messfernrohr' };
+    this.toast(`Werkzeug: ${names[id] || id}`, id === 'scope' ? 'Damit kannst du an Vermessungspunkten Landmarken anpeilen. F: freier Blick durchs Fernrohr.' : '', 7);
+    this.persist();
+  }
+  useTool() {
+    if (!this.save.data.tools.scope) { this.toast('Noch kein Werkzeug.', 'Das erste Werkzeug bekommst du in den Wäscheleinen-Weiden.'); return; }
+    this.carto.startSurvey(this.region, { id: '_frei', name: 'Messfernrohr', x: this.player.position.x, z: this.player.position.z, eye: this.player.headPos, radius: 0, landmarks: [] }, true);
+  }
+
+  takeSand(R, id, amount) {
+    R.save.sand[id] = true;
+    this.save.data.sand += amount;
+    this.audio.play('sand');
+    this.toast(`Schlafsand +${amount}`, `Zusammen ${this.save.data.sand}. Er wird später auf der Leuchtturm-Insel gebraucht.`, 3);
+  }
+  takeFind(R, f) {
+    R.save.finds[f.id] = true;
+    this.audio.play('pickup');
+    const n = Object.keys(R.save.finds).length, total = R.finds.filter(x => !x.id.startsWith('pin_')).length;
+    this.toast(f.name, `${f.text}  (${n} / ${total})`, 6);
+    this.persist();
+  }
+  takeBeachItem(it, def) {
+    it.taken = true; this.save.data.beachFound[def.id] = true;
+    this.audio.play('pickup');
+    this.toast(def.name, def.text, 6);
+    this.persist();
+  }
+  takeLetter(id) {
+    if (this.save.data.letters[id]) return;
+    this.save.data.letters[id] = true;
+    this.audio.play('paper');
+    const L = LETTERS[id];
+    setTimeout(() => { if (this.state === 'play') { this.openPanel(); this.menus.showPaper(L.title, L.text, 'Briefe stehen im Tagebuch unter „Briefe“.'); } else this.toast(`Brief: ${L.title}`, 'Im Tagebuch unter „Briefe“.'); }, 200);
+    this.persist();
+  }
+  takeTrace(id) {
+    this.save.data.traces[id] = true;
+    this.audio.play('pickup');
+    const T = TRACES[id];
+    this.toast(`Nachtrand-Spur: ${T.name}`, T.text, 8);
+    this.persist();
+  }
+  takePin(R, id) {
+    R.save.pins[id] = true;
+    this.audio.play('pickup');
+    const n = Object.keys(R.save.pins).length;
+    this.toast('Wäscheklammer', n < 3 ? `${n} von 3.` : 'Alle drei. Bring sie der Mutter im siebten Stock.', 5);
+    this.persist();
+  }
+  takeHand(R, i) {
+    R.save.hands[i] = true;
+    this.audio.play('pickup');
+    const n = Object.keys(R.save.hands).length;
+    this.toast('Ein Uhrzeiger', n < 2 ? 'Einer fehlt noch.' : 'Beide gefunden. Zurück zur Kuh.');
+    if (n >= 2) this.quests.set('r1_cow', 'back', true);
+    this.persist();
+  }
+  takeMemory(id) {
+    this.save.data.memories[id] = true;
+    this.audio.play('memory');
+    const M = MEMORIES[id];
+    this.openPanel();
+    this.menus.showPaper(`Kernerinnerung: ${M.title}`, M.text, 'Bring sie ins Archiv im Leuchtturm.');
+    this.persist();
+  }
+  takeShard(id) {
+    this.save.data.shards[id] = true;
+    this.audio.play('shard');
+    this.cameraRig.shake(0.2);
+    this.toast('Eine Lichtscherbe', 'Sie ist warm und summt. Der Turm auf der Leuchtturm-Insel wartet darauf.', 7);
+    if (id === 'r1') { this.quests.set('r1_main', 'home', true); this.quests.set('hub_main', 'tower', true); }
+    this.persist();
+  }
+  memoryTitle(id) { return MEMORIES[id]?.title || id; }
+  pendingShards() { return Object.keys(this.save.data.shards).filter(id => !this.save.data.shardsPlaced[id]); }
+
+  placeShards() {
+    const pend = this.pendingShards();
+    if (!pend.length) { this.toast('Der Lichtsockel ist kalt.', `${Object.keys(this.save.data.shardsPlaced).length} von 8 Scherben. Jede Region hat eine.`); return; }
+    for (const id of pend) this.save.data.shardsPlaced[id] = true;
+    this.audio.play('beacon'); this.audio.play('shard');
+    this.cameraRig.shake(0.3);
+    const n = Object.keys(this.save.data.shardsPlaced).length;
+    this.toast(`Ein Stockwerk leuchtet (${n} / 8)`, 'Der Lichtstrahl reicht jetzt weiter über das Meer.', 7);
+    if (pend.includes('r1')) { this.quests.finish('r1_main'); this.quests.set('hub_main', 'memory', true); }
+    this.persist();
+  }
+
+  placeMemory(id, v) {
     const S = this.save.data;
-    const first = !S.surveyed[id];
-    this.player.frozen = true;
-    this.hud.prompt('');
-    this.audio.play('survey');
-    const c = pos.clone().add(new THREE.Vector3(0, 2, 0));
-    let revealR = 30;
-    this.cameraRig.play(first ? 8 : 5, (k) => {
-      const a = this.cameraRig.yaw + k * Math.PI * 2;
-      const height = 2.2 + Math.sin(k * Math.PI) * 26;
-      const rad = 4 + Math.sin(k * Math.PI) * 30;
-      if (first) { const r = 30 + k * 190; if (r > revealR + 6) { revealR = r; this.map.revealAt(pos.x, pos.z, r); } }
-      return { pos: new THREE.Vector3(c.x - Math.sin(a) * rad, c.y + height, c.z - Math.cos(a) * rad), look: new THREE.Vector3(c.x + Math.sin(a) * 60, c.y - 10 - Math.sin(k * Math.PI) * 10, c.z + Math.cos(a) * 60) };
-    }, () => {
-      this.player.frozen = false;
-      if (first) {
-        S.surveyed[id] = true;
-        S.reveal = this.map.serialize();
-        this.persist();
-        this.hud.toast('Die Insel ist vermessen.', 'Öffne die Karte mit M. Was gezeichnet ist, bleibt, wo es ist.', 6);
-      }
+    if (S.memoriesPlaced[id]) { const M = MEMORIES[id]; this.openPanel(); this.menus.showPaper(M.title, M.text, 'Kernerinnerung im Archiv'); return; }
+    if (!S.memories[id]) { this.toast('Die Vitrine ist leer.', 'Jede Region hat eine Kernerinnerung.'); return; }
+    S.memoriesPlaced[id] = true;
+    this.region.fillVitrine(v, true);
+    this.audio.play('memory');
+    this.player.frozen = true; this.state = 'cine'; this.hud.show(false);
+    const c = V3(v.x, v.content.position.y + 0.2, v.z);
+    const T = this.region.layout.tower;
+    const dir = V3(v.x - T.x, 0, v.z - T.z).normalize();
+    this.cameraRig.play(7, k => ({ pos: c.clone().addScaledVector(dir, -1.6 + k * 0.8).add(V3(0, 0.5 - k * 0.2, 0)), look: c }), () => {
+      this.player.frozen = false; this.state = 'play'; this.hud.show(true);
+      this.cameraRig.target.copy(this.player.position).y += 1.5;
+      this.toast(`Erinnerung: ${MEMORIES[id].title}`, 'Sie steht jetzt im Archiv.', 6);
+      if (id === 'r1') this.quests.finish('hub_main');
+      this.persist();
     });
   }
 
+  inspectSecret(R, sec) {
+    R.save.secretsSeen[sec.id] = true;
+    const tool = { boat: 'Faltboot', fork: 'Stimmgabel', sail: 'Kartensegel', eraser: 'Radiergummi', lantern: 'Henriks Laterne', thread: 'Ariadnefaden', stamp: 'Stempelsatz' }[sec.tool];
+    this.toast(sec.name, `${sec.text} (Später mit: ${tool})`, 7);
+    this.audio.play('paper');
+    this.persist();
+  }
+
+  // ---- Tragen: das gläserne Ei ----
+  carryEgg() {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 10), new THREE.MeshStandardMaterial({ color: 0xe0f4ff, roughness: 0.18, transparent: true, opacity: 0.75, emissive: 0x80c0ff, emissiveIntensity: 0.8 }));
+    m.scale.y = 1.3;
+    this.scene.add(m);
+    this.carry = { type: 'egg', mesh: m, region: this.region.id };
+  }
+  dropCarry(silent, msg) {
+    if (!this.carry) return;
+    this.scene.remove(this.carry.mesh);
+    this.carry = null;
+    if (!silent) { this.audio.play('glass'); this.toast(msg || 'Das Ei ist zersprungen.', 'Beim Huhn liegt schon ein neues.'); }
+  }
+  onPlayerJump() { if (this.carry?.type === 'egg') this.dropCarry(false, 'Klirr. Das Ei ist beim Springen zersprungen.'); }
+  deliverEgg() {
+    if (this.carry?.type !== 'egg') { this.toast('Ein Nest aus Stroh.', this.quests.done('r1_hen') ? 'Darin glüht ein gläsernes Ei.' : 'Leer. Es wartet auf etwas.'); return; }
+    this.dropCarry(true);
+    this.quests.finish('r1_hen');
+    this.save.data.sand += 6;
+    this.toast('Das Ei liegt im Nest.', 'Es glüht. Schlafsand +6', 6);
+  }
+  ladyArrived(R) {
+    if (this.quests.done('r1_lady') || this.state !== 'play') return;
+    R.lady.follow = null;
+    this.quests.finish('r1_lady', true);
+    this.save.data.sand += 8;
+    this.dialogue.run(async d => {
+      await d.say('Alte Dame', 'Da ist das Wasser. Und ein Boot. Dann ist alles gut.', { voice: 'high' });
+      await d.say('Alte Dame', 'Wissen Sie, ich habe früher Karten gemacht. Von Häfen. Man zeichnet das Wasser zuletzt, weil es sich bewegt.', { voice: 'high' });
+      await d.say('Alte Dame', 'Danke, Kind. Sie haben ein gutes Gesicht. Es zeigt nach Norden.', { voice: 'high' });
+      this.toast('Erledigt: Der Weg zum Hafen', 'Schlafsand +8. Du wirst ihr wieder begegnen.', 6);
+      R.lady.hidden = true;
+    });
+  }
+
+  starStone(R) {
+    if (this.save.data.constellations.r1) { this.toast('Die Wäscheklammer', 'Ein Sternbild aus sechs Sternen. Am Leuchtturm gibt es später ein Lied dafür.'); return; }
+    if (skyUniforms.uNight.value < 0.4) { this.toast('Eingeritzte Punkte im Stein.', 'Sechs Punkte, verbunden wie eine Wäscheklammer. Nachts zeigt der Himmel dasselbe.'); return; }
+    this.stars.open(R);
+  }
+
+  sleepMenu() {
+    this.persist();
+    this.openPanel();
+    this.menus.choice('Schlafen', 'Gespeichert. Wie lange willst du schlafen? Jede Nacht spült Neues an den Strand.', [
+      { label: 'Bis zum Abend (18 Uhr)', h: 18 }, { label: 'Bis tief in die Nacht (23 Uhr)', h: 23 }, { label: 'Bis zum Morgen (7 Uhr)', h: 7 },
+    ]).then(pick => {
+      this.closePanels();
+      if (!pick) return;
+      const fade = $('fade'); fade.classList.add('on'); this.player.frozen = true;
+      setTimeout(() => {
+        if (pick.h <= this.hour || pick.h === 7) this.newDay();
+        this.hour = pick.h; this.atmos.envHour = -99;
+        fade.classList.remove('on'); this.player.frozen = false;
+        this.toast('Ausgeschlafen.', this.region.id === 'hub' ? 'Am Strand liegt vielleicht etwas Neues.' : '');
+        this.persist();
+      }, 900);
+    });
+  }
+
+  openMapTable() { this.openPanel(); this.menus.showMapTable(); this.audio.play('paper'); if (this.quests.at('hub_main', 'look')) this.quests.set('hub_main', 'ferry'); }
+  openToolShelf() { this.openPanel(); this.menus.showToolShelf(); }
+
   compassMarkers() {
-    const p = this.player.position, S = this.save.data, out = [];
-    const add = (id, x, z, color, name, dim) => out.push({ id, bearing: Hud_bearing(x - p.x, z - p.z), color, name, dim });
-    const ps = this.props.pierStart;
-    add('steg', ps.x, ps.z, '#7fb6e0', 'Steg');
-    for (const b of this.props.beacons) if (S.beacons[b.id] || this.map.isRevealed(b.x, b.z)) add(b.id, b.x, b.z, S.beacons[b.id] ? '#ff9a40' : '#a89f8c', b.name, !S.beacons[b.id]);
-    const sp = this.props.surveyPos;
-    if (!S.surveyed.huegel) add('survey', sp.x, sp.z, '#d8b97a', 'Vermessungspunkt');
+    const R = this.region; if (!R) return [];
+    const p = this.player.position, out = [];
+    const add = (id, x, z, color, name, dim) => out.push({ id, bearing: bearing(x - p.x, z - p.z), color, name, dim });
+    for (const m of R.markers) if (!m.when || m.when()) add(m.id, m.x, m.z, m.color, m.name, m.dim ? m.dim() : false);
+    const t = this.quests.target(R.id);
+    if (t) add('quest', t.x, t.z, '#f4ecd8', t.name, false);
     return out;
   }
 
@@ -477,16 +796,16 @@ export class Game {
   }
 
   persist() {
-    if (this.state === 'title' || !this.player) return;
+    if (this.state === 'title' || !this.player || !this.region) return;
     const S = this.save.data, p = this.player;
-    const pos = p.onGround ? p.position : p.lastSafe;
-    S.pos = [pos.x, pos.y, pos.z, p.yaw];
+    const pos = p.onGround && !p.frozen ? p.position : p.lastSafe;
+    this.save.region(this.region.id).pos = [pos.x, pos.y, pos.z, p.yaw];
+    S.region = this.region.id;
     S.hour = this.hour;
-    S.reveal = this.map.serialize();
+    this.mapView.store();
     this.save.write();
   }
 
-  // Leistung: Stufe automatisch senken, wenn es dauerhaft ruckelt
   autoQuality(dt) {
     const s = this.settings.data, A = this.autoQ;
     if (!s.autoQuality || this.state !== 'play' || TEST) return;
@@ -495,11 +814,7 @@ export class Game {
     if (this.debug.fps < 42) A.slow += dt; else A.slow = Math.max(0, A.slow - dt * 2);
     if (A.slow > 6) {
       const i = PRESET_ORDER.indexOf(s.preset);
-      if (i > 0) {
-        s.preset = PRESET_ORDER[i - 1];
-        this.applySettings();
-        this.hud.toast(`Qualität angepasst: ${PRESETS[s.preset].label}`, 'Abschalten in den Einstellungen unter Grafik.');
-      }
+      if (i > 0) { s.preset = PRESET_ORDER[i - 1]; this.applySettings(); this.hud.toast(`Qualität angepasst: ${PRESETS[s.preset].label}`, 'Abschalten in den Einstellungen unter Grafik.'); }
       A.slow = 0; A.cooldown = 20;
     }
   }
@@ -514,15 +829,16 @@ export class Game {
       `Auflösung: ${innerWidth}×${innerHeight} @ ${this.pipeline.pixelRatio.toFixed(2)}`,
       `Qualität: ${this.settings.data.preset} (auto ${this.settings.data.autoQuality})`,
       `Bildrate: ${this.debug.fps.toFixed(0)} fps, ${this.debug.ms.toFixed(1)} ms, Draw Calls ${this.pipeline.stats.draws}, Dreiecke ${this.pipeline.stats.tris}`,
-      `Ort: ${p.x.toFixed(2)} ${p.y.toFixed(2)} ${p.z.toFixed(2)} Blick ${this.player.yaw.toFixed(2)} Modus ${this.player.mode}`,
-      `Uhrzeit im Spiel: ${this.clockText()}`,
-      `Spielstand: ${JSON.stringify({ ...this.save.data, reveal: '…' })}`,
+      `Region: ${this.region?.id}  Ort: ${p.x.toFixed(2)} ${p.y.toFixed(2)} ${p.z.toFixed(2)} Blick ${this.player.yaw.toFixed(2)} Modus ${this.player.mode}`,
+      `Uhrzeit im Spiel: ${this.clockText()}  Zustand: ${this.state}`,
+      `Spielstand: ${JSON.stringify(this.save.data, (k, v) => (k === 'reveal' || k === 'ink' ? '…' : v))}`,
     ].join('\n');
   }
 }
 
-function Hud_bearing(dx, dz) { let b = Math.atan2(dx, -dz) * 180 / Math.PI; return (b + 360) % 360; }
+function bearing(dx, dz) { const b = Math.atan2(dx, -dz) * 180 / Math.PI; return (b + 360) % 360; }
 const frame = () => new Promise(r => requestAnimationFrame(() => r()));
+const wait = ms => new Promise(r => setTimeout(r, ms));
 
 export function showError(e) {
   const el = $('error');

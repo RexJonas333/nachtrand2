@@ -79,6 +79,8 @@ export class Pipeline {
     this.gtao = new GTAOPass(scene, camera, 1, 1);
     this.gtao.output = 0;
     this.gtao.blendIntensity = 0.85;
+    // Innenwände sind oft nur von hinten sichtbar: der Normalen-Pass muss beide Seiten zeichnen, sonst fehlt die Wand in der Tiefe
+    this.gtao.normalMaterial.side = THREE.DoubleSide;
     this.gtao.updateGtaoMaterial({ radius: 0.9, distanceExponent: 1.4, thickness: 1.2, scale: 1.0, samples: 12, distanceFallOff: 1.0 });
     this.gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 12 });
     // Gras, Blätter, Wasser stören die Verdeckung (ohne eigene Vertex-Logik im Normalen-Pass): dafür ausblenden
@@ -90,6 +92,13 @@ export class Pipeline {
       this.noAO.forEach((m, i) => (m.visible = vis[i]));
     };
     this.composer.addPass(this.gtao);
+    // Schutz: einzelne ungültige Pixel (NaN/Inf, z. B. aus Treibern) würden über den Bloom das ganze Bild schwärzen
+    this.sanitize = new ShaderPass({
+      uniforms: { tDiffuse: { value: null } },
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: 'uniform sampler2D tDiffuse; varying vec2 vUv; void main(){ vec4 c = texture2D(tDiffuse, vUv); bvec4 bad = isnan(c); if (any(bad) || any(isinf(c.rgb))) c = vec4(0.0, 0.0, 0.0, 1.0); gl_FragColor = vec4(min(c.rgb, vec3(64.0)), c.a); }',
+    });
+    this.composer.addPass(this.sanitize);
     this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.32, 0.55, 0.82);
     this.composer.addPass(this.bloom);
     this.output = new OutputPass();

@@ -70,10 +70,72 @@ Hoch liegt im Budget (< 400 Draw Calls, < 3 Mio. Dreiecke). Echte FPS auf der RX
 - Mira hat noch keine Gesichtsanimation.
 - Der Teich ist begehbar am Rand, aber nicht schwimmbar (gewollt: Tinte setzt zurück).
 
+## Phase 1 – Leuchtturm-Insel und Region 1 (erledigt, 02.12.2026)
+
+- Umbau auf Regionen:
+  - Layout-Dateien steuern den Inselgenerator.
+  - Jede Region baut sich selbst und räumt beim Wechsel wieder auf.
+  - Spielstand v2 mit eigenem Eintrag je Region.
+- Leuchtturm-Insel:
+  - Leuchtturm mit Archiv: 8 Vitrinen, Lichtsockel, Briefstapel.
+  - Stockwerke leuchten je eingesetzter Scherbe, drehender Strahl.
+  - Wärterhäuschen mit Kartentisch, Werkzeugregal, Bett und Kamin.
+  - Garten mit 8 Beeten, Strand mit nächtlichem Treibgut, Horizont mit 8 Regionen.
+- Region 1 „Wäscheleinen-Weiden“:
+  - Bach, Weizenfeld, Mühle mit Windhebel, Zugbrücke.
+  - Hof-Turm aus 9 Zimmern mit Balkon, Dachboden und Dachterrasse.
+  - Felsnadel, Wäschebaum.
+  - 4 Laken-Paare als Tore, 4 Leuchtfeuer, 3 Vermessungspunkte.
+  - 5 Bewohner, Hauptaufgabe mit 9 Schritten, 3 Nebenaufgaben.
+  - 12 Fundstücke, 2 Briefe, 14 Schlafsand-Häufchen.
+  - Sternbild, 4 Geheimnisse, wandernde Tür mit Nachtrand-Spur.
+- Kartografie:
+  - Vermessungsspiel mit Fernrohr.
+  - Skizze und Tinte getrennt, Füllanimation mit Feder.
+  - Treibende Objekte in unvermessenen Gebieten.
+  - Kartensiegel, 4 Stempel.
+- Rahmen:
+  - Intro mit Bootsfahrt, Fährmann mit Überfahrt.
+  - Muschelhorn, Gespräche mit Auswahl, Aufgaben mit Kompassziel.
+  - Tagebuch mit 5 Reitern, Schlafen.
+- Leistung:
+  - Unbewegliche Bauteile werden beim Laden je Material und 64-m-Zelle zusammengefasst.
+  - Bewohner werden ab 110 m nicht mehr gezeichnet.
+  - Kleinteile und Leuchtpunkte bleiben aus dem AO-Durchgang.
+- Fehler behoben:
+  - Der Himmels-Shader lieferte bei manchen Mondständen ungültige Werte (NaN). Über das Umgebungslicht wurde dadurch zeitweise das ganze Bild schwarz.
+  - Zusätzlich fängt ein Schutz-Pass vor dem Bloom ungültige Pixel ab.
+  - Gras im Leuchtturm und in Gebäuden entfernt.
+  - Innenwände wurden im AO-Durchgang nicht erfasst (Normalen-Pass zeichnete nur Vorderseiten). Dadurch schienen Bäume durch die Wände. Der Normalen-Pass zeichnet jetzt beide Seiten. Der Leuchtturm hat dazu eine Innenwand mit Mauerstärke und Türlaibung.
+  - Laken-Tore setzen die Figur jetzt auf der Höhe des Ziel-Lakens ab (vorher am Boden unter dem Balkon).
+
+### Tests
+
+- `tools/phase1_bot.py` spielt den Hauptpfad vollständig durch, ohne Fehler und ohne Warnungen:
+  Intro → Muschelhorn → Kartentisch → Überfahrt → Vogelscheuche → drei Krähen → Fernrohr → Mühle vermessen → Nordwind → Laken zum Balkon → Mutter → drei Klammern → Dachboden → Kernerinnerung und Lichtscherbe → Muschelhorn → Kuh-Aufgabe → Heimfahrt → Scherbe einsetzen → Erinnerung ins Archiv.
+- `tools/sackgassen.py` prüft 11 erhöhte oder abgeschlossene Orte:
+  - Jeder Ort hat einen Ausweg ohne Muschelhorn (Leiter, Luke, Laken oder offene Kante zum Hinabgleiten).
+  - Das Muschelhorn führt von überall zum Steg.
+  - In beiden Regionen wartet der Fährmann.
+  - Der Tintenbach gibt die Figur zurück.
+
+### Messwerte (SwiftShader-Testbrowser, 1280 × 720, Stufe Hoch, inklusive Schatten- und GTAO-Durchgang)
+
+| Ort | Draw Calls | Dreiecke |
+|---|---|---|
+| Region 1, Steg, Blick über die Insel | 551 | 2,89 Mio. |
+| Region 1, am Hof-Turm | 342 | 2,99 Mio. |
+
+Die Dreiecke liegen im Budget. Die Draw Calls liegen am Steg über dem Phase-0-Ziel von 400, weil Bewohner, Krähen, Wolkenkühe und Sammelsachen als einzelne bewegliche Teile gezeichnet werden. Für eine RX 5700 ist das unkritisch. Echte FPS stehen weiter aus.
+
+### Offen / Risiken
+
+- FPS auf echter Hardware ungemessen. Die Automatik senkt die Stufe bei unter 42 FPS.
+- Das Archiv im Leuchtturm ist noch karg (weiße Wände, schlichte Vitrinen).
+- Bewohner sind einfache prozedurale Figuren ohne Gesichtsanimation.
+- Der Laken-Durchgang wurde im Test-Bot schrittweise ausgelöst, nicht mit echtem Laufen. Die Bildrate im Testbrowser ist dafür zu niedrig.
+- Repo `nachtrand2` auf GitHub fehlt noch, deshalb ist nichts veröffentlicht.
+
 ## Nächste Phase
 
-Phase 1:
-- Leuchtturm-Insel als Heimat.
-- Vollständiges Kartografie-System: Vermessen mit Zielspiel, Kartensiegel, Stempel.
-- Region 1 „Wäscheleinen-Weiden“ komplett.
-- Intro mit dem Fährmann.
+Phase 2 laut Masterplan – Region 2: Faltboot, Gezeiten je Viertel, Seekartenamt, System für Erinnerungs-Entscheidungen, alle Bewohner und Nebenaufgaben.

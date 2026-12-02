@@ -11,6 +11,7 @@ export class Heightfield {
     this.heights = data.heights;
     this.splat = data.splat;
     this.grass = data.grass;
+    this.wheat = data.wheat;
     this.slopeArr = data.slope;
     this.texture = this.makeTexture();
   }
@@ -45,13 +46,13 @@ export class Heightfield {
     return m === r ? 'rock' : m === p ? 'path' : 'sand';
   }
 
-  // RGBA-Float-Textur: R Höhe, G Grasdichte, B Wiesenblüte, A Weg. Im Shader per texelFetch bilinear gelesen.
+  // RGBA-Float-Textur: R Höhe, G Grasdichte, B Weizen, A Weg/Sand/Fels. Im Shader per texelFetch bilinear gelesen.
   makeTexture() {
     const N = this.N, arr = new Float32Array(N * N * 4);
     for (let k = 0; k < N * N; k++) {
       arr[k * 4] = this.heights[k];
       arr[k * 4 + 1] = this.grass[k] / 255;
-      arr[k * 4 + 2] = this.splat[k * 4 + 3] / 255;
+      arr[k * 4 + 2] = this.wheat ? this.wheat[k] / 255 : 0;
       arr[k * 4 + 3] = Math.max(this.splat[k * 4] , this.splat[k * 4 + 1], this.splat[k * 4 + 2]) / 255;
     }
     const t = new THREE.DataTexture(arr, N, N, THREE.RGBAFormat, THREE.FloatType);

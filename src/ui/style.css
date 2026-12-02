@@ -137,3 +137,54 @@ textarea { width: 100%; min-height: 120px; font-family: var(--serif); font-size:
 #error pre { font-size: 12px; color: #c9a; white-space: pre-wrap; text-align: left; max-width: 80vw; }
 
 body.reduce-motion * { transition: none !important; animation: none !important; }
+
+/* ---------- Dialog ---------- */
+#dialogue { position: absolute; left: 0; right: 0; bottom: 6vh; z-index: 16; display: flex; justify-content: center; pointer-events: auto; }
+.dlgBox { width: min(760px, 90vw); background: linear-gradient(180deg, rgba(12,15,28,.92), rgba(8,10,20,.95)); border: 1px solid rgba(183,137,74,.5); padding: 16px 22px 14px; box-shadow: 0 20px 60px rgba(0,0,0,.6); font-size: calc(18px * var(--ui-scale)); line-height: 1.5; }
+.dlgName { color: var(--glow); font-size: .82em; letter-spacing: .14em; text-transform: uppercase; margin-bottom: 4px; }
+.dlgText { color: var(--text); min-height: 2.6em; }
+.dlgMore { text-align: right; color: var(--muted); font-size: .75em; margin-top: 4px; animation: blink 1.6s infinite; }
+@keyframes blink { 50% { opacity: .3; } }
+.dlgChoices { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
+.dlgChoices button { text-align: left; background: rgba(255,255,255,.04); border: 1px solid #39436a; color: var(--text); padding: 8px 12px; font-size: .9em; cursor: pointer; font-family: var(--serif); }
+.dlgChoices button:hover { border-color: var(--brass); color: var(--glow); }
+.dlgChoices b { color: var(--brass); font-weight: normal; margin-right: 8px; }
+
+/* ---------- Vermessung (Fernrohr) ---------- */
+#scope { position: absolute; inset: 0; z-index: 12; pointer-events: none; }
+#scope .ring { position: absolute; inset: 0; background: radial-gradient(circle at 50% 50%, transparent 0 34vh, rgba(4,5,10,.96) 35vh); }
+#scope .cross { position: absolute; left: 50%; top: 50%; width: 46vh; height: 46vh; transform: translate(-50%, -50%); }
+#scope .cross::before, #scope .cross::after { content: ""; position: absolute; background: rgba(30,20,10,.75); }
+#scope .cross::before { left: 50%; top: 0; bottom: 0; width: 1px; }
+#scope .cross::after { top: 50%; left: 0; right: 0; height: 1px; }
+#scope .prog { position: absolute; left: 50%; top: 50%; width: 9vh; height: 9vh; transform: translate(-50%, -50%); }
+#scope .prog circle { fill: none; stroke: var(--glow); stroke-width: 3; stroke-dasharray: 100.5; transform: rotate(-90deg); transform-origin: 50% 50%; }
+#scope .list { position: absolute; right: 6vw; top: 50%; transform: translateY(-50%); color: var(--paper); font-size: 16px; line-height: 1.8; text-shadow: 0 1px 4px #000; }
+#scope .list .done { color: var(--glow); text-decoration: line-through; }
+#scope .list .cur { color: #fff; }
+#scope .hint { position: absolute; left: 50%; bottom: 6vh; transform: translateX(-50%); color: var(--muted); font-size: 14px; }
+#scope .dir { position: absolute; width: 0; height: 0; border-left: 10px solid transparent; border-right: 10px solid transparent; border-bottom: 16px solid var(--glow); opacity: .8; }
+
+/* ---------- Karte: Stempelleiste ---------- */
+.stampBar { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0; }
+.stampBar button { background: rgba(255,255,255,.06); border: 1px solid #5a4a30; color: var(--paper); padding: 4px 9px; cursor: pointer; font-family: var(--serif); }
+.stampBar button.on { border-color: var(--glow); color: var(--glow); }
+.mapTabs { display: flex; gap: 8px; margin-bottom: 10px; }
+.mapTabs button { background: none; border: 1px solid #5a4a30; color: var(--paper); padding: 3px 10px; cursor: pointer; font-family: var(--serif); }
+.mapTabs button.on { border-color: var(--glow); color: var(--glow); }
+#mapCanvas { cursor: crosshair; }
+.paper .tabs button { color: #6d5a3e; }
+.paper .tabs button.on { color: #2b2116; border-color: #8a6d45; }
+.paper .tabs { border-color: #8a6d4566; }
+.hintBtn { display: block; width: 100%; text-align: left; margin: 4px 0; background: rgba(255,255,255,.3); border: 1px solid #8a6d4566; padding: 6px 10px; font-family: var(--serif); cursor: pointer; color: #2b2116; }
+.toolSlots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 10px; }
+.toolSlots div { border: 1px solid #8a6d4566; padding: 10px; text-align: center; min-height: 86px; font-size: 14px; }
+.toolSlots div b { display: block; font-size: 30px; font-weight: normal; }
+.toolSlots div.off { color: #a8957a; }
+#regionCard { position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%); z-index: 35; text-align: center; color: var(--paper); pointer-events: none; opacity: 0; transition: opacity 1.2s; }
+#regionCard.on { opacity: 1; }
+#regionCard h2 { font-weight: normal; font-size: 44px; letter-spacing: .16em; margin: 0; text-shadow: 0 2px 20px #000; }
+#regionCard p { color: var(--muted); font-style: italic; margin: 6px 0 0; }
+#starsUI { position: absolute; inset: 0; z-index: 15; }
+#starsUI canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; }
+#starsUI .hint { position: absolute; left: 50%; bottom: 8vh; transform: translateX(-50%); color: var(--paper); text-shadow: 0 1px 6px #000; }

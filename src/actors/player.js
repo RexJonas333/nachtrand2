@@ -3,7 +3,6 @@
 import * as THREE from 'three';
 import { PHYS, WORLD } from '../core/config.js';
 import { clamp, damp, dampAngle, lerp, wrapAngle } from '../core/math.js';
-import { LAYOUT } from '../world/islandLayout.js';
 
 const mat = (color, rough = 0.8, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: rough, ...extra });
 
@@ -64,7 +63,7 @@ class PlayerModel {
     const skull = new THREE.Mesh(new THREE.SphereGeometry(0.118, 20, 16), M.head); skull.scale.set(1, 1.08, 1); skull.castShadow = true; head.add(skull);
     const rim = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.009, 6, 28), M.brass); rim.position.z = 0.098; head.add(rim);
     const face = new THREE.Mesh(new THREE.CircleGeometry(0.098, 28), M.face); face.position.z = 0.1; head.add(face);
-    const glass = new THREE.Mesh(new THREE.CircleGeometry(0.098, 28), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.05, metalness: 0, transparent: true, opacity: 0.12 })); glass.position.z = 0.112; head.add(glass);
+    const glass = new THREE.Mesh(new THREE.CircleGeometry(0.098, 28), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.16, metalness: 0, transparent: true, opacity: 0.12 })); glass.position.z = 0.112; head.add(glass);
     const needle = this.needle = new THREE.Group(); needle.position.z = 0.106; head.add(needle);
     const nN = new THREE.Mesh(new THREE.ConeGeometry(0.012, 0.075, 4), M.needle); nN.position.y = 0.037; nN.scale.z = 0.3; needle.add(nN);
     const nS = new THREE.Mesh(new THREE.ConeGeometry(0.012, 0.075, 4), M.needleS); nS.position.y = -0.037; nS.rotation.z = Math.PI; nS.scale.z = 0.3; needle.add(nS);
@@ -263,6 +262,7 @@ export class Player {
       this.onGround = false; this.coyote = 0; this.jumpBuffer = 0;
       this.mode = 'air';
       this.game.audio.play('jump');
+      this.game.onPlayerJump && this.game.onPlayerJump();
     }
     // Gleiten: Leertaste in der Luft halten, sobald es abwärts geht
     if (!this.onGround && input.jumpHeld && this.vel.y < -1.0 && this.airTime > 0.25) { if (this.mode !== 'glide') this.game.audio.play('glide'); this.mode = 'glide'; }
@@ -335,7 +335,7 @@ export class Player {
     if (this.jumpBuffer > 0) { // abspringen
       this.mode = 'air'; this.jumpBuffer = 0; this.onGround = false;
       this.vel.set(n.x * 4 + upT.x * 3, 5.5, n.z * 4 + upT.z * 3);
-      this.game.audio.play('jump'); return;
+      this.game.audio.play('jump'); this.game.onPlayerJump && this.game.onPlayerJump(); return;
     }
     if (this.stamina <= 0 || moveUp < -0.6 && n2.y > 0.6) { this.mode = 'air'; this.onGround = false; this.vel.set(n.x * 2, 0, n.z * 2); this.stamina = Math.max(0, this.stamina); }
   }
@@ -365,11 +365,11 @@ export class Player {
 
     // In die Tinte gefallen? -> ohne Strafe zurück an die letzte sichere Stelle
     const ground = hf.height(this.position.x, this.position.z);
-    const P = LAYOUT.pond;
-    const inPond = Math.hypot(this.position.x - P.x, this.position.z - P.z) < P.r + 2 && this.position.y < P.level - 1.0;
-    if ((this.position.y < WORLD.seaLevel - 1.0 && ground < WORLD.seaLevel) || inPond || this.position.y < -20) this.game.inkFall();
+    const wl = this.game.region ? this.game.region.waterAt(this.position.x, this.position.z) : null;
+    const inWater = wl !== null && this.position.y < wl - 0.5 && !(this.onGround && this.groundMat === 'wood') && !(this.onGround && this.groundMat === 'rock' && this.position.y > wl - 0.1);
+    if ((this.position.y < WORLD.seaLevel - 1.0 && ground < WORLD.seaLevel) || inWater || this.position.y < -20) this.game.inkFall();
 
-    if (this.onGround && this.mode === 'walk' && ground > 0.4 && !inPond) {
+    if (this.onGround && this.mode === 'walk' && ground > 0.4 && wl === null && !this.groundMat?.startsWith?.('wood_')) {
       this.safeTimer += dt;
       if (this.safeTimer > 0.6) { this.lastSafe.copy(this.position); this.safeTimer = 0; }
     } else this.safeTimer = 0;

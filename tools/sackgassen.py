@@ -1,0 +1,75 @@
+"""Sackgassen-Test Phase 1.
+Jeder erhöhte oder abgeschlossene Ort in Region 1 und auf der Leuchtturm-Insel wird angesprungen.
+Geprüft wird:
+  1. Die Figur steht dort stabil (fällt nicht durch).
+  2. Es gibt mindestens einen Weg hinaus ohne Muschelhorn (Leiter, Luke, Laken, offene Kante zum Hinabgleiten).
+  3. Das Muschelhorn bringt von dort zum Steg.
+  4. In beiden Regionen wartet der Fährmann am Steg (Rückweg zur Heimat immer offen).
+Server auf Port 8000 muss laufen."""
+from playwright.sync_api import sync_playwright
+
+fails = []
+def check(name, cond, info=''):
+    print(('OK   ' if cond else 'FEHLT') + ' ' + name + (('  ' + info) if info else ''), flush=True)
+    if not cond: fails.append(name)
+
+with sync_playwright() as p:
+    b = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"])
+    pg = b.new_page(viewport={"width": 480, "height": 270})
+    errs = []
+    pg.on("pageerror", lambda e: errs.append(str(e)))
+    pg.goto("http://localhost:8000/index.html?debug&test")
+    pg.wait_for_function("window.__ready === true", timeout=300000)
+    js = pg.evaluate; w = pg.wait_for_timeout
+    js("localStorage.clear(); __nr2.settings.data.preset='niedrig'; __nr2.settings.data.autoQuality=false; __nr2.applySettings()")
+
+    def enter(region):
+        js(f"__nr2.loadRegion('{region}', {{silent:true}})"); w(5000)
+        js("__nr2.state='play'; __nr2.player.frozen=false; __nr2.save.data.horn=true; document.getElementById('title').classList.add('hidden')")
+        check(f"{region}: Fährmann am Steg", js("!!__nr2.region.interactables.find(i => i.id === 'faehrmann')"))
+
+    def spot(name, expr, exits):
+        """expr: JS-Ausdruck für {x,y,z}; exits: Liste von (Beschreibung, JS-Bedingung)"""
+        pos = js(f"(() => {{ const p = {expr}; return {{x:p.x, y:p.y, z:p.z}}; }})()")
+        js(f"__nr2.player.place({pos['x']},{pos['z']},0); __nr2.player.position.y={pos['y']}+0.3; __nr2.player.vel.set(0,0,0)"); w(1800)
+        y = js("__nr2.player.position.y")
+        check(f"{name}: steht stabil", abs(y - pos['y']) < 1.2, f"soll {pos['y']:.1f}, ist {y:.1f}")
+        found = [d for d, cond in exits if js(cond)]
+        check(f"{name}: Ausweg ohne Horn", len(found) > 0, ', '.join(found) if found else 'keiner')
+        js(f"__nr2.player.place({pos['x']},{pos['z']},0); __nr2.player.position.y={pos['y']}+0.3"); w(300)
+        js("__nr2.horn()"); w(1600)
+        d = js("Math.hypot(__nr2.player.position.x - __nr2.region.pier.start.x, __nr2.player.position.z - __nr2.region.pier.start.z)")
+        check(f"{name}: Muschelhorn führt zum Steg", d < 5, f"{d:.1f} m")
+
+    near = lambda prefix, r=7: f"(() => {{ const P = __nr2.player.position; return __nr2.region.interactables.some(i => {{ const q = i.posFn ? i.posFn() : i.pos; return i.id.startsWith('{prefix}') && Math.hypot(q.x - P.x, q.z - P.z) < {r} && Math.abs(q.y - P.y) < 2.2; }}); }})()"
+    # offene Kante: in einem Kreis um die Figur liegt in 1,5–6 m Abstand ein Punkt, dessen Boden mindestens 2 m tiefer liegt
+    edge = """(() => { const g = __nr2, P = g.player.position; for (let a = 0; a < 6.28; a += 0.3) for (let r = 1.5; r <= 6; r += 0.5) {
+        const x = P.x + Math.cos(a) * r, z = P.z + Math.sin(a) * r;
+        // Weg dorthin frei? (keine Wand in Brusthöhe)
+        let blocked = false; for (let t = 0.3; t < r; t += 0.3) { const q = g.collision.ground(P.x + Math.cos(a) * t, P.z + Math.sin(a) * t, P.y + 1.2); if (q.y > P.y + 0.5) { blocked = true; break; } }
+        if (blocked) continue;
+        const wallHit = g.collision.blocked ? g.collision.blocked(P.x, P.z, x, z, P.y + 1) : false; if (wallHit) continue;
+        if (g.collision.ground(x, z, P.y + 0.5).y < P.y - 2) return true; } return false; })()"""
+    portal = "(() => { const S = __nr2.region.sheets; if (!S) return false; const P = __nr2.player.position; return S.portals.some(s => s.top.distanceTo(P) < 8); })()"
+
+    enter('r1')
+    T = "__nr2.region.towerRooms"
+    spot("Mühlengalerie", "__nr2.region.millGallery.clone().add({x:0,y:0,z:3.2})", [("Leiter", near('ladder_dn')), ("Kante", edge)])
+    for i in [3, 4, 5, 6]:
+        spot(f"Hof-Turm Stock {i}", f"{T}[{i}].L(0, 0, 0.15)", [("Leiter", near('ladder_dn', 6)), ("offene Vorderseite", edge)])
+    spot("Balkon (Stock 7)", "__nr2.region.balcony.a.clone().add({x:1.5,y:0,z:0})", [("Laken Stern", portal), ("Dachleiter", near('ladder_')), ("Kante", edge)])
+    spot("Dachboden", f"{T}[8].L(0.6, 0.4, 0.15)", [("Luke", near('hatchdown')), ("Dachfenster", edge)])
+    spot("Turmdach", f"{T}[8].L(1.2, -0.8, 3.12)", [("Dachleiter", near('ladder_dn')), ("Kante", edge)])
+    spot("Felsnadel oben", "({x: __nr2.region.layout.felsnadel.x, y: __nr2.region.felsTop, z: __nr2.region.layout.felsnadel.z})", [("Laken Mond", portal), ("Kante", edge)])
+    spot("Wäschebaum-Plattform", "(() => { const W = __nr2.region.layout.wascheBaum; return {x: W.x + 1.5, y: __nr2.region.ground(W.x, W.z) + 9.5, z: W.z}; })()", [("Strickleiter", near('ladder_dn')), ("Kante", edge)])
+    # Tintenbach: Hineinfallen setzt zurück
+    rv = js("(() => { const r = __nr2.region.riverNear(-120, -55); return {x: r.x, z: r.z}; })()")
+    js(f"__nr2.player.place({rv['x']}, {rv['z']}, 0); __nr2.player.lastSafe.set(0, __nr2.region.ground(0, 30), 30)"); w(2500)
+    d = js(f"Math.hypot(__nr2.player.position.x - ({rv['x']}), __nr2.player.position.z - ({rv['z']}))")
+    check("Tintenbach gibt die Figur zurück", d > 3, f"{d:.1f} m vom Bach")
+
+    enter('hub')
+    spot("Leuchtturm innen", "(() => { const T = __nr2.region.layout.tower; return {x: T.x, y: __nr2.region.ground(T.x, T.z) + 0.1, z: T.z + 2}; })()", [("Tür nach Süden", "(() => { const g = __nr2, T = g.region.layout.tower; return g.collision.ground(T.x, T.z + T.r + 2, 50).y < g.region.ground(T.x, T.z) + 1.5; })()")])
+    print('Seitenfehler:', len(errs)); [print('  ', e[:200]) for e in errs[:5]]
+    print('ERGEBNIS:', 'Sackgassen-Test bestanden' if not fails else 'FEHLT: ' + ', '.join(fails))
+    b.close()

@@ -31,7 +31,7 @@ function bladeGeometry(segments = 5) {
 }
 
 export class GrassLayer {
-  constructor(scene, hfUniforms, { count, size, minDist = 0, bladeW = 0.045, bladeH = 0.42, segments = 4, name = 'grass' }) {
+  constructor(scene, hfUniforms, { count, size, minDist = 0, bladeW = 0.045, bladeH = 0.42, segments = 4, name = 'grass', wheat = false }) {
     this.size = size;
     const geo = bladeGeometry(segments);
     this.geo = geo;
@@ -55,6 +55,7 @@ export class GrassLayer {
       Object.assign(sh.uniforms, hfUniforms, grassUniforms, local, { uSunDir: skyUniforms.uSunDir, uSunColor: skyUniforms.uSunColor, uSunVis: skyUniforms.uSunVis });
       sh.vertexShader = sh.vertexShader
         .replace('#include <common>', `#include <common>
+          #define WHEAT ${wheat ? 'true' : 'false'}
           ${HEIGHT_GLSL}
           attribute vec2 aOffset;
           attribute vec4 aRand;
@@ -74,9 +75,11 @@ export class GrassLayer {
           float fade = 1.0 - smoothstep(uSize * 0.36, uSize * 0.5, dist);
           fade *= smoothstep(uMinDist, uMinDist + 6.0, dist);
           float macro = gn(wxz * 0.045);
-          float keep = step(aRand.x, hs.g * uDensity * (0.75 + 0.5 * macro));
+          float dens = WHEAT ? hs.b : hs.g;
+          float keep = step(aRand.x, dens * uDensity * (0.75 + 0.5 * macro));
           float bh = uBladeH * (0.5 + 0.8 * aRand.y) * mix(0.65, 1.35, macro) * (0.6 + 0.6 * hs.g);
           bh *= fade * keep;
+          if (WHEAT) bh = uBladeH * (0.85 + 0.3 * aRand.y) * fade * keep * smoothstep(0.0, 0.3, hs.b);
           if (hs.r < 0.4) bh = 0.0;
           float ang = aRand.z;
           vec2 fwd = vec2(cos(ang), sin(ang));
@@ -90,7 +93,8 @@ export class GrassLayer {
           float push = (1.0 - smoothstep(0.2, 1.3, pd)) * step(abs(uPlayer.y - hs.r), 1.6);
           vec2 bend = fwd * (0.25 + aRand.w * 0.3) + wind + (pd > 0.001 ? away / pd : vec2(0.0)) * push * 1.4;
           float curve = t * t;
-          vec3 local = vec3(-fwd.y, 0.0, fwd.x) * position.x * uBladeW * (0.7 + 0.6 * aRand.w) * (bh > 0.0 ? 1.0 : 0.0);
+          float wmul = WHEAT ? (t > 0.72 ? 2.6 : 0.7) : 1.0;
+          vec3 local = vec3(-fwd.y, 0.0, fwd.x) * position.x * uBladeW * wmul * (0.7 + 0.6 * aRand.w) * (bh > 0.0 ? 1.0 : 0.0);
           local.y = t * bh * (1.0 - 0.35 * push);
           local.xz += bend * curve * bh * 0.75;
           vec3 bladeN = normalize(vec3(fwd.x, 0.35, fwd.y));
@@ -103,8 +107,8 @@ export class GrassLayer {
           float patchN = gn(wxz * 0.11 + 17.0);
           vec3 tipC = mix(mix(lush, fresh, aRand.w), dry, smoothstep(0.5, 0.85, macro * 0.7 + patchN * 0.3) * 0.85);
           tipC *= 0.85 + 0.3 * aRand.y;
-          tipC = mix(tipC, vec3(0.42, 0.36, 0.12), hs.b * 0.25 * aRand.y);
-          vGCol = mix(vec3(0.018, 0.035, 0.008), tipC, smoothstep(0.0, 0.85, t));
+                    vGCol = mix(vec3(0.018, 0.035, 0.008), tipC, smoothstep(0.0, 0.85, t));
+          if (WHEAT) { vec3 gold = mix(vec3(0.42, 0.30, 0.08), vec3(0.62, 0.46, 0.14), aRand.w); vGCol = mix(vec3(0.10, 0.09, 0.03), gold, smoothstep(0.0, 0.6, t)); if (t > 0.78) vGCol = gold * 1.15; }
           vTip = t;
           vec3 vd = normalize(vec3(wxz.x, hs.r + 0.5, wxz.y) - cameraPosition);
           vBack = uSunColor * pow(max(dot(vd, uSunDir), 0.0), 4.0) * t * uSunVis * 0.35;`)
@@ -118,7 +122,7 @@ export class GrassLayer {
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
           totalEmissiveRadiance += vBack * vGCol * 6.0;`);
     };
-    mat.customProgramCacheKey = () => 'grass_v1';
+    mat.customProgramCacheKey = () => 'grass_v2' + (wheat ? 'w' : '');
     this.mesh = new THREE.Mesh(geo, mat);
     this.mesh.frustumCulled = false;
     this.mesh.receiveShadow = true;

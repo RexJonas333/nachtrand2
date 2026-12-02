@@ -92,6 +92,12 @@ export class Terrain {
     }
   }
 
+  dispose() {
+    for (const ch of this.chunks) for (const m of ch.meshes) if (m) { m.geometry.dispose(); }
+    this.scene.remove(this.group);
+    this.material.dispose();
+  }
+
   setLodScale(s) { this.lodDist = [100 * s, 240 * s]; }
 
   makeMaterial(tex) {

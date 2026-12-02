@@ -65,12 +65,16 @@ export class CameraRig {
       let want = this.distWanted;
       // Gelände zwischen Figur und Kamera? Dann heranrücken
       const hf = this.game.hf;
-      const near = [...this.game.collision.near(tgt.x - dir.x * want * 0.5, tgt.z - dir.z * want * 0.5)].filter(c => c.type === 'cyl' && c.r > 0.6);
+      const col = this.game.collision;
+      const near = [...col.near(tgt.x - dir.x * want * 0.5, tgt.z - dir.z * want * 0.5)].filter(c => (c.type === 'cyl' && c.r > 0.6) || c.type === 'box');
       for (let k = 1; k <= 14; k++) {
         const d = want * k / 14;
         const x = tgt.x - dir.x * d, y = tgt.y - dir.y * d, z = tgt.z - dir.z * d;
         let hit = y < hf.height(x, z) + 0.45;
-        if (!hit) for (const c of near) if (y > c.y0 && y < c.y1 + 0.3 && Math.hypot(x - c.x, z - c.z) < c.r + 0.25) { hit = true; break; }
+        if (!hit) for (const c of near) {
+          if (c.type === 'cyl') { if (y > c.y0 && y < c.y1 + 0.3 && Math.hypot(x - c.x, z - c.z) < c.r + 0.25) { hit = true; break; } }
+          else { const [lx, lz] = col.local(c, x, z); if (Math.abs(lx) < c.hx + 0.2 && Math.abs(lz) < c.hz + 0.2 && y > c.y0 - 0.2 && y < c.y1 + 0.2) { hit = true; break; } }
+        }
         if (hit) { want = Math.max(1.2, d - 0.4); break; }
       }
       this.curDist = want < this.curDist ? damp(this.curDist, want, 25, dt) : damp(this.curDist, want, 3, dt);

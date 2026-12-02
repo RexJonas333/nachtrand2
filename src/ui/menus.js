@@ -1,7 +1,7 @@
 // Titelbild, Pausenmenü, Einstellungen, Steuerung, Tagebuch, Auswahlfenster und Fehlerbericht.
 import { VERSION, DEBUG } from '../core/config.js';
 import { PRESETS, PRESET_ORDER } from '../core/save.js';
-import { LAYOUT } from '../world/islandLayout.js';
+import { LETTERS, MEMORIES, TRACES, HINTS, R1_FINDS, BEACH_POOL } from '../data/texts.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -9,7 +9,8 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 export const CONTROLS = [
   ['W A S D', 'Gehen'], ['Umschalt', 'Rennen (kostet Ausdauer)'], ['Leertaste', 'Springen, in der Luft halten: Gleiten'],
   ['Gegen Steilhang laufen', 'Klettern (Ausdauer)'], ['E', 'Benutzen, aufheben, sprechen'], ['Maus', 'Umsehen, Rad: Abstand'],
-  ['M', 'Karte'], ['J', 'Tagebuch'], ['H', 'Muschelhorn: zurück zum Steg'], ['V', 'Ansicht wechseln'],
+  ['M', 'Karte, Klick: Stempel setzen'], ['J', 'Tagebuch'], ['H', 'Muschelhorn: zurück zum Steg'], ['F', 'Messfernrohr frei benutzen'],
+  ['1–4', 'Antwort im Gespräch wählen'], ['V', 'Ansicht wechseln'],
   ['Esc', 'Menü'], ['F3', 'Bildrate'], ['F8', 'Fehler melden'], ['F9', 'Entwicklermenü (nur mit ?debug)'],
   ['Gamepad', 'Linker Stick gehen, rechter Stick sehen, A springen, X benutzen, B Menü, RT rennen'],
 ];
@@ -34,7 +35,7 @@ export class Menus {
         <button data-a="settings">Einstellungen</button>
         <button data-a="controls">Steuerung</button>
       </div></div>
-      <div class="version">Probeinsel · ${VERSION}${DEBUG ? ' · debug' : ''}</div>`;
+      <div class="version">${VERSION}${DEBUG ? ' · debug' : ''}</div>`;
     this.title.classList.remove('hidden');
     this.title.onclick = e => {
       const a = e.target.dataset.a; if (!a) return;
@@ -139,26 +140,110 @@ export class Menus {
   }
 
   // ---------- Tagebuch ----------
-  showJournal() {
-    const S = this.game.save.data;
-    const items = LAYOUT.flotsam.map(f => S.flotsam[f.id]
-      ? `<div class="entry"><i class="ic"></i><div><b>${esc(f.name)}</b><br>${esc(f.text)}</div></div>`
-      : `<div class="entry unknown"><i class="ic"></i><div>Noch nicht gefunden.</div></div>`).join('');
-    const beacons = this.game.props.beacons.map(b => `<div class="entry ${S.beacons[b.id] ? '' : 'unknown'}"><i class="ic" style="background:${S.beacons[b.id] ? '#d06a1c' : ''}"></i><div><b>${esc(b.name)}</b> – ${S.beacons[b.id] ? 'entzündet. Von hier aus kannst du reisen.' : 'erloschen.'}</div></div>`).join('');
-    const notes = [];
-    if (S.flags.doorTried) notes.push('Auf der Wiese steht eine Tür ohne Haus. Sie war verschlossen. Als ich mich umdrehte, stand sie woanders.');
-    if (S.surveyed.huegel) notes.push('Vom Kartenhügel aus habe ich die Insel vermessen. Was gezeichnet ist, bleibt, wo es ist.');
-    if (S.flags.inkFalls) notes.push(`Ich bin ${S.flags.inkFalls}× in die Tinte gefallen. Sie hat mich jedes Mal wieder ausgespuckt.`);
-    this.journal.innerHTML = `<div class="paper"><h2>Tagebuch</h2><p class="hint">Probeinsel · Tag ${1 + Math.floor((S.playTime || 0) / (this.game.settings.data.dayMinutes * 60))}</p>
-      <h3>Treibgut</h3>${items}
-      <h3>Leuchtfeuer</h3>${beacons}
-      ${notes.length ? `<h3>Notizen</h3>${notes.map(n => `<p>${esc(n)}</p>`).join('')}` : ''}
+  get journalOpen() { return !this.journal.classList.contains('hidden'); }
+  showJournal(tab = 'aufgaben') {
+    const g = this.game, S = g.save.data;
+    const tabs = { aufgaben: 'Aufgaben', bewohner: 'Bewohner', erinnerungen: 'Erinnerungen', briefe: 'Briefe', funde: 'Fundstücke' };
+    let body = '';
+    if (tab === 'aufgaben') {
+      const list = g.quests.list();
+      const act = list.filter(q => !q.state.done), done = list.filter(q => q.state.done);
+      body = (act.length ? act.map(q => `<div class="entry"><i class="ic" style="background:${q.main ? '#9b1c1c' : '#8a6d45'}"></i><div><b>${esc(q.title)}</b>${q.main ? '' : ' <small>(Nebenaufgabe)</small>'}<br>${esc(q.step.text)}</div></div>`).join('') : '<p class="hint">Keine offenen Aufgaben.</p>') +
+        (done.length ? `<h3>Erledigt</h3>${done.map(q => `<div class="entry unknown"><i class="ic"></i><div><b>${esc(q.title)}</b>${q.doneText ? ' – ' + esc(q.doneText) : ''}</div></div>`).join('')}` : '');
+    }
+    if (tab === 'bewohner') {
+      const P = [['vogelscheuche', 'Die Vogelscheuche', 'Hat Angst vor Vögeln. Trägt Stroh und ein schlechtes Gewissen.'], ['kuh', 'Die Kuh mit der Taschenuhr', 'Immer fünf Minuten zu spät. Darauf ist Verlass.'], ['mutter', 'Die Mutter', 'Ohne Gesicht. Hängt im siebten Stock Wäsche auf und summt.'], ['dame', 'Die alte Dame mit dem Stadtplan', 'Sucht den Hafen. Ihr Plan ist von Hamburg.'], ['huhn', 'Das Huhn', 'Legt Eier aus Glas.']];
+      body = `<div class="entry"><i class="ic" style="background:#1b1a22"></i><div><b>Der Fährmann</b><br>Rudert. Weiß nicht, von wo.</div></div>` + P.map(([id, n, t]) => S.met[id] ? `<div class="entry"><i class="ic"></i><div><b>${n}</b><br>${t}</div></div>` : `<div class="entry unknown"><i class="ic"></i><div>Noch nicht getroffen.</div></div>`).join('');
+    }
+    if (tab === 'erinnerungen') {
+      const M = MEMORIES;
+      body = Object.entries(M).map(([id, m]) => S.memories[id] ? `<div class="entry"><i class="ic" style="background:#d0a040"></i><div><b>${esc(m.title)}</b>${S.memoriesPlaced[id] ? ' <small>(im Archiv)</small>' : ''}<br>${esc(m.text)}</div></div>` : '<div class="entry unknown"><i class="ic"></i><div>Eine Erinnerung fehlt noch.</div></div>').join('') + '<p class="hint">8 Kernerinnerungen, eine pro Region.</p>';
+      const tr = Object.entries(TRACES).filter(([id]) => S.traces[id]);
+      if (tr.length) body += '<h3>Nachtrand-Spuren</h3>' + tr.map(([, t]) => `<div class="entry"><i class="ic" style="background:#c89a52"></i><div><b>${esc(t.name)}</b><br>${esc(t.text)}</div></div>`).join('');
+      if (S.constellations.r1) body += '<h3>Sternbilder</h3><div class="entry"><i class="ic" style="background:#6080c0"></i><div><b>Die Wäscheklammer</b><br>Sechs Sterne über dem Leinenhügel.</div></div>';
+    }
+    if (tab === 'briefe') {
+      body = Object.entries(LETTERS).map(([id, l]) => S.letters[id] ? `<div class="entry"><i class="ic" style="background:#e9dcc0;border:1px solid #8a6d45"></i><div><b>${esc(l.title)}</b><br><i>${esc(l.text)}</i></div></div>` : '<div class="entry unknown"><i class="ic"></i><div>Ein Brief fehlt.</div></div>').join('') + '<p class="hint">2 Briefe pro Region.</p>';
+    }
+    if (tab === 'funde') {
+      const R = g.region;
+      const rf = R && R.id === 'r1' ? R1_FINDS : [];
+      body = rf.length ? `<h3>${R.name}</h3>` + rf.map(f => g.save.region('r1').finds[f.id] ? `<div class="entry"><i class="ic"></i><div><b>${esc(f.name)}</b><br>${esc(f.text)}</div></div>` : '<div class="entry unknown"><i class="ic"></i><div>Noch nicht gefunden.</div></div>').join('') : '';
+      const beach = BEACH_POOL.filter(b => S.beachFound[b.id]);
+      body += `<h3>Strandgut der Leuchtturm-Insel</h3>` + (beach.length ? beach.map(b => `<div class="entry"><i class="ic" style="background:#7fb6e0"></i><div><b>${esc(b.name)}</b><br>${esc(b.text)}</div></div>`).join('') : '<p class="hint">Jede Nacht spült das Meer etwas an.</p>');
+      body += `<p class="hint">Schlafsand: ${S.sand}</p>`;
+    }
+    this.journal.innerHTML = `<div class="paper"><h2>Tagebuch</h2><p class="hint">Tag ${1 + (S.day || 0)} · ${g.region ? g.region.name : ''}</p>
+      <div class="tabs">${Object.entries(tabs).map(([k, v]) => `<button data-t="${k}" class="${k === tab ? 'on' : ''}">${v}</button>`).join('')}</div>
+      ${body}
       <div class="btnRow"><button class="btn" data-a="close">Schließen (J)</button></div></div>`;
     this.journal.classList.remove('hidden');
-    this.journal.onclick = e => { if (e.target.dataset.a === 'close') this.game.closePanels(); };
+    this.journal.onclick = e => { if (e.target.dataset.t) { this.game.audio.play('paper'); this.showJournal(e.target.dataset.t); } if (e.target.dataset.a === 'close') this.game.closePanels(); };
     this.game.audio.play('paper');
   }
   hideJournal() { this.journal.classList.add('hidden'); }
+
+  // Einzelnes Blatt (Brief, Erinnerung)
+  showPaper(title, text, hint = '') {
+    this.journal.innerHTML = `<div class="paper"><h2>${esc(title)}</h2><p class="hint">${esc(hint)}</p><p style="font-size:18px;line-height:1.6">${esc(text)}</p><div class="btnRow"><button class="btn" data-a="close">Weiter</button></div></div>`;
+    this.journal.classList.remove('hidden');
+    this.journal.onclick = e => { if (e.target.dataset.a === 'close') this.game.closePanels(); };
+  }
+  hidePaper() { this.journal.classList.add('hidden'); }
+
+  // Kartentisch im Wärterhäuschen: Archipel-Übersicht und Hinweise
+  showMapTable(tab = 'archipel') {
+    const g = this.game, S = g.save.data;
+    let body = '';
+    if (tab === 'archipel') {
+      body = `<canvas id="archCanvas" width="640" height="420" style="width:100%;margin-top:8px"></canvas><p class="hint">Die Leuchtturm-Insel liegt in der Mitte. Bekannte Inseln sind gezeichnet, die anderen noch Nebel.</p>`;
+    } else {
+      const H = (HINTS.r1 || []).filter(h => h.when(g.quests));
+      body = H.length ? H.map(h => `<h3>${esc(h.title)}</h3>${h.steps.map((st, i) => `<button class="hintBtn" data-h="${h.id}:${i}">${i === 0 ? 'Richtung' : i === 1 ? 'Prinzip' : 'Lösung'} zeigen</button><p class="hidden" id="h_${h.id}_${i}">${esc(st)}</p>`).join('')}`).join('') : '<p class="hint">Gerade gibt es kein Rätsel, an dem du festhängst. Oder du hast es noch nicht gefunden.</p>';
+    }
+    this.journal.innerHTML = `<div class="paper"><h2>Kartentisch</h2>
+      <div class="tabs"><button data-t="archipel" class="${tab === 'archipel' ? 'on' : ''}">Archipel</button><button data-t="hinweise" class="${tab === 'hinweise' ? 'on' : ''}">Hinweise</button></div>
+      ${body}<div class="btnRow"><button class="btn" data-a="close">Schließen</button></div></div>`;
+    this.journal.classList.remove('hidden');
+    this.journal.onclick = e => {
+      if (e.target.dataset.t) this.showMapTable(e.target.dataset.t);
+      if (e.target.dataset.h) { const [id, i] = e.target.dataset.h.split(':'); this.journal.querySelector(`#h_${id}_${i}`).classList.remove('hidden'); e.target.remove(); this.game.audio.play('paper'); }
+      if (e.target.dataset.a === 'close') this.game.closePanels();
+    };
+    if (tab === 'archipel') this.drawArchipelago(this.journal.querySelector('#archCanvas'), S);
+  }
+  drawArchipelago(cv, S) {
+    const g = cv.getContext('2d'), W = cv.width, H = cv.height, cx = W / 2, cy = H / 2;
+    g.fillStyle = 'rgba(60,80,110,0.12)'; g.fillRect(0, 0, W, H);
+    g.strokeStyle = 'rgba(60,80,110,0.25)';
+    for (let r = 40; r < 260; r += 40) { g.beginPath(); g.ellipse(cx, cy, r * 1.4, r, 0, 0, 6.28); g.stroke(); }
+    const names = [['r1', 'Wäscheleinen-Weiden', 2.4], ['r2', 'Hafenstadt bei Ebbe', 1.6], ['r3', 'Tanzwald', 0.8], ['r4', 'Papierwüste', 0], ['r5', 'Haus am Deich', -0.8], ['r6', 'Sturmnacht', -1.6], ['r7', 'Wartezimmer', -2.4], ['r8', 'Unterseite der Karte', 3.14]];
+    g.font = 'italic 14px Georgia'; g.textAlign = 'center';
+    for (const [id, n, a] of names) {
+      const x = cx + Math.cos(a) * 230, y = cy + Math.sin(a) * 150;
+      const known = S.known[id];
+      g.fillStyle = known ? 'rgba(110,90,50,0.8)' : 'rgba(120,110,100,0.25)';
+      g.beginPath(); g.ellipse(x, y, 34, 20, a, 0, 6.28); g.fill();
+      if (S.shardsPlaced[id]) { g.fillStyle = '#ffd890'; g.beginPath(); g.arc(x, y, 6, 0, 6.28); g.fill(); }
+      g.fillStyle = known ? '#2b2116' : 'rgba(80,70,60,0.5)'; g.fillText(known ? n : '?', x, y + 36);
+    }
+    g.fillStyle = '#3a2412'; g.beginPath(); g.arc(cx, cy, 14, 0, 6.28); g.fill();
+    const lit = Object.keys(S.shardsPlaced).length;
+    if (lit) { g.strokeStyle = 'rgba(255,200,100,0.6)'; g.lineWidth = 6; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(1.6) * 180, cy + Math.sin(1.6) * 120); g.stroke(); }
+    g.fillStyle = '#2b2116'; g.fillText('Leuchtturm', cx, cy + 32);
+  }
+
+  // Werkzeugregal
+  showToolShelf() {
+    const S = this.game.save.data;
+    const T = [['scope', 'Messfernrohr', '◎', 'Vermessen, weit sehen (F).'], ['boat', 'Faltboot', '⛵', ''], ['fork', 'Stimmgabel', '♪', ''], ['stamp', 'Stempelsatz', '✦', ''], ['sail', 'Kartensegel', '◭', ''], ['lantern', 'Henriks Laterne', '☀', ''], ['thread', 'Ariadnefaden', '∞', ''], ['eraser', 'Radiergummi', '▭', '']];
+    this.journal.innerHTML = `<div class="paper"><h2>Werkzeugregal</h2><p class="hint">Acht Plätze. Jedes Werkzeug öffnet später etwas in den Regionen, an denen du schon warst.</p>
+      <div class="toolSlots">${T.map(([id, n, sym, d]) => S.tools[id] ? `<div><b>${sym}</b>${n}<br><small>${d}</small></div>` : `<div class="off"><b>·</b>leer</div>`).join('')}</div>
+      <p class="hint" style="margin-top:14px">Muschelhorn: ${S.horn ? 'immer dabei (H)' : 'noch nicht'}</p>
+      <div class="btnRow"><button class="btn" data-a="close">Schließen</button></div></div>`;
+    this.journal.classList.remove('hidden');
+    this.journal.onclick = e => { if (e.target.dataset.a === 'close') this.game.closePanels(); };
+  }
 
   // ---------- Auswahl (z. B. Schnellreise) ----------
   choice(title, hint, options) {

@@ -105,7 +105,7 @@ function makeDomeMaterial() {
         float md = dot(dir, uMoonDir);
         if (md > 0.998) {
           float disc = smoothstep(0.9985, 0.9988, md);
-          vec3 t = normalize(cross(uMoonDir, vec3(0, 1, 0)));
+          vec3 t = normalize(cross(uMoonDir, abs(uMoonDir.y) > 0.95 ? vec3(1, 0, 0) : vec3(0, 1, 0)));
           vec3 b = cross(t, uMoonDir);
           vec2 uv = vec2(dot(dir - uMoonDir, t), dot(dir - uMoonDir, b)) / 0.05;
           float lit = smoothstep(-0.2, 0.3, uv.x + 0.35 + sqrt(max(0.0, 1.0 - uv.y * uv.y)) * 0.0);
@@ -127,7 +127,8 @@ function makeDomeMaterial() {
           float fade = smoothstep(0.0, 0.18, y);
           col = mix(col, cloudC, cov * fade * 0.92);
         }
-        gl_FragColor = vec4(col, 1.0);
+        if (any(isnan(col)) || any(isinf(col))) col = vec3(0.0);
+        gl_FragColor = vec4(clamp(col, 0.0, 200.0), 1.0);
       }`,
   });
 }

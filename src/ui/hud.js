@@ -40,7 +40,7 @@ export class Hud {
   // Peilung 0..360°, Norden = -z, im Uhrzeigersinn
   static bearing(dx, dz) { let b = Math.atan2(dx, -dz) * 180 / Math.PI; return (b + 360) % 360; }
 
-  update(dt, { camYaw, markers, stamina, staminaMax, climbing, clock }) {
+  update(dt, { camYaw, markers, stamina, staminaMax, climbing, clock, wind }) {
     if (this.toastTimer > 0) { this.toastTimer -= dt; if (this.toastTimer <= 0) this.toastEl.classList.remove('on'); }
     if (this.subTimer > 0) { this.subTimer -= dt; if (this.subTimer <= 0) this.subEl.innerHTML = ''; }
     const heading = Hud.bearing(Math.sin(camYaw), Math.cos(camYaw));
@@ -68,6 +68,6 @@ export class Hud {
     this.stamEl.classList.toggle('on', show);
     this.stamEl.classList.toggle('low', frac < 0.25);
     this.stamFg.style.strokeDashoffset = String(100.5 * (1 - frac));
-    this.clockEl.textContent = clock;
+    this.clockEl.textContent = clock + (wind ? `  ·  ${wind}` : '');
   }
 }

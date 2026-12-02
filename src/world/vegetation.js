@@ -268,6 +268,7 @@ export class Vegetation {
   }
 
   setShadows(on) { for (const m of this.meshes) m.castShadow = on; }
+  dispose() { for (const m of this.meshes) { this.scene.remove(m); m.geometry.dispose(); m.dispose && m.dispose(); } this.meshes = []; }
 }
 
 export { makeRockGeo, makeTreeType, leafCloud, GeoBuilder, taperTube };
