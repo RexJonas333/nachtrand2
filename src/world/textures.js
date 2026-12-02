@@ -267,3 +267,110 @@ export function makeWoodTexture(seed = 71) {
     c[0] = col[0] * plank; c[1] = col[1] * plank; c[2] = col[2] * plank;
   });
 }
+
+// ---------------- Hafenstadt ----------------
+// Normalenkarte aus einem Höhenfeld (periodisch)
+function heightToNormal(S, h, strength) {
+  return toTexture(S, (x, y, k, c) => {
+    const hx = h[y * S + ((x + 1) % S)] - h[y * S + ((x - 1 + S) % S)];
+    const hy = h[((y + 1) % S) * S + x] - h[((y - 1 + S) % S) * S + x];
+    const nx = -hx * strength, ny = -hy * strength, l = Math.hypot(nx, ny, 1);
+    c[0] = (nx / l * 0.5 + 0.5) * 255; c[1] = (ny / l * 0.5 + 0.5) * 255; c[2] = (1 / l * 0.5 + 0.5) * 255;
+  }, { srgb: false });
+}
+
+// Backstein (Klinker der Speicherstadt): 256 px = 1 m, Läuferverband, dunkle Fugen
+export function makeBrickTextures(seed = 211) {
+  const S = 256, BH = 18, BW = 60, MO = 3;
+  const n = periodicFbm(S, 16, 3, seed), R = rng(seed);
+  const tint = []; for (let i = 0; i < 400; i++) tint.push([R(), R(), R()]);
+  const h = new Float32Array(S * S);
+  const map = toTexture(S, (x, y, k, c) => {
+    const row = Math.floor(y / BH), off = (row % 2) * (BW / 2);
+    const xx = (x + off) % S, col = Math.floor(xx / BW);
+    const lx = xx - col * BW, ly = y - row * BH;
+    const mortar = lx < MO || ly < MO;
+    const t = tint[(row * 7 + col * 13) % tint.length];
+    const base = mixC(mixC([118, 52, 38], [86, 40, 40], t[0]), [140, 78, 52], t[1] * 0.35);
+    const burnt = t[2] > 0.85 ? 0.62 : 1;
+    const v = 0.86 + n[k] * 0.28;
+    let col3 = mortar ? [92, 88, 82] : [base[0] * v * burnt, base[1] * v * burnt, base[2] * v * burnt];
+    h[k] = mortar ? 0 : 0.7 + n[k] * 0.3 - (Math.min(lx - MO, ly - MO) < 2 ? 0.25 : 0);
+    c[0] = col3[0]; c[1] = col3[1]; c[2] = col3[2];
+  });
+  return { map, normal: heightToNormal(S, h, 5) };
+}
+
+// Kopfsteinpflaster: 256 px = 2 m, Reihen mit Versatz, gewölbte Steine, Fugen halten Wasser
+export function makeCobbleTextures(seed = 223) {
+  const S = 256, CW = 26, CH = 22;
+  const n = periodicFbm(S, 8, 4, seed), R = rng(seed);
+  const tint = []; for (let i = 0; i < 300; i++) tint.push([R(), R()]);
+  const h = new Float32Array(S * S), wet = new Float32Array(S * S);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const row = Math.floor(y / CH), off = (row % 2) * (CW / 2) + (row * 5 % 7);
+    const xx = (x + off) % S, col = Math.floor(xx / CW);
+    const dx = (xx - col * CW - CW / 2) / (CW / 2), dy = (y - row * CH - CH / 2) / (CH / 2);
+    const d = Math.pow(Math.pow(Math.abs(dx), 2.6) + Math.pow(Math.abs(dy), 2.6), 1 / 2.6);
+    const k = y * S + x;
+    h[k] = Math.max(0, 1 - d * d) * (0.8 + n[k] * 0.4);
+    wet[k] = d > 0.86 ? 1 : 0;
+  }
+  const map = toTexture(S, (x, y, k, c) => {
+    const row = Math.floor(y / CH), off = (row % 2) * (CW / 2) + (row * 5 % 7), col = Math.floor(((x + off) % S) / CW);
+    const t = tint[(row * 11 + col * 17) % tint.length];
+    const stone = mixC(mixC([92, 92, 98], [112, 100, 88], t[0]), [70, 74, 84], t[1] * 0.5);
+    const v = 0.75 + h[k] * 0.35 + n[k] * 0.15;
+    const g = wet[k] ? 0.35 : v;
+    c[0] = stone[0] * g; c[1] = stone[1] * g; c[2] = stone[2] * g;
+  });
+  // Rauheit: Steine nass glänzend, Fugen fast spiegelnd (Pfützen)
+  const rough = toTexture(S, (x, y, k, c) => { const r = wet[k] ? 30 : 120 + n[k] * 60 - h[k] * 30; c[0] = c[1] = c[2] = r; }, { srgb: false });
+  return { map, normal: heightToNormal(S, h, 3.5), rough };
+}
+
+// Schlick im Hafenbecken und in den Kanalbetten
+export function makeMudTexture(seed = 229) {
+  const S = 256, n = periodicFbm(S, 8, 5, seed), m = periodicFbm(S, 32, 2, seed + 1);
+  return toTexture(S, (x, y, k, c) => {
+    const v = 0.6 + n[k] * 0.5, p = m[k] > 0.62 ? 0.55 : 1;
+    c[0] = 58 * v * p; c[1] = 54 * v * p; c[2] = 56 * v * p;
+  });
+}
+
+// Speicherfassade: 512 px = 4 × 4 m, Backstein mit Rundbogenfenster; zweite Karte: Glas leuchtet
+export function makeFacadeTextures(seed = 233) {
+  const S = 512, n = periodicFbm(S, 32, 3, seed), R = rng(seed);
+  const brick = (x, y, k) => {
+    const BH = 9, BW = 30, row = Math.floor(y / BH), off = (row % 2) * 15, xx = (x + off) % S;
+    const mortar = (xx % BW) < 2 || (y % BH) < 2;
+    const v = 0.8 + n[k] * 0.35, t = ((Math.floor(xx / BW) * 7 + row * 3) % 5) / 5;
+    return mortar ? [80, 74, 70] : mixC([110, 48, 36], [84, 38, 40], t).map(a => a * v);
+  };
+  // Fenster: Breite 1,2 m, Höhe 2,2 m, Rundbogen, mittig in der Achse
+  const win = (x, y) => {
+    const cx = 256, x0 = cx - 77, x1 = cx + 77, y0 = 150, y1 = 430;
+    if (x < x0 || x > x1 || y > y1) return 0;
+    const ar = 77, acy = y0 + ar;
+    if (y < acy) { const d = Math.hypot(x - cx, y - acy); if (d > ar) return 0; return d > ar - 12 ? 2 : 1; }
+    if (x < x0 + 12 || x > x1 - 12 || y > y1 - 14) return 2;
+    if (Math.abs(x - cx) < 5 || Math.abs(y - 300) < 5) return 2;
+    return 1;
+  };
+  const map = toTexture(S, (x, y, k, c) => {
+    const w = win(x, y);
+    let col = brick(x, y, k);
+    if (w === 2) col = [62, 58, 52];
+    else if (w === 1) col = [22, 26, 32];
+    if (y > 470) col = col.map(a => a * 0.7);   // Gesims
+    c[0] = col[0]; c[1] = col[1]; c[2] = col[2];
+  });
+  // Leuchtkarte: 4 × 4 Fenster mit zufällig erleuchteten Scheiben (wird mit repeat 1/4 über die Fassade gelegt)
+  const on = []; for (let i = 0; i < 16; i++) on.push(R() < 0.42 ? 0.55 + R() * 0.45 : 0);
+  const glow = toTexture(S, (x, y, k, c) => {
+    const tx = Math.floor(x / 128), ty = Math.floor(y / 128), w = win((x % 128) * 4, (y % 128) * 4);
+    const v = w === 1 ? 255 * on[ty * 4 + tx] * (0.8 + n[k] * 0.2) : 0;
+    c[0] = v; c[1] = v * 0.7; c[2] = v * 0.36;
+  });
+  return { map, glow };
+}

@@ -141,6 +141,7 @@ const PAL = {
   sunDay: new THREE.Color(1.0, 0.93, 0.84), sunLow: new THREE.Color(1.0, 0.46, 0.2),
 };
 
+const _fogBlue = new THREE.Color(0x5a6a80);
 export class Atmosphere {
   constructor(scene, renderer) {
     this.scene = scene;
@@ -237,7 +238,8 @@ export class Atmosphere {
 
     // Nebel nimmt die Horizontfarbe an; nachts dichter und bläulich
     this.fog.color.copy(hz).lerp(z, 0.25).multiplyScalar(lerp(1.0, 0.85, night));
-    this.fog.density = lerp(0.0026, 0.0046, night) + twi * 0.0007;
+    this.fog.density = (lerp(0.0026, 0.0046, night) + twi * 0.0007) * (this.fogMul ?? 1);
+    if ((this.fogMul ?? 1) > 1.2) this.fog.color.lerp(_fogBlue, 0.35);      // Hafennebel: blaugrau
 
     this.state = { sun, day, night, twi, sunColor: sunC, horizon: hz, zenith: z };
 

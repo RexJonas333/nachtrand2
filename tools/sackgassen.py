@@ -1,5 +1,6 @@
-"""Sackgassen-Test Phase 1.
-Jeder erhöhte oder abgeschlossene Ort in Region 1 und auf der Leuchtturm-Insel wird angesprungen.
+"""Sackgassen-Test Phase 1 und 2.
+Jeder erhöhte oder abgeschlossene Ort in Region 1, in der Hafenstadt (Region 2) und auf der Leuchtturm-Insel wird angesprungen.
+Die Gezeiten-Logik der Hafenstadt prüft zusätzlich tools/stadtlogik.py (alle Glockenstellungen, kein Zustand ohne Rückweg).
 Geprüft wird:
   1. Die Figur steht dort stabil (fällt nicht durch).
   2. Es gibt mindestens einen Weg hinaus ohne Muschelhorn (Leiter, Luke, Laken, offene Kante zum Hinabgleiten).
@@ -67,6 +68,16 @@ with sync_playwright() as p:
     js(f"__nr2.player.place({rv['x']}, {rv['z']}, 0); __nr2.player.lastSafe.set(0, __nr2.region.ground(0, 30), 30)"); w(2500)
     d = js(f"Math.hypot(__nr2.player.position.x - ({rv['x']}), __nr2.player.position.z - ({rv['z']}))")
     check("Tintenbach gibt die Figur zurück", d > 3, f"{d:.1f} m vom Bach")
+
+    enter('r2')
+    js("__nr2.save.data.tools.boat = true")
+    A = "({x: 200, z: -200, y: 60})"
+    spot("Seekartenamt innen", "({x: 200, y: 60, z: -183})", [("Ausgangstür", near('amt_exit', 8))])
+    spot("Amt, obere Plattform", "__nr2.region.inner.top", [("Dachluke", near('amt_hatch_in', 6)), ("Leiter", near('ladder_', 6)), ("Kante", edge)])
+    spot("Amt, Dach", "({x: __nr2.region.amt.cx + 6.5, y: __nr2.region.amt.roofY, z: __nr2.region.amt.cz - 4})", [("Dachluke", near('amt_hatch_out', 8)), ("Kante", edge)])
+    spot("Speicherglocke, Turm oben", "(() => { const i = __nr2.region.interactables.find(i => i.id === 'survey_glocke'); return {x: i.pos.x + 0.6, y: i.pos.y - 1.1, z: i.pos.z + 0.6}; })()", [("Turmleiter", near('ladder_dn', 6)), ("Kante", edge)])
+    spot("Speicherdach am Kran", "({x: 100, y: __nr2.region.craneRoof.roof, z: __nr2.region.craneRoof.z1 - 2})", [("Leiter", near('ladder_dn', 7)), ("Kante", edge)])
+    spot("Kranführerhaus", "(() => { const K = __nr2.region.crane; return {x: K.px, y: K.deckY, z: K.pz - 1.8}; })()", [("Kante", edge)])
 
     enter('hub')
     spot("Leuchtturm innen", "(() => { const T = __nr2.region.layout.tower; return {x: T.x, y: __nr2.region.ground(T.x, T.z) + 0.1, z: T.z + 2}; })()", [("Tür nach Süden", "(() => { const g = __nr2, T = g.region.layout.tower; return g.collision.ground(T.x, T.z + T.r + 2, 50).y < g.region.ground(T.x, T.z) + 1.5; })()")])

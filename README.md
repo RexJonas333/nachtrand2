@@ -2,7 +2,7 @@
 
 Ein surrealistisches Traum-Spiel im Browser. Du bist eine Kartografin mit einer Kompassrose als Gesicht. Inseln aus Erinnerungen treiben auf einem Meer aus Tinte. Was du vermisst, bleibt. Was du nicht vermisst, verschiebt sich, sobald du wegsiehst.
 
-Stand: **Phase 1 – Leuchtturm-Insel und Region 1 „Wäscheleinen-Weiden“** (Version 0.2.0). Region 1 ist vom Steg bis zur Lichtscherbe durchspielbar.
+Stand: **Phase 2 – Region 2 „Hafenstadt bei Ebbe“** (Version 0.3.0). Leuchtturm-Insel, Region 1 und Region 2 sind vom Steg bis zur Lichtscherbe durchspielbar.
 
 ![Titel](docs/screenshots/titel.jpg)
 
@@ -11,6 +11,8 @@ Stand: **Phase 1 – Leuchtturm-Insel und Region 1 „Wäscheleinen-Weiden“** 
 | ![Ankunft Wäscheleinen-Weiden](docs/screenshots/r1-ankunft.jpg) | ![Mühle mit Galerie](docs/screenshots/r1-muehle.jpg) |
 | ![Vermessung durch das Fernrohr](docs/screenshots/r1-vermessung.jpg) | ![Gezeichnete Karte](docs/screenshots/r1-karte.jpg) |
 | ![Balkon im siebten Stock](docs/screenshots/r1-balkon.jpg) | ![Leuchtturm bei Nacht](docs/screenshots/hub-nacht.jpg) |
+| ![Fischmarkt bei Flut](docs/screenshots/r2-markt.jpg) | ![Im Faltboot](docs/screenshots/r2-boot.jpg) |
+| ![Seekartenamt innen](docs/screenshots/r2-amt.jpg) | ![Auf dem Kranarm](docs/screenshots/r2-kran.jpg) |
 
 ## Spielen
 
@@ -40,6 +42,7 @@ Empfohlen: Chrome, Edge oder Firefox (aktuell) mit WebGL 2. Ziel ist 60 FPS auf 
 | Maus / Mausrad | Umsehen / Kameraabstand, im Fernrohr: Zoom |
 | M | Karte (Stempel setzen mit Klick, entfernen mit Rechtsklick) |
 | J | Tagebuch: Aufgaben, Bewohner, Erinnerungen, Briefe, Funde |
+| E im Faltboot | Anlegen, wo ein Kai, eine Treppe oder ein Steg nah genug ist |
 | H | Muschelhorn: jederzeit zurück zum Steg |
 | F | Messfernrohr frei benutzen (sobald du es hast) |
 | 1–4 | Antwort im Gespräch wählen |
@@ -50,6 +53,19 @@ Empfohlen: Chrome, Edge oder Firefox (aktuell) mit WebGL 2. Ziel ist 60 FPS auf 
 | F9 | Entwicklermenü, nur mit `?debug` in der Adresse |
 
 Gamepad: linker Stick gehen, rechter Stick sehen, A springen, X benutzen, B Menü, RT rennen.
+
+## Was in Phase 2 dazukommt
+
+**Region 2: Hafenstadt bei Ebbe** (Stadt 240 × 200 m auf einer Insel)
+- Eine Backstein-Hafenstadt im Dauerregen zur blauen Stunde. Kanäle aus Tinte, Speicher, Kopfsteinpflaster, 53 Laternen.
+- Gezeiten je Viertel: Speicherviertel, Kranhafen und Fischmarkt haben je eine Glocke. Jede schaltet ihr Viertel zwischen Ebbe und Flut. Bei Ebbe werden Kanäle zu Straßen, bei Flut zu Wasserwegen. Schleusen öffnen nur bei gleichem Wasserstand.
+- Das Faltboot vom Bootsbauer: an Slipanlagen zu Wasser lassen, mit E anlegen, wieder falten.
+- Das Seekartenamt auf einer Insel im Fleet ist nur halb zu Fuß, halb im Boot erreichbar, mit allen drei Glocken. Innen ist es größer als außen: eine Halle mit Galerien und Schubladen, die man ausziehen und als Treppe benutzen kann.
+- Der große Kran dreht seinen Arm, wenn die Kranglocke schlägt. Oben in der Kranbude wartet die erste **Erinnerungs-Entscheidung**: behalten oder loslassen. Beide Wege verändern etwas, keiner ist falsch.
+- Bewohner: Hafenmeister, Bootsbauer, Herr Klaasen am Fischmarkt, die Kollegin im Amt, die Radiererin, die alte Dame.
+- Hauptaufgabe „Die Stadt, die atmet“ in neun Schritten, vier Nebenaufgaben (Bleistifte, Zeitung von morgen, Flaschenpost, die alte Dame).
+- Sammeln: 12 Fundstücke, 2 Briefe, 14 Schlafsand, Nachtrand-Spur, Sternbild „Der Anker“, vier Geheimnisse.
+- Die Hafenstadt wird beim Fährmann frei, sobald die erste Lichtscherbe im Leuchtturm steckt.
 
 ## Was in Phase 1 steckt
 
@@ -93,8 +109,8 @@ vendor/three/         Three.js r187 (MIT-Lizenz) mit benötigten Zusatzmodulen
 src/core/             Konfiguration, Mathe/Rauschen, Eingabe, Speichern, Einstellungen
 src/worker/           Inselgenerator (Web Worker), gesteuert über Regions-Layouts
 src/world/            Höhenkarte, Gelände, Gras, Bäume, Meer, Bach, Himmel, Kollision, Texturen
-src/regions/          Region-Basis, Baukasten, Leuchtturm-Insel, Region 1, Layouts
-src/systems/          Gespräche, Aufgaben, Kartografie, Laken-Tore
+src/regions/          Region-Basis, Baukasten, Leuchtturm-Insel, Region 1, Hafenstadt mit Stadtraster, Layouts
+src/systems/          Gespräche, Aufgaben, Kartografie, Laken-Tore, Faltboot
 src/actors/           Spielfigur, Bewohner, Kamera
 src/data/             Texte, Gespräche, Aufgaben
 src/render/           Bildpipeline und Nachbearbeitung
@@ -110,6 +126,8 @@ docs/screenshots/     Bilder für diese Seite
 sh tools/checkall.sh                 # Syntax aller Module
 python -m http.server 8000           # in einem zweiten Fenster
 python tools/phase1_bot.py           # Playwright: spielt Intro, Region 1 und Heimweg vollständig durch
+python tools/phase2_bot.py           # Playwright: spielt die Hafenstadt vollständig durch (ca. 25 Minuten im Software-Renderer)
+python tools/stadtlogik.py           # durchsucht alle Gezeiten-Zustände der Hafenstadt auf Sackgassen
 python tools/sackgassen.py           # prüft jeden erhöhten oder abgeschlossenen Ort auf einen Ausweg
 ```
 

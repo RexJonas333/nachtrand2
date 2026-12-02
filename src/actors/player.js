@@ -245,7 +245,7 @@ export class Player {
       const steerX = mlen > 0.1 ? dx : fx, steerZ = mlen > 0.1 ? dz : fz;
       this.vel.x = damp(this.vel.x, steerX * gs * (0.6 + 0.4 * mlen), 2.0, dt);
       this.vel.z = damp(this.vel.z, steerZ * gs * (0.6 + 0.4 * mlen), 2.0, dt);
-      this.vel.y = Math.max(this.vel.y - PHYS.gravity * dt, -PHYS.glideFall);
+      this.vel.y = Math.max(this.vel.y - PHYS.gravity * dt, -PHYS.glideFall * (this.game.save.data.upgrades?.glide ? 0.62 : 1));
     } else {
       if (mlen > 0.05 || this.onGround) {
         this.vel.x = damp(this.vel.x, tvx, accel, dt);

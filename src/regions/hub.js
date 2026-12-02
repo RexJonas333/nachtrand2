@@ -190,6 +190,19 @@ export class Hub extends Region {
       const sheet = new THREE.Mesh(new THREE.PlaneGeometry(0.05, 0.05), this.mats.cloth); sheet.position.set(-0.12, 0.07, 0.18); c.add(sheet);
       this.updaters.push((dt, t) => { sheet.rotation.x = Math.sin(t * 3) * 0.3; head.position.y = 0.1 + Math.abs(Math.sin(t * 2)) * 0.004; });
     }
+    if (v.id === 'r2') {
+      // Diorama: kleiner Kran, darunter zwei Figuren unter einem Schirm, ein Regenvorhang aus Glasfäden
+      const c = v.content, M = (col, e = 0) => new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: e, roughness: 0.7 });
+      const ground = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.03, 16), M(0x5a5a62)); c.add(ground);
+      const mast = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.36, 0.025), M(0x8a3a2a)); mast.position.set(-0.14, 0.19, -0.08); c.add(mast);
+      const jib = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.015, 0.02), M(0x8a3a2a)); jib.position.set(0.0, 0.35, -0.08); jib.rotation.z = -0.25; c.add(jib);
+      for (const [x, col] of [[0.06, 0x1a2a4a], [0.13, 0x8a5a4a]]) { const b = new THREE.Mesh(new THREE.ConeGeometry(0.025, 0.09, 8), M(col)); b.position.set(x, 0.06, 0.06); c.add(b); const h = new THREE.Mesh(new THREE.SphereGeometry(0.016, 8, 6), M(0xe0c0a0)); h.position.set(x, 0.115, 0.06); c.add(h); }
+      const umb = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.03, 10), M(0x141418)); umb.position.set(0.095, 0.16, 0.06); c.add(umb);
+      const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.012, 6, 4), M(0xffa040, 2.5)); lamp.position.set(-0.2, 0.12, 0.12); c.add(lamp);
+      const drops = [];
+      for (let k = 0; k < 40; k++) { const d = new THREE.Mesh(new THREE.BoxGeometry(0.002, 0.04, 0.002), M(0xc8d8f0, 0.6)); d.position.set(-0.25 + (k * 37 % 50) / 100, 0.1 + (k * 13 % 30) / 100, -0.2 + (k * 23 % 40) / 100); c.add(d); drops.push(d); }
+      this.updaters.push((dt, t) => { for (const d of drops) { d.position.y -= dt * 0.25; if (d.position.y < 0.03) d.position.y = 0.4; } });
+    }
     if (animate) v.content.scale.setScalar(0.01);
     if (animate) this.updaters.push(dt => { if (v.content.scale.x < 1) v.content.scale.setScalar(Math.min(1, v.content.scale.x + dt * 0.4)); });
   }
@@ -306,6 +319,14 @@ export class Hub extends Region {
       if (rg.id === 'r1') {
         // kleiner Turm aus Zimmern als Erkennungszeichen
         for (let k = 0; k < 6; k++) { const b = new THREE.Mesh(new THREE.BoxGeometry(6, 4, 5), new THREE.MeshStandardMaterial({ color: 0x4a4a58 })); b.position.set(x, 22 + k * 4, z); b.rotation.y = k * 0.2; this.add(b); }
+      }
+      if (rg.id === 'r2') {
+        // Kran und Speicher als Silhouette, mit einem einzelnen Licht
+        const dark = new THREE.MeshStandardMaterial({ color: 0x3a3e50 });
+        for (let k = 0; k < 5; k++) { const b = new THREE.Mesh(new THREE.BoxGeometry(14, 10 + (k % 3) * 4, 10), dark); b.position.set(x - 30 + k * 15, 20 + (k % 3) * 2, z); this.add(b); }
+        const mast = new THREE.Mesh(new THREE.BoxGeometry(3, 44, 3), dark); mast.position.set(x + 30, 40, z + 6); this.add(mast);
+        const jib = new THREE.Mesh(new THREE.BoxGeometry(46, 2, 2), dark); jib.position.set(x + 12, 60, z + 6); jib.rotation.z = 0.18; this.add(jib);
+        this.sprite(V3(x + 30, 62, z + 6), 8, 0xffa040, 0.7);
       }
     });
   }

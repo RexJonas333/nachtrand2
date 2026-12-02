@@ -134,6 +134,19 @@ export function generateIsland(L, progress = () => {}) {
     });
   }
 
+  // Rechteckige Bauflächen (Stadt): auf Höhe h einebnen, weicher Übergang über edge Meter
+  const rectDist = (r, x, z) => Math.hypot(Math.max(r.x0 - x, 0, x - r.x1), Math.max(r.z0 - z, 0, z - r.z1));
+  for (const r of L.rects || []) {
+    const e = r.edge ?? 12;
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      const x = toW(i), z = toW(j), d = rectDist(r, x, z);
+      if (d > e) continue;
+      const k = idx(i, j);
+      heights[k] = lerp(heights[k], r.h, smoothstep(e, 0, d));
+    }
+  }
+  const inRect = (x, z, pad = 0) => (L.rects || []).some(r => r.clear !== false && rectDist(r, x, z) <= pad);
+
   // ---------- 6. Neigung, Oberflächen ----------
   const slope = new Float32Array(N * N);
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
@@ -162,6 +175,7 @@ export function generateIsland(L, progress = () => {}) {
     g *= (0.55 + 0.45 * smoothstep(-0.4, 0.4, n)) * (1 - wh * 0.85);
     for (const p of L.ponds || []) if (Math.hypot(x - p.x, z - p.z) < p.r + 2) g *= 0.2;
     for (const [cx, cz, cr] of L.noGrass || []) g *= smoothstep(cr - 0.6, cr + 0.6, Math.hypot(x - cx, z - cz));
+    for (const r of L.rects || []) if (r.clear !== false) g *= smoothstep(0, 3, rectDist(r, x, z));
     grass[k] = clamp(g, 0, 1) * 255;
     wheat[k] = clamp(wh, 0, 1) * 255;
   }
@@ -170,7 +184,7 @@ export function generateIsland(L, progress = () => {}) {
   // ---------- 7. Bewuchs ----------
   const R2 = rng(seed + 9);
   const keep = L.keepClear || [];
-  const clear = (x, z, extra = 0) => keep.every(([cx, cz, cr]) => Math.hypot(x - cx, z - cz) > cr + extra);
+  const clear = (x, z, extra = 0) => keep.every(([cx, cz, cr]) => Math.hypot(x - cx, z - cz) > cr + extra) && !inRect(x, z, 3 + extra);
   const onPath = (x, z, m) => pathMask[idx(gi(x), gi(z))] > m || sampleArr(pathMask, x + 2, z) > m || sampleArr(pathMask, x - 2, z) > m;
   const wet = (x, z) => sampleArr(riverMask, x, z) > 0.05 || sampleArr(riverMask, x + 3, z) > 0.05 || sampleArr(riverMask, x, z + 3) > 0.05;
   const trees = [], rocks = [], bushes = [], flowers = [];

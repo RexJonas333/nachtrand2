@@ -16,20 +16,27 @@ import { Hud } from './ui/hud.js';
 import { MapView } from './ui/map.js';
 import { Menus } from './ui/menus.js';
 import { Debug } from './ui/debug.js';
-import { Stars } from './ui/stars.js';
+import { Stars, PATTERNS } from './ui/stars.js';
 import { Dialogue } from './systems/dialogue.js';
 import { Quests } from './systems/quests.js';
 import { Cartography } from './systems/cartography.js';
 import { WINDS } from './systems/sheets.js';
 import { Hub } from './regions/hub.js';
 import { Wascheleinen } from './regions/r1.js';
+import { Hafenstadt } from './regions/r2.js';
+import { Boat } from './systems/boat.js';
+import { Rain } from './world/rain.js';
 import { makeFerry } from './regions/kit.js';
 import { DIALOGUES } from './data/dialogues.js';
-import { LETTERS, MEMORIES, TRACES } from './data/texts.js';
+import { LETTERS, MEMORIES, TRACES, DECISIONS } from './data/texts.js';
 
 const $ = id => document.getElementById(id);
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
-export const REGIONS = { hub: { name: 'Leuchtturm-Insel', make: g => new Hub(g) }, r1: { name: 'Wäscheleinen-Weiden', make: g => new Wascheleinen(g) } };
+export const REGIONS = {
+  hub: { name: 'Leuchtturm-Insel', make: g => new Hub(g) },
+  r1: { name: 'Wäscheleinen-Weiden', make: g => new Wascheleinen(g) },
+  r2: { name: 'Hafenstadt bei Ebbe', make: g => new Hafenstadt(g), open: g => !!g.save.data.shardsPlaced.r1, atmos: { fogMul: 1.9, timeScale: 0.35, rain: true } },
+};
 
 export class Game {
   constructor() {
@@ -87,6 +94,9 @@ export class Game {
     this.quests = new Quests(this);
     this.carto = new Cartography(this);
     this.stars = new Stars(this);
+    this.rain = new Rain(this.scene);
+    this.boat = new Boat(this);
+    this.vehicle = null;
     if (this.save.exists()) this.save.load();
     await this.loadRegion(this.save.data.region || 'hub', { progress: (p, m) => progress(0.1 + p * 0.85, m), silent: true });
     this.applySettings();
@@ -107,8 +117,11 @@ export class Game {
     const fade = $('fade');
     if (!silent) { fade.classList.add('on'); await wait(650); }
     this.carto.cancel();
-    if (this.region) { this.region.dispose(); this.region = null; }
+    if (this.region) { this.boat.store(); this.region.dispose(); this.region = null; }
+    this.vehicle = null; this.boat.R = null; this.boat.mesh = null;
     const R = REGIONS[id].make(this);
+    const A = REGIONS[id].atmos || {};
+    this.atmos.fogMul = A.fogMul ?? 1; this.timeScale = A.timeScale ?? 1; this.rain.set(!!A.rain);
     await R.build(progress);
     this.region = R;
     this.save.data.region = id;
@@ -188,6 +201,7 @@ export class Game {
     this.relock();
     if (id === 'r1' && this.quests.at('hub_main', 'ferry')) this.quests.set('hub_main', 'shard', true);
     if (id === 'r1' && !this.quests.reached('r1_main', 'scarecrow')) { this.quests.start('r1_main', true); this.dialogue.run(d => DIALOGUES.faehrmann_r1_arrive(d, this)); }
+    if (id === 'r2' && !this.quests.active('r2_main') && !this.quests.done('r2_main')) this.dialogue.run(d => DIALOGUES.faehrmann_r2_arrive(d, this));
     this.persist();
   }
 
@@ -338,8 +352,9 @@ export class Game {
       if (inp.lookX || inp.lookY) this.cameraRig.look(inp.lookX * 900 * dt, inp.lookY * 700 * dt);
     }
     if (this.climbTick) this.climbTick(dt);
+    if (this.boat.R && this.boat.R === this.region) this.boat.update(dt, this.vehicle && playing && this.state === 'play' ? inp : { move: { x: 0, y: 0 }, run: false }, this.cameraRig.yaw);
     if (playing && !this.climbTick) {
-      this.player.update(dt, inp, this.cameraRig.yaw);
+      if (!this.vehicle) this.player.update(dt, inp, this.cameraRig.yaw);
       this.save.data.playTime += dt;
       this.revealTimer += dt;
       if (this.revealTimer > 0.5 && this.region) { this.revealTimer = 0; this.mapView.revealAt(this.player.position.x, this.player.position.z, 30); }
@@ -396,7 +411,8 @@ export class Game {
     this.pipeline.bloom.strength = 0.28 + st.night * 0.35;
     if (this.carry && this.carry.mesh) { this.player.model.arms[1].hand.getWorldPosition(this.carry.mesh.position); this.carry.mesh.position.y += 0.08; }
     const r = Math.hypot(p.x, p.z);
-    this.audio.update(dt, { wind: gust, sea: clamp(1 - Math.max(0, (R?.layout.radius || 190) - r) / 80, 0.08, 1), night: st.night, forest: 0.3, height: p.y });
+    this.rain.update(dt, this.time, cam, this.windVec);
+    this.audio.update(dt, { wind: gust, sea: clamp(1 - Math.max(0, (R?.layout.radius || 190) - r) / 80, 0.08, 1), night: st.night, forest: 0.3, height: p.y, rain: this.rain.enabled && !this.rain.indoor });
   }
 
   // Feste Zahl Punktlichter, verteilt auf die nächsten Lichtquellen der Region
@@ -443,9 +459,34 @@ export class Game {
       if (score < bestScore) { bestScore = score; best = it; }
     }
     this.focus = best;
+    if (this.vehicle) {
+      this.landT = (this.landT || 0) - 1;
+      if (this.landT <= 0) { this.landT = 8; this.canLand = !!this.vehicle.landing(); }
+      this.hud.prompt(best ? best.label() : this.canLand ? 'Anlegen' : '');
+      return;
+    }
     this.hud.prompt(best && !this.player.frozen ? best.label() : '');
   }
-  interact() { if (this.focus && !this.player.frozen) this.focus.action(this); }
+  interact() {
+    if (this.player.frozen) return;
+    if (this.vehicle) { if (this.focus) this.focus.action(this); else this.vehicle.leave(); return; }
+    if (this.focus) this.focus.action(this);
+  }
+  // Erinnerungs-Entscheidung: Behalten oder Loslassen (beeinflusst das Ende)
+  decide(id, choice) {
+    const S = this.save.data;
+    if (S.decisions[id]) return;
+    S.decisions[id] = choice;
+    if (choice === 'keep') {
+      S.upgrades.glide = true;
+      this.audio.play('memory');
+      this.toast(`Behalten: ${DECISIONS[id].title}`, 'Die Erinnerung bleibt auf der Karte. Dafür trägst du sie leichter: Du gleitest jetzt länger. Im Container liegt ein Brief.', 8);
+    } else {
+      this.audio.play('erase');
+      this.toast(`Losgelassen: ${DECISIONS[id].title}`, 'Die Radiererin hat sie ausgewischt. Im Speicherviertel beim Glockenturm hat sich ein Hinterhof geöffnet.', 8);
+    }
+    this.persist();
+  }
   toast(a, b, d) { this.hud.toast(a, b, d); }
 
   talk(id, npc) { const s = DIALOGUES[id]; if (s) this.dialogue.run(d => s(d, this, this.region, npc)); }
@@ -454,13 +495,13 @@ export class Game {
     if (R.id === 'r1' && !this.quests.reached('r1_main', 'scarecrow')) { this.quests.start('r1_main', true); return this.dialogue.run(d => DIALOGUES.faehrmann_r1_arrive(d, this)); }
     this.dialogue.run(async d => {
       await DIALOGUES.faehrmann_small(d, this);
-      const opts = Object.entries(REGIONS).filter(([id]) => id !== R.id).map(([id, def]) => ({ id, label: def.name }));
+      const opts = Object.entries(REGIONS).filter(([id, def]) => id !== R.id && (!def.open || def.open(this))).map(([id, def]) => ({ id, label: def.name }));
       const c = await d.choose([...opts.map(o => `Fahr mich: ${o.label}`), 'Noch nicht.']);
       if (c < opts.length) {
         if (opts[c].id === 'r1' && this.quests.at('hub_main', 'look')) this.quests.set('hub_main', 'ferry', true);
         await d.say('Fährmann', 'Steig ein.', { voice: 'low' });
         setTimeout(() => this.travel(opts[c].id), 50);
-      } else await d.say('Fährmann', 'Ich warte. Weiter draußen liegen noch mehr Inseln. Hafenstadt, Tanzwald, Papierwüste. Aber erst braucht der Turm Licht.', { voice: 'low' });
+      } else await d.say('Fährmann', this.save.data.shardsPlaced.r1 ? 'Ich warte. Die Hafenstadt liegt im Nebel, aber ich finde sie. Ich finde immer alles, was jemand vermisst.' : 'Ich warte. Weiter draußen liegen noch mehr Inseln. Hafenstadt, Tanzwald, Papierwüste. Aber erst braucht der Turm Licht.', { voice: 'low' });
     });
   }
 
@@ -509,6 +550,7 @@ export class Game {
     const first = !this.save.data.flags.hornUsed;
     this.save.data.flags.hornUsed = true;
     const ps = this.region.pier.start;
+    if (this.vehicle) { this.vehicle.state = 'moored'; this.vehicle = null; this.boat.store(); }
     if (this.carry?.type === 'egg') this.dropCarry(false, 'Das Ei bleibt zurück. Das Huhn hat schon ein neues.');
     this.teleport(ps.x, ps.z, this.region.pier.yaw + Math.PI, first ? 'Das Muschelhorn ruft dich zum Steg zurück.' : 'Steg');
   }
@@ -599,8 +641,9 @@ export class Game {
   giveTool(id) {
     this.save.data.tools[id] = true;
     this.audio.play('pickup');
-    const names = { scope: 'Messfernrohr' };
-    this.toast(`Werkzeug: ${names[id] || id}`, id === 'scope' ? 'Damit kannst du an Vermessungspunkten Landmarken anpeilen. F: freier Blick durchs Fernrohr.' : '', 7);
+    const names = { scope: 'Messfernrohr', boat: 'Faltboot' };
+    const info = { scope: 'Damit kannst du an Vermessungspunkten Landmarken anpeilen. F: freier Blick durchs Fernrohr.', boat: 'Fährt auf Tinte, die tief genug steht. Zu Wasser lassen an Slipanlagen und Anlegern, anlegen mit E.' };
+    this.toast(`Werkzeug: ${names[id] || id}`, info[id] || '', 7);
     this.persist();
   }
   useTool() {
@@ -670,7 +713,8 @@ export class Game {
     this.audio.play('shard');
     this.cameraRig.shake(0.2);
     this.toast('Eine Lichtscherbe', 'Sie ist warm und summt. Der Turm auf der Leuchtturm-Insel wartet darauf.', 7);
-    if (id === 'r1') { this.quests.set('r1_main', 'home', true); this.quests.set('hub_main', 'tower', true); }
+    this.quests.set(id + '_main', 'home', true);
+    if (id === 'r1') this.quests.set('hub_main', 'tower', true);
     this.persist();
   }
   memoryTitle(id) { return MEMORIES[id]?.title || id; }
@@ -684,7 +728,9 @@ export class Game {
     this.cameraRig.shake(0.3);
     const n = Object.keys(this.save.data.shardsPlaced).length;
     this.toast(`Ein Stockwerk leuchtet (${n} / 8)`, 'Der Lichtstrahl reicht jetzt weiter über das Meer.', 7);
-    if (pend.includes('r1')) { this.quests.finish('r1_main'); this.quests.set('hub_main', 'memory', true); }
+    for (const id of pend) if (this.quests.active(id + '_main')) this.quests.finish(id + '_main');
+    if (pend.includes('r1')) this.quests.set('hub_main', 'memory', true);
+    if (pend.includes('r1') && !pend.includes('r2')) setTimeout(() => this.toast('Der Fährmann kennt einen neuen Weg.', 'Am Steg wartet er: Die Hafenstadt bei Ebbe ist jetzt erreichbar.', 7), 7500);
     this.persist();
   }
 
@@ -738,9 +784,10 @@ export class Game {
     this.toast('Das Ei liegt im Nest.', 'Es glüht. Schlafsand +6', 6);
   }
   ladyArrived(R) {
-    if (this.quests.done('r1_lady') || this.state !== 'play') return;
+    const qid = R.id + '_lady';
+    if (this.quests.done(qid) || this.state !== 'play') return;
     R.lady.follow = null;
-    this.quests.finish('r1_lady', true);
+    this.quests.finish(qid, true);
     this.save.data.sand += 8;
     this.dialogue.run(async d => {
       await d.say('Alte Dame', 'Da ist das Wasser. Und ein Boot. Dann ist alles gut.', { voice: 'high' });
@@ -752,8 +799,9 @@ export class Game {
   }
 
   starStone(R) {
-    if (this.save.data.constellations.r1) { this.toast('Die Wäscheklammer', 'Ein Sternbild aus sechs Sternen. Am Leuchtturm gibt es später ein Lied dafür.'); return; }
-    if (skyUniforms.uNight.value < 0.4) { this.toast('Eingeritzte Punkte im Stein.', 'Sechs Punkte, verbunden wie eine Wäscheklammer. Nachts zeigt der Himmel dasselbe.'); return; }
+    const P = PATTERNS[R.id] || PATTERNS.r1, n = P.stars.length;
+    if (this.save.data.constellations[R.id]) { this.toast(P.name, `Ein Sternbild aus ${n} Sternen. Am Leuchtturm gibt es später ein Lied dafür.`); return; }
+    if (skyUniforms.uNight.value < 0.4) { this.toast('Eingeritzte Punkte im Stein.', `${n} Punkte, verbunden wie ${P.name.replace(/^Die /, 'eine ').replace(/^Der /, 'ein ')}. Nachts zeigt der Himmel dasselbe.`); return; }
     this.stars.open(R);
   }
 
@@ -798,7 +846,8 @@ export class Game {
   persist() {
     if (this.state === 'title' || !this.player || !this.region) return;
     const S = this.save.data, p = this.player;
-    const pos = p.onGround && !p.frozen ? p.position : p.lastSafe;
+    const pos = p.onGround && !p.frozen && !this.vehicle ? p.position : p.lastSafe;
+    this.boat.store();
     this.save.region(this.region.id).pos = [pos.x, pos.y, pos.z, p.yaw];
     S.region = this.region.id;
     S.hour = this.hour;

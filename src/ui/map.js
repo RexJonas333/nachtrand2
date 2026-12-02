@@ -118,6 +118,8 @@ export class MapView {
       g.setLineDash([7, 5]); g.strokeStyle = pencil ? 'rgba(60,55,50,0.55)' : 'rgba(70,40,20,0.85)'; g.lineWidth = pencil ? 1.1 : 1.6;
       for (const path of R.data.paths) { g.beginPath(); for (let k = 0; k < path.length; k += 2) { const [x, y] = this.w2m(path[k], path[k + 1]); k ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); }
       g.setLineDash([]);
+      // Stadtgrundriss (Hafenstadt)
+      if (R.mapOverlay) { g.save(); if (pencil) g.globalAlpha = 0.6; R.mapOverlay(g, (x, z) => this.w2m(x, z), sc); g.restore(); }
       // Bäume
       const T = R.data.trees;
       g.fillStyle = pencil ? 'rgba(70,65,60,0.4)' : 'rgba(60,70,30,0.55)';

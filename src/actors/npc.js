@@ -212,3 +212,95 @@ export function crowModel() {
   for (const s of [-1, 1]) { const w = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.02, 0.16), k); w.position.set(s * 0.13, 0.17, -0.02); w.userData.keep = true; root.add(w); wings.push(w); }
   return { root, wings };
 }
+
+// ---------------- Bewohner der Hafenstadt ----------------
+// Hafenmeister: eine Motte in Uniform. Pelziger Kopf, Fühler wie Farnwedel, große Flügel als Umhang.
+export function mothModel() {
+  const m = humanoid({ coat: 0x1e2a44, legs: 0x1a1f2c, skin: 0xc9b89a, head: 'round' });
+  m.head.clear();
+  const fur = M(0xc8b48e, 1), eye = M(0x1a1410, 0.2);
+  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.15, 14, 10), fur); skull.scale.set(1.1, 0.95, 1); skull.castShadow = true; m.head.add(skull);
+  for (const s of [-1, 1]) {
+    const e = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 8), eye); e.position.set(s * 0.09, 0.03, 0.09); m.head.add(e);
+    const ant = new THREE.Group(); ant.position.set(s * 0.05, 0.12, 0.06); ant.rotation.set(-0.5, 0, s * 0.45); m.head.add(ant);
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.008, 0.32, 4), fur); stem.position.y = 0.16; ant.add(stem);
+    for (let i = 0; i < 7; i++) { const f = new THREE.Mesh(new THREE.BoxGeometry(0.08 - i * 0.008, 0.008, 0.012), fur); f.position.y = 0.06 + i * 0.04; ant.add(f); }
+  }
+  // Mütze mit Messingschild
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.16, 0.09, 16), M(0x141c30, 0.7)); cap.position.y = 0.15; m.head.add(cap);
+  const visor = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.015, 16, 1, false, -0.9, 1.8), M(0x0c0f18, 0.3)); visor.position.set(0, 0.11, 0.02); m.head.add(visor);
+  const badge = new THREE.Mesh(new THREE.CircleGeometry(0.03, 10), M(0xd8a850, 0.3, { metalness: 1 })); badge.position.set(0, 0.16, 0.152); m.head.add(badge);
+  // Flügel als Umhang auf dem Rücken
+  const wingMat = M(0x9a8a6c, 0.95, { side: THREE.DoubleSide });
+  for (const s of [-1, 1]) {
+    const shape = new THREE.Shape(); shape.moveTo(0, 0); shape.bezierCurveTo(s * 0.5, 0.25, s * 0.7, -0.2, s * 0.45, -0.75); shape.bezierCurveTo(s * 0.3, -0.95, s * 0.1, -0.6, 0, -0.5);
+    const w = new THREE.Mesh(new THREE.ShapeGeometry(shape, 10), wingMat); w.position.set(s * 0.05, 0.5, -0.16); w.rotation.y = s * 0.35; m.spine.add(w);
+    const spot = new THREE.Mesh(new THREE.CircleGeometry(0.07, 14), M(0x3a2a1a, 0.9, { side: THREE.DoubleSide })); spot.position.set(s * 0.33, 0.33, -0.175); spot.rotation.y = s * 0.35; m.spine.add(spot);
+  }
+  // Messingknöpfe
+  for (let i = 0; i < 4; i++) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.014, 6, 4), M(0xd8a850, 0.3, { metalness: 1 })); b.position.set(0, 0.1 + i * 0.11, 0.165); m.spine.add(b); }
+  return m;
+}
+
+// Herr Klaasen: ein Fisch im gelben Ölzeug, der Wetterberichte vorliest
+export function fishModel() {
+  const m = humanoid({ coat: 0xd8a823, legs: 0x2a3038, skin: 0x7a9aa8 });
+  m.head.clear();
+  const scale = M(0x6f93a3, 0.35, { metalness: 0.3 }), belly = M(0xd9dfd6, 0.4);
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.15, 16, 12), scale); body.scale.set(0.8, 1.0, 1.7); body.position.z = 0.05; body.castShadow = true; m.head.add(body);
+  const b2 = new THREE.Mesh(new THREE.SphereGeometry(0.13, 14, 10), belly); b2.scale.set(0.7, 0.8, 1.5); b2.position.set(0, -0.04, 0.06); m.head.add(b2);
+  for (const s of [-1, 1]) {
+    const e = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 8), M(0xf4f0e0, 0.2)); e.position.set(s * 0.1, 0.04, 0.14); m.head.add(e);
+    const p = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 6), M(0x080808, 0.1)); p.position.set(s * 0.125, 0.045, 0.15); m.head.add(p);
+    const fin = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.12, 4), scale); fin.position.set(s * 0.12, -0.05, -0.04); fin.rotation.z = s * 1.9; m.head.add(fin);
+  }
+  const mouth = new THREE.Mesh(new THREE.TorusGeometry(0.035, 0.012, 6, 12), M(0x8a5a5a, 0.6)); mouth.position.set(0, -0.03, 0.3); m.head.add(mouth);
+  const dorsal = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.16, 4), scale); dorsal.position.set(0, 0.17, -0.02); dorsal.scale.z = 2; m.head.add(dorsal);
+  // Südwester
+  const hat = new THREE.Mesh(new THREE.SphereGeometry(0.18, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.45), M(0xd8a823, 0.5)); hat.position.y = 0.05; hat.scale.set(1, 0.7, 1.3); m.head.add(hat);
+  // Zeitung in der rechten Hand
+  const paper = new THREE.Mesh(new THREE.PlaneGeometry(0.32, 0.42), M(0xe8e2d2, 0.95, { side: THREE.DoubleSide }));
+  paper.position.set(0, -0.62, 0.08); paper.rotation.x = -0.4; m.arms[1].sh.add(paper); m.paper = paper;
+  return m;
+}
+
+// Der Bootsbauer aus Papier: gefaltete, kantige Figur
+export function paperManModel() {
+  const paper = new THREE.MeshStandardMaterial({ color: 0xeee5d0, roughness: 0.95, flatShading: true });
+  const m = humanoid({ coat: 0xeee5d0, legs: 0xe2d8c0, skin: 0xeee5d0 });
+  m.root.traverse(o => { if (o.isMesh) { o.material = paper; } });
+  m.head.clear();
+  const h = new THREE.Mesh(new THREE.OctahedronGeometry(0.16, 0), paper); h.scale.set(0.9, 1.25, 0.8); h.castShadow = true; m.head.add(h);
+  const fold = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.2, 3), paper); fold.position.y = 0.2; fold.rotation.y = 0.5; m.head.add(fold);   // Papierhut
+  for (const s of [-1, 1]) { const e = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.008, 0.01), M(0x3a3a4a)); e.position.set(s * 0.05, 0.02, 0.12); m.head.add(e); }
+  return m;
+}
+
+// Die Radiererin: ein kleines Mädchen im gelben Regenmantel mit einem riesigen Radiergummi
+export function girlModel() {
+  const m = humanoid({ coat: 0xf0c020, legs: 0x3a4a6a, skin: 0xe8c8a8, scale: 0.68, hair: 0x6a4020, dress: true, dressColor: 0xf0c020 });
+  const hood = new THREE.Mesh(new THREE.SphereGeometry(0.15, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.62), M(0xf0c020, 0.45)); hood.scale.set(1.05, 1.15, 1.15); hood.position.set(0, 0.01, -0.01); m.head.add(hood);
+  const eraser = new THREE.Group();
+  const e1 = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.32, 0.26), M(0xe88a9a, 0.8)); e1.castShadow = true; eraser.add(e1);
+  const e2 = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.33, 0.27), M(0x3a6ab8, 0.8)); e2.position.x = 0.16; eraser.add(e2);
+  eraser.position.set(0, -0.7, 0.18); eraser.rotation.set(0.2, 0.3, 1.2); m.arms[1].sh.add(eraser); m.eraser = eraser;
+  return m;
+}
+
+// Die Kollegin mit den tausend Bleistiften: Dutt voller Stifte, Brille, Strickjacke
+export function pencilLadyModel() {
+  const m = humanoid({ coat: 0x5a6a4a, legs: 0x3a3a3a, skin: 0xdcc0a0, hair: 0x8a8a8a, dress: true, dressColor: 0x4a4a5a, hunch: 0.12 });
+  const bun = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 10), M(0x8a8a8a, 0.9)); bun.position.set(0, 0.12, -0.07); m.head.add(bun);
+  const cols = [0xd8b030, 0xc83a3a, 0x3a6ac8, 0x3a9a5a, 0x2a2a2a];
+  const pencils = [];
+  for (let i = 0; i < 26; i++) {
+    const a = i * 2.4, t = (i % 7) / 7;
+    const g = new THREE.CylinderGeometry(0.006, 0.006, 0.22, 6); g.rotateX(Math.PI / 2 * 0.0);
+    const p = new THREE.Mesh(g, M(cols[i % cols.length], 0.6));
+    p.position.set(Math.cos(a) * 0.05, 0.15 + t * 0.06, -0.07 + Math.sin(a) * 0.05);
+    p.rotation.set(Math.sin(a) * 0.9, 0, Math.cos(a) * 0.9);
+    m.head.add(p); pencils.push(p);
+  }
+  for (const s of [-1, 1]) { const gl = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.005, 6, 14), M(0x3a2a1a, 0.4)); gl.position.set(s * 0.045, 0.025, 0.115); m.head.add(gl); }
+  return m;
+}

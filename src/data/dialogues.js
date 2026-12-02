@@ -135,4 +135,135 @@ export const DIALOGUES = {
     npc.follow = true; npc.trail = [];
     npc.anim = 'idle';
   },
+  // ================================================ Region 2: Hafenstadt bei Ebbe
+  async faehrmann_r2_arrive(d, g) {
+    await d.say('Fährmann', 'Die Hafenstadt. Hör mal. Die Glocken.', { voice: 'low' });
+    await d.say('Fährmann', 'Hier atmet die Stadt. Ebbe, Flut, Ebbe. Aber nicht überall zugleich. Jedes Viertel für sich.', { voice: 'low' });
+    const c = await d.choose(['Wer läutet die Glocken?', 'Riecht nach Regen.', 'Ich komme zurecht.']);
+    if (c === 0) await d.say('Fährmann', 'Wer davorsteht. Heute du.', { voice: 'low' });
+    if (c === 1) await d.say('Fährmann', 'Es regnet hier immer. Nur nicht über allem.', { voice: 'low' });
+    if (c === 2) await d.say('Fährmann', 'Weiß ich. Trotzdem: Der Hafenmeister am Tor kennt jede Pfütze.', { voice: 'low' });
+    g.quests.start('r2_main', true);
+  },
+  async hafenmeister(d, g, R) {
+    const q = g.quests;
+    if (q.at('r2_main', 'arrive') || !q.active('r2_main') && !q.done('r2_main')) {
+      q.start('r2_main', true);
+      await d.say('Hafenmeister', 'Halt. Name? Ach, egal. Namen verzollen wir nicht.', { voice: 'mid' });
+      await d.say('Hafenmeister', '(Die Motte in Uniform faltet ihre Flügel enger um sich.) Sie suchen das Kartenamt, ja? Alle mit so einem Gesicht suchen das Kartenamt.');
+      const c = await d.choose(['Woher wissen Sie das?', 'Ist es weit?', 'Warum sind Sie eine Motte?']);
+      if (c === 0) await d.say('Hafenmeister', 'Ihre Nase zeigt nach Norden. Das Amt liegt im Norden. Sehen Sie.');
+      if (c === 1) await d.say('Hafenmeister', 'Weit nicht. Nur nass. Es liegt im Fleet, auf seiner eigenen Insel. Zu Fuß kommt da niemand hin.');
+      if (c === 2) await d.say('Hafenmeister', 'Wegen der Laternen. Wer im Hafen arbeitet, fliegt aufs Licht. Das ist Berufskrankheit.');
+      await d.say('Hafenmeister', 'Die Stadt hat drei Viertel. Speicher, Kranhafen, Fischmarkt. Jedes hat eine Glocke. Einmal läuten: Ebbe. Noch einmal: Flut. Oder andersherum.');
+      await d.say('Hafenmeister', 'Bei Ebbe sind die Kanäle Straßen. Bei Flut sind die Gassen Kanäle. Und wer in die Tinte fällt, steht wieder da, wo er trocken war. Keine Sorge.');
+      await d.say('Hafenmeister', 'Ein Boot brauchen Sie. Der Papiermann am Zollkanal faltet eins. Gleich hinter dem Glockenturm.');
+      q.set('r2_main', 'boat', true);
+      return;
+    }
+    const lines = [
+      'Die Schleusen öffnen nur, wenn auf beiden Seiten gleich viel Tinte steht. Das ist kein Gesetz. Das ist Physik.',
+      'Unter dem Zollhaus führt ein Tunnel in den Kranhafen. Bei Flut steht er voll bis unter die Decke.',
+      'Wenn Sie die Kollegin im Amt sehen: Sie soll mir den Bleistift zurückgeben. Den roten.',
+      'Der große Kran? Der dreht sich nur, wenn seine Glocke schlägt. Er ist alt. Er braucht einen Grund.',
+    ];
+    await d.say('Hafenmeister', lines[(g.save.data.flags.hmIdx = ((g.save.data.flags.hmIdx || 0) + 1)) % lines.length]);
+  },
+  async bootsbauer(d, g) {
+    if (g.save.data.tools.boat) {
+      await d.say('Bootsbauer', 'Es hält. Papier hält mehr aus, als man denkt. Nur Feuer nicht. Und Tränen auch nicht so gut.', { voice: 'high' });
+      await d.say('Bootsbauer', 'An der Slipanlage hier und an der im Kranhafen kannst du es zu Wasser lassen. Und am Anleger vom Amt. Falten kannst du es überall, wo es auf dem Trockenen liegt.', { voice: 'high' });
+      return;
+    }
+    await d.say('Bootsbauer', '(Ein Mann aus Papier faltet an einem Werktisch. Jede Bewegung knistert.)', { voice: 'high' });
+    await d.say('Bootsbauer', 'Ein Boot? Für dich? Du bist ja schwer. Du bist voller Wege.', { voice: 'high' });
+    const c = await d.choose(['Geht das trotzdem?', 'Aus welchem Papier?', 'Ich kann es selbst falten.']);
+    if (c === 0) await d.say('Bootsbauer', 'Alles geht. Ich nehme eine Seekarte. Die ist gewohnt, dass man auf ihr fährt.', { voice: 'high' });
+    if (c === 1) await d.say('Bootsbauer', 'Elbe, Blatt 3. Da ist schon jemand gefahren, mit Bleistift. Saubere Linien.', { voice: 'high' });
+    if (c === 2) await d.say('Bootsbauer', 'Sicher. Aber dann knickt es falsch, und du stehst im Fleet. Lass mich.', { voice: 'high' });
+    await d.say('Bootsbauer', '(Er faltet. Einmal, zweimal, dreizehnmal. Dann ist es ein Schiff, so groß wie ein Ruderboot, und gleichzeitig passt es in deine Tasche.)', { voice: 'high' });
+    g.giveTool('boat');
+    await d.say('Bootsbauer', 'Es fährt nur auf Tinte, die tief genug ist. Und nur durch offene Schleusen. Die Slipanlage ist gleich hier. Probier es im Zollkanal, solange Flut ist.', { voice: 'high' });
+    g.quests.set('r2_main', 'bells', true);
+  },
+  async klaasen(d, g) {
+    const q = g.quests;
+    if (q.done('r2_paper')) { await d.say('Herr Klaasen', 'Morgen Regen. Übermorgen Regen, aber freundlicher. Das ist eine gute Nachricht, wenn man sie richtig betont.', { voice: 'low' }); return; }
+    if (g.save.data.flags.r2Paper) {
+      await d.say('Herr Klaasen', 'Die Zeitung von morgen! Sie ist ja noch warm.', { voice: 'low' });
+      await d.say('Herr Klaasen', '(Er räuspert sich und liest, mit sehr tiefer Stimme.) „Wetterbericht für Unterlid. Morgen: Regen. Übermorgen: Regen, aber freundlicher. Nachts zwischen den Wolken: ein Anker aus sieben Sternen über dem Deich.“', { voice: 'low' });
+      await d.say('Herr Klaasen', 'Ein Anker! Den hat man vom Sternstein am Deich aus gesehen, früher. Gehen Sie mal hin, wenn es dunkel ist.', { voice: 'low' });
+      q.finish('r2_paper', true);
+      g.save.data.sand += 15;
+      g.toast('Erledigt: Die Zeitung von morgen', 'Schlafsand +15. Der Sternstein liegt vor dem Stadttor am Deich.', 6);
+      return;
+    }
+    await d.say('Herr Klaasen', '(Ein Fisch im gelben Ölzeug hält eine Zeitung. Er blättert, findet nichts und seufzt.)', { voice: 'low' });
+    await d.say('Herr Klaasen', 'Ich lese den Leuten das Wetter vor. Das von heute ist aber schon passiert. Das interessiert keinen.', { voice: 'low' });
+    const c = await d.choose(['Und das von morgen?', 'Woher kommt die Zeitung?', 'Ich mag das Wetter von heute.']);
+    if (c === 0) await d.say('Herr Klaasen', 'Genau! Die Zeitung von morgen liegt ab Mitternacht am Kiosk im Speicherviertel. Aber ich darf da nicht hin, ich trockne aus.', { voice: 'low' });
+    if (c === 1) await d.say('Herr Klaasen', 'Vom Kiosk am Speicherviertel. Die von morgen liefern sie erst nach Mitternacht. Logisch, oder?', { voice: 'low' });
+    if (c === 2) await d.say('Herr Klaasen', 'Wie lieb. Trotzdem. Holen Sie mir die von morgen? Kiosk im Speicherviertel, nach Mitternacht.', { voice: 'low' });
+    q.start('r2_paper');
+  },
+  async kollegin(d, g, R) {
+    const q = g.quests, n = Object.keys(R.save.pencils || {}).length;
+    if (q.done('r2_pencils')) { await d.say('Kollegin', 'Neunhundertneunundneunzig, tausend. Alle da. Sie war die Einzige, die je einen zurückgebracht hat. Und jetzt Sie.', { voice: 'high' }); return; }
+    if (q.active('r2_pencils') && n >= 12) {
+      await d.say('Kollegin', 'Zwölf! Und alle gespitzt. Wer macht denn so etwas.', { voice: 'high' });
+      await d.say('Kollegin', 'Hier. Den hat jemand für sie hinterlegt, vor sehr langer Zeit. Für Fräulein Brandt. Ich hab ihn nie aufgemacht. Fast nie.', { voice: 'high' });
+      q.finish('r2_pencils', true);
+      g.takeLetter('r2l1');
+      return;
+    }
+    if (!g.save.data.quests.r2_pencils) {
+      await d.say('Kollegin', '(Eine Frau mit einem Dutt voller Bleistifte sieht nicht von ihrer Zeichnung auf.)', { voice: 'high' });
+      await d.say('Kollegin', 'Sie sind neu. Und Sie haben kein Lot. Und Ihre Nase zeigt nach Norden. Sie sind Kartografin.', { voice: 'high' });
+      const c = await d.choose(['Wer hat hier gearbeitet?', 'Warum ist es innen so groß?', 'Was zeichnen Sie?']);
+      if (c === 0) await d.say('Kollegin', 'Fräulein Brandt. Zweite Galerie, am Fenster. Ihr Tisch ist noch da. Keiner traut sich, ihn aufzuräumen.', { voice: 'high' });
+      if (c === 1) await d.say('Kollegin', 'Ein Amt ist innen immer größer. Es hat mehr Vorgänge als Platz. Die Schubladen helfen. Man zieht sie aus und steigt drauf.', { voice: 'high' });
+      if (c === 2) await d.say('Kollegin', 'Die Elbe. Seit dreißig Jahren. Sie bewegt sich immer, wenn ich nicht hinsehe.', { voice: 'high' });
+      await d.say('Kollegin', 'Fräulein Brandts Tisch ist oben. Die Schubladen an der Westwand lassen sich ausziehen. Steigen Sie. Und falls Sie Bleistifte finden: Mir fehlen zwölf. Von tausend.', { voice: 'high' });
+      q.set('r2_main', 'desk', true);
+      q.start('r2_pencils');
+      return;
+    }
+    await d.say('Kollegin', n ? `${n} von zwölf. Ich zähle mit. Ich zähle immer mit.` : 'Zwölf Bleistifte. In der Stadt verstreut. Manche liegen in den Kanälen, wenn die Tinte weg ist.', { voice: 'high' });
+  },
+  async radiererin(d, g, R) {
+    const S = g.save.data;
+    if (S.decisions.r2) { await d.say('Radiererin', S.decisions.r2 === 'keep' ? 'Du hast ihn behalten. Das ist mutig. Oder dumm. Ich weiß das nie so genau.' : 'Siehst du? Jetzt ist es leichter. Ich gehe jetzt. Ich hab noch viel zu tun.', { voice: 'high' }); return; }
+    const D = R.decision;
+    await d.say('Radiererin', '(Ein Mädchen im gelben Regenmantel sitzt auf dem Container und baumelt mit den Beinen. Sie hält einen Radiergummi, so groß wie ein Brotlaib.)', { voice: 'high' });
+    await d.say('Radiererin', 'Den hier mag keiner. Er ist schwer. Er knarrt, wenn der Kran sich dreht.', { voice: 'high' });
+    await d.say('Radiererin', `(Durch einen Spalt im Container siehst du: ${D.scene})`, { voice: 'high' });
+    const a = await d.choose(['Wer bist du?', 'Was ist das?', 'Warum radierst du?']);
+    if (a === 0) await d.say('Radiererin', 'Ich mache sauber. Manche Sachen gehören nicht auf eine Karte.', { voice: 'high' });
+    if (a === 1) await d.say('Radiererin', '„Der Streit mit dem Vater.“ Steht drauf. In ihrer Schrift.', { voice: 'high' });
+    if (a === 2) await d.say('Radiererin', 'Weil es wehtut. Wenn es weg ist, tut es nicht mehr weh. Ist doch klar.', { voice: 'high' });
+    await d.say('', 'Diese Entscheidung verändert das Ende der Geschichte. Beide Wege sind gleich viel wert. Es gibt kein Richtig und kein Falsch.', { voice: 'low' });
+    const c = await d.choose(['Behalten. Ich kartiere ihn, mit allem, was dazugehört.', 'Loslassen. Radier ihn aus.']);
+    if (c === 0) {
+      await d.say('Radiererin', 'Hm. Na gut. Dann trag ihn. Er ist deiner jetzt. Und ihrer.', { voice: 'high' });
+      g.decide('r2', 'keep');
+    } else {
+      await d.say('Radiererin', 'Gut. Halt still.', { voice: 'high' });
+      g.decide('r2', 'release');
+      await d.say('Radiererin', 'Fertig. Siehst du, ganz leicht. Zum Dank: Im Speicherviertel, beim Glockenturm, war eine graue Mauer. Die ist jetzt auch weg.', { voice: 'high' });
+    }
+    g.quests.set('r2_main', 'memory', true);
+  },
+  async dame_r2(d, g, R, npc) {
+    const q = g.quests;
+    if (q.active('r2_lady')) { await d.say('Alte Dame', 'Ich folge Ihnen. Die Pfützen sind tiefer als sie aussehen, nicht wahr?', { voice: 'high' }); return; }
+    if (q.done('r2_lady')) return;
+    await d.say('Alte Dame', 'Sie schon wieder! Oder ich? Ich verlaufe mich in jeder Stadt.', { voice: 'high' });
+    await d.say('Alte Dame', 'Diesmal ist es aber Hamburg. Sehen Sie die Speicher? Und die Kräne. Ich hab hier gearbeitet. Glaube ich.', { voice: 'high' });
+    const c = await d.choose(['Wo haben Sie gearbeitet?', 'Ich bringe Sie zum Steg.', 'Woher kennen Sie die Kräne?']);
+    if (c === 0) await d.say('Alte Dame', 'Im Kartenamt. Zweite Galerie. Man sah aufs Wasser, und das Wasser sah zurück.', { voice: 'high' });
+    if (c === 2) await d.say('Alte Dame', 'Unter einem habe ich mal sehr lange gestanden. Im Regen. Ich weiß nicht mehr, warum. Es war schön.', { voice: 'high' });
+    await d.say('Alte Dame', 'Gehen Sie vor. Zum Steg, vor dem Tor. Ich komme nach.', { voice: 'high' });
+    q.start('r2_lady');
+    npc.follow = true; npc.trail = [];
+  },
 };

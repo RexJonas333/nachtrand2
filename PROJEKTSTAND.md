@@ -136,6 +136,72 @@ Die Dreiecke liegen im Budget. Die Draw Calls liegen am Steg über dem Phase-0-Z
 - Der Laken-Durchgang wurde im Test-Bot schrittweise ausgelöst, nicht mit echtem Laufen. Die Bildrate im Testbrowser ist dafür zu niedrig.
 - Repo `nachtrand2` auf GitHub fehlt noch, deshalb ist nichts veröffentlicht.
 
+## Phase 2 – Region 2 „Hafenstadt bei Ebbe“ (erledigt, 02.12.2026)
+
+- Stadt aus einem Zellenraster (30 × 25 Felder zu 8 m) mit vier Höhen: Fleet, Kanalbett, Gasse, Kai.
+  - Ziegel- und Kopfsteintexturen mit Normal- und Rauheitskarten, Fassaden mit zufällig erleuchteten Fenstern.
+  - Treppen, Brücken, Tunnel unter Speichern, Mauern, die die Viertel abschließen.
+- Gezeiten je Viertel:
+  - Drei Viertel (Speicherviertel, Kranhafen, Fischmarkt) mit je einer Glocke. Jede Glocke schaltet ihr Viertel zwischen Ebbe (Tinte 1,3 m) und Flut (Tinte 4,0 m).
+  - Schleusentore öffnen sich nur bei gleichem Wasserstand.
+  - Bei Ebbe werden Kanäle zu Straßen, bei Flut sind sie Wasserwege.
+- Faltboot:
+  - Vom Bootsbauer. An Slipanlagen zu Wasser lassen, mit E anlegen, wieder falten.
+  - Steuerung relativ zur Kamera, läuft bei Ebbe automatisch auf Grund.
+  - Landet nur im selben Viertel an, damit das Rätsel nicht umgangen werden kann. Slipanlagen und Anleger haben immer einen trockenen Ausstieg.
+- Seekartenamt auf einer Insel im Fleet:
+  - Nur mit Boot und allen drei Glocken erreichbar (A auf Ebbe für den Tunnel, B und C auf Flut, Boot durch die Schleuse).
+  - Innen größer als außen: Halle mit drei Galerien. Zwölf Schubladen bilden eine Treppe. Zwei sind gekoppelt, eine ist verschlossen, bis der Schlüssel aus Ilses Schreibtisch gefunden ist.
+  - Dachluke aufs Dach, dort Vermessungspunkt.
+- Großer Kran: Die Kranglocke dreht den Arm um 90°. Zeigt er nach Norden, liegt er über dem Speicherdach und führt zur Kranbude (höchster Punkt, Vermessungspunkt).
+- System für Erinnerungs-Entscheidungen:
+  - Die Radiererin auf dem Kran bietet an, „Den Streit mit dem Vater“ zu löschen.
+  - Behalten: der Container leuchtet, enthält einen Brief, die Gleitfähigkeit wird besser.
+  - Loslassen: der Container verblasst, im Speicherviertel öffnet sich ein grauer Hof mit Brief und Schlafsand.
+  - Die Wahl wird gespeichert und steht im Tagebuch. Vorher kommt eine klare Warnung.
+- Bewohner: Hafenmeister (Motte), Bootsbauer (Papiermann), Herr Klaasen (Fisch), die Kollegin im Amt, die Radiererin, die alte Dame.
+- Hauptaufgabe „Die Stadt, die atmet“ in neun Schritten, vier Nebenaufgaben: zwölf Bleistifte, Zeitung von morgen (nur nach Mitternacht), drei Flaschenposten, die alte Dame zum Hafen.
+- Sammeln: 12 Fundstücke, 2 Briefe, 14 Schlafsand, Nachtrand-Spur, Sternbild „Der Anker“, 4 Geheimnisse.
+- Atmosphäre: Dauerregen (eigener Shader), dichter blauer Nebel, langsamere Zeit (blaue Stunde), 53 Laternen, 4 Leuchtfeuer, Hafenglocken, Nebelhorn und Kontrabass in der Musik.
+- Leuchtturm-Insel: Hafenstadt am Horizont, Diorama in der Vitrine, Fährmann bietet nur freigeschaltete Regionen an (die Hafenstadt nach Region 1).
+- Leistung:
+  - Das Innere des Amtes wird nur gezeichnet, wenn Figur oder Kamera drinnen sind.
+  - Die 53 Straßenlaternen-Lichtpunkte sind ein einziger Draw Call.
+- Fehler behoben:
+  - Die Kollegin startete ihre Aufgabe nie, weil das Gespräch erst nach dem Merker „getroffen“ lief.
+  - Am Slip des Zollkanals konnte man bei Flut nicht aussteigen. Slipanlagen haben jetzt einen festen Ausstieg, der Anlege-Radius ist größer.
+  - Ungültige Geometrie an Stadtrandzellen.
+
+### Tests
+
+- `tools/phase2_bot.py` spielt die Hafenstadt vollständig durch (64 Prüfungen, ohne Fehler und Warnungen):
+  - Wege zu Fuß prüft eine Sonde auf Stufen, Wände und Tinte.
+  - Das Boot fährt mit simulierter Eingabe durch Zollkanal, Becken, Schleuse und Fleet.
+  - Schubladen-Treppe: Höhe ≤ 1,15 m und Kantenabstand ≤ 2 m zwischen allen Stufen.
+  - Entscheidung, Kernerinnerung, alle Nebenaufgaben, Muschelhorn aus dem Amt, Heimfahrt, Scherbe, Vitrine.
+- `tools/stadtlogik.py` durchsucht alle 243 302 Zustände der Stadt (Position, drei Glocken, Boot):
+  - Amt nur mit Boot und nur mit allen drei Glocken erreichbar.
+  - Kein Zustand ohne Rückweg zum Stadttor, auch ohne Muschelhorn.
+- `tools/sackgassen.py` prüft jetzt 17 Orte, davon 6 in der Hafenstadt (Amt innen, obere Plattform, Dach, Glockenturm, Speicherdach, Kranbude).
+- `tools/phase1_bot.py` läuft weiter fehlerfrei.
+
+### Messwerte (SwiftShader-Testbrowser, 1280 × 720, Stufe Hoch)
+
+| Ort | Draw Calls | Dreiecke |
+|---|---|---|
+| Region 2, Steg, Blick auf die Stadt | 640 | 2,59 Mio. |
+| Region 2, Blick über den Kranhafen | 192 | 2,45 Mio. |
+
+Am Steg ist fast die ganze Stadt im Bild. Die Draw Calls liegen dort über dem Ziel. Für eine RX 5700 ist das unkritisch, echte FPS stehen weiter aus.
+
+### Offen / Risiken
+
+- FPS auf echter Hardware ungemessen. Regen und dichter Nebel kosten auf schwacher Hardware etwas mehr.
+- Bootsfahrten wurden im Test mit simulierter Eingabe geprüft, nicht mit echtem Spiel in Echtzeit.
+- Fassaden sind noch Kästen mit Fenstertextur, ohne Vorsprünge oder Dachdetails.
+- Bewohner bleiben einfache prozedurale Figuren.
+- Repo `nachtrand2` auf GitHub fehlt noch.
+
 ## Nächste Phase
 
-Phase 2 laut Masterplan – Region 2: Faltboot, Gezeiten je Viertel, Seekartenamt, System für Erinnerungs-Entscheidungen, alle Bewohner und Nebenaufgaben.
+Phase 3 laut Masterplan – Region 3: Takt-System mit Musik in Schichten, Stimmgabel, Eulenkapelle, Moor, Pavillon.

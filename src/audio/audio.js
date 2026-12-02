@@ -129,6 +129,13 @@ export class Audio {
       case 'shard': [0, 4, 7, 11, 14].forEach((s, i) => this.tone({ f: 660 * Math.pow(2, s / 12), dur: 2.2, gain: 0.05, delay: i * 0.12, rev: 1 })); break;
       case 'memory': [0, 7, 12, 16, 19, 24].forEach((s, i) => this.tone({ f: 330 * Math.pow(2, s / 12), dur: 3, gain: 0.04, delay: i * 0.35, attack: 0.05, bus: 'music', rev: 1 })); break;
       case 'stamp': this.tone({ f: 120, type: 'triangle', dur: 0.12, gain: 0.2, slide: 0.5 }); this.burst({ type: 'lowpass', f: 600, dur: 0.08, gain: 0.15 }); break;
+      case 'bell': { const base = o.f || 196; [1, 2.0, 2.76, 4.07, 5.4].forEach((k, i) => this.tone({ f: base * k, dur: 5 - i * 0.7, gain: 0.09 / (i + 1), attack: 0.005, rev: 1.0 })); this.tone({ f: base / 2, type: 'triangle', dur: 4, gain: 0.05, rev: 0.8 }); break; }
+      case 'tide': this.burst({ type: 'lowpass', f: 260, dur: 4.2, gain: 0.32, attack: 1.2 }); this.tone({ f: 55, dur: 4, gain: 0.12, attack: 1, slide: o.up ? 1.3 : 0.75 }); break;
+      case 'bump': this.tone({ f: 70, type: 'triangle', dur: 0.25, gain: 0.25, slide: 0.6 }); this.burst({ type: 'lowpass', f: 500, dur: 0.15, gain: 0.15 }); break;
+      case 'crane': this.tone({ f: 48, type: 'sawtooth', dur: 5.5, gain: 0.05, attack: 0.8, slide: 1.12 }); for (let i = 0; i < 6; i++) this.burst({ type: 'bandpass', f: 900 + r() * 500, q: 8, dur: 0.2, gain: 0.04, delay: 0.5 + i * 0.8 }); break;
+      case 'foghorn': this.tone({ f: 73, type: 'sawtooth', dur: 3.2, gain: 0.05, attack: 0.6, rev: 1 }); this.tone({ f: 110, type: 'triangle', dur: 3, gain: 0.03, attack: 0.7, rev: 1 }); break;
+      case 'erase': for (let i = 0; i < 10; i++) this.burst({ type: 'bandpass', f: 1400 + r() * 600, q: 1.5, dur: 0.18, gain: 0.08, delay: i * 0.14 }); break;
+      case 'drawer': this.burst({ type: 'bandpass', f: 320, q: 1.2, dur: 0.5, gain: 0.25, attack: 0.02 }); this.tone({ f: 140, type: 'triangle', dur: 0.15, gain: 0.12, delay: 0.45 }); break;
       case 'quill': for (let i = 0; i < 12; i++) this.burst({ type: 'highpass', f: 3000 + r() * 2000, dur: 0.08, gain: 0.03, delay: i * 0.12 }); break;
     }
   }
@@ -163,6 +170,17 @@ export class Audio {
       this.accordion(440 * Math.pow(2, (m - 69) / 12), 1.4);
       this.nextAcc = t + (this.accIdx % 5 === 0 ? 4 + this.r() * 3 : 0.9);
     }
+    // Region 2: Kontrabass in langsamen Schritten, ferne Hafenglocken, Regen auf dem Pflaster
+    if (this.theme === 'r2') {
+      if (t > this.nextAcc) {
+        const bass = [38, 41, 43, 45, 43, 41, 38, 36];
+        const m = bass[this.accIdx++ % bass.length];
+        this.bassNote(440 * Math.pow(2, (m - 69) / 12));
+        this.nextAcc = t + (this.accIdx % 8 === 0 ? 5 + this.r() * 3 : 1.6);
+      }
+      if (t > (this.nextHarbor || 0)) { this.play(this.r() < 0.7 ? 'bell' : 'foghorn', { f: 150 + this.r() * 120 }); this.nextHarbor = t + 14 + this.r() * 18; }
+      this.rainG && this.rainG.gain.setTargetAtTime(st.rain ? 0.11 : 0, t, 1.2);
+    } else if (this.rainG) this.rainG.gain.setTargetAtTime(0, t, 0.8);
     if (t > this.nextChord) {
       const chords = [[50, 57, 62, 65], [48, 55, 60, 64], [53, 57, 60, 65], [45, 52, 57, 60], [50, 53, 57, 64]];
       const ch = chords[this.chordIdx++ % chords.length];
@@ -188,6 +206,23 @@ export class Audio {
     if (st.night > 0.5 && t > this.nextCricket) {
       for (let i = 0; i < 4; i++) this.tone({ f: 4300, type: 'square', dur: 0.03, gain: 0.006, delay: i * 0.05, bus: 'ambience' });
       this.nextCricket = t + 0.6 + this.r() * 1.2;
+    }
+  }
+
+  bassNote(f) {
+    const c = this.ctx, t = c.currentTime;
+    const g = c.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.11, t + 0.03); g.gain.exponentialRampToValueAtTime(0.001, t + 2.2);
+    const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 420;
+    const o = c.createOscillator(); o.type = 'triangle'; o.frequency.value = f; o.connect(lp);
+    const o2 = c.createOscillator(); o2.type = 'sine'; o2.frequency.value = f * 2; const g2 = c.createGain(); g2.gain.value = 0.3; o2.connect(g2); g2.connect(lp);
+    lp.connect(g); g.connect(this.bus.music); o.start(t); o2.start(t); o.stop(t + 2.3); o2.stop(t + 2.3);
+    if (!this.rainG) {   // Regenrauschen einmalig anlegen
+      const len = c.sampleRate * 2, buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (Math.random() < 0.002 ? 3 : 0.6);
+      const src = c.createBufferSource(); src.buffer = buf; src.loop = true;
+      const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1200;
+      this.rainG = c.createGain(); this.rainG.gain.value = 0;
+      src.connect(hp); hp.connect(this.rainG); this.rainG.connect(this.bus.ambience || c.destination); src.start();
     }
   }
 

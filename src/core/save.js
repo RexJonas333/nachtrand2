@@ -4,7 +4,7 @@ import { STORAGE } from './config.js';
 const SAVE_VERSION = 2;
 
 export function freshRegion() {
-  return { visited: false, reveal: null, ink: null, beacons: {}, surveyed: {}, finds: {}, stamps: [], seal: false, secretsSeen: {}, sand: {}, wind: 0, crows: {}, pins: {}, hands: {}, pos: null };
+  return { visited: false, reveal: null, ink: null, beacons: {}, surveyed: {}, finds: {}, stamps: [], seal: false, secretsSeen: {}, sand: {}, wind: 0, crows: {}, pins: {}, hands: {}, pos: null, pencils: {}, bottles: {}, drawers: {}, crane: 0 };
 }
 
 export function freshSave() {
@@ -32,6 +32,9 @@ export function freshSave() {
     flags: {},
     beach: { night: 0, items: [], sand: [] },
     beachFound: {},
+    decisions: {},          // Erinnerungs-Entscheidungen: Region -> 'keep' | 'release'
+    upgrades: {},           // Werkzeug-Verbesserungen (z. B. glide)
+    boat: { state: 'pocket' },
     regions: {},
   };
 }
@@ -56,7 +59,8 @@ export class SaveStore {
   region(id) {
     const r = this.data.regions[id];
     if (!r) return (this.data.regions[id] = freshRegion());
-    if (!r._ok) { for (const [k, v] of Object.entries(freshRegion())) if (!(k in r)) r[k] = v; r._ok = true; }
+    if (Object.prototype.propertyIsEnumerable.call(r, '_ok')) delete r._ok;   // alte Spielstände
+    if (!r._ok) { for (const [k, v] of Object.entries(freshRegion())) if (!(k in r)) r[k] = v; Object.defineProperty(r, '_ok', { value: true, enumerable: false }); }   // nicht mitgespeichert
     return r;
   }
   wipe() { try { localStorage.removeItem(STORAGE.save); } catch { /* egal */ } this.reset(); }

@@ -1,7 +1,7 @@
 // Titelbild, Pausenmenü, Einstellungen, Steuerung, Tagebuch, Auswahlfenster und Fehlerbericht.
 import { VERSION, DEBUG } from '../core/config.js';
 import { PRESETS, PRESET_ORDER } from '../core/save.js';
-import { LETTERS, MEMORIES, TRACES, HINTS, R1_FINDS, BEACH_POOL } from '../data/texts.js';
+import { LETTERS, MEMORIES, TRACES, HINTS, R1_FINDS, R2_FINDS, BEACH_POOL, DECISIONS } from '../data/texts.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -152,23 +152,30 @@ export class Menus {
         (done.length ? `<h3>Erledigt</h3>${done.map(q => `<div class="entry unknown"><i class="ic"></i><div><b>${esc(q.title)}</b>${q.doneText ? ' – ' + esc(q.doneText) : ''}</div></div>`).join('')}` : '');
     }
     if (tab === 'bewohner') {
-      const P = [['vogelscheuche', 'Die Vogelscheuche', 'Hat Angst vor Vögeln. Trägt Stroh und ein schlechtes Gewissen.'], ['kuh', 'Die Kuh mit der Taschenuhr', 'Immer fünf Minuten zu spät. Darauf ist Verlass.'], ['mutter', 'Die Mutter', 'Ohne Gesicht. Hängt im siebten Stock Wäsche auf und summt.'], ['dame', 'Die alte Dame mit dem Stadtplan', 'Sucht den Hafen. Ihr Plan ist von Hamburg.'], ['huhn', 'Das Huhn', 'Legt Eier aus Glas.']];
+      const P = [['vogelscheuche', 'Die Vogelscheuche', 'Hat Angst vor Vögeln. Trägt Stroh und ein schlechtes Gewissen.'], ['kuh', 'Die Kuh mit der Taschenuhr', 'Immer fünf Minuten zu spät. Darauf ist Verlass.'], ['mutter', 'Die Mutter', 'Ohne Gesicht. Hängt im siebten Stock Wäsche auf und summt.'], ['dame', 'Die alte Dame mit dem Stadtplan', 'Sucht den Hafen. Ihr Plan ist von Hamburg.'], ['huhn', 'Das Huhn', 'Legt Eier aus Glas.'],
+        ['hafenmeister', 'Der Hafenmeister', 'Eine Motte in Uniform. Fliegt aufs Licht, das ist Berufskrankheit.'], ['bootsbauer', 'Der Bootsbauer aus Papier', 'Knistert bei jeder Bewegung. Faltet Boote aus Seekarten.'],
+        ['klaasen', 'Herr Klaasen', 'Ein Fisch im Ölzeug. Liest Wetterberichte vor, am liebsten die von morgen.'], ['kollegin', 'Die Kollegin', 'Tausend Bleistifte im Dutt. Zählt immer mit.'],
+        ['radiererin', 'Die Radiererin', 'Ein Mädchen im gelben Regenmantel. Radiert aus, was wehtut.']];
       body = `<div class="entry"><i class="ic" style="background:#1b1a22"></i><div><b>Der Fährmann</b><br>Rudert. Weiß nicht, von wo.</div></div>` + P.map(([id, n, t]) => S.met[id] ? `<div class="entry"><i class="ic"></i><div><b>${n}</b><br>${t}</div></div>` : `<div class="entry unknown"><i class="ic"></i><div>Noch nicht getroffen.</div></div>`).join('');
     }
     if (tab === 'erinnerungen') {
       const M = MEMORIES;
       body = Object.entries(M).map(([id, m]) => S.memories[id] ? `<div class="entry"><i class="ic" style="background:#d0a040"></i><div><b>${esc(m.title)}</b>${S.memoriesPlaced[id] ? ' <small>(im Archiv)</small>' : ''}<br>${esc(m.text)}</div></div>` : '<div class="entry unknown"><i class="ic"></i><div>Eine Erinnerung fehlt noch.</div></div>').join('') + '<p class="hint">8 Kernerinnerungen, eine pro Region.</p>';
+      const dec = Object.entries(S.decisions || {});
+      if (dec.length) body += '<h3>Entscheidungen</h3>' + dec.map(([id, c]) => `<div class="entry"><i class="ic" style="background:${c === 'keep' ? '#b07a3a' : '#c8c8c8'}"></i><div><b>${esc(DECISIONS[id].title)}</b> <small>(${c === 'keep' ? 'behalten' : 'losgelassen'})</small><br>${esc(c === 'keep' ? DECISIONS[id].scene : 'Ausradiert. Wo die Erinnerung war, ist jetzt ein heller Fleck auf der Karte.')}</div></div>`).join('');
       const tr = Object.entries(TRACES).filter(([id]) => S.traces[id]);
       if (tr.length) body += '<h3>Nachtrand-Spuren</h3>' + tr.map(([, t]) => `<div class="entry"><i class="ic" style="background:#c89a52"></i><div><b>${esc(t.name)}</b><br>${esc(t.text)}</div></div>`).join('');
-      if (S.constellations.r1) body += '<h3>Sternbilder</h3><div class="entry"><i class="ic" style="background:#6080c0"></i><div><b>Die Wäscheklammer</b><br>Sechs Sterne über dem Leinenhügel.</div></div>';
+      const CON = { r1: ['Die Wäscheklammer', 'Sechs Sterne über dem Leinenhügel.'], r2: ['Der Anker', 'Sieben Sterne über dem Hafen, sichtbar nur, wenn der Regen eine Lücke lässt.'] };
+      const got = Object.keys(CON).filter(k => S.constellations[k]);
+      if (got.length) body += '<h3>Sternbilder</h3>' + got.map(k => `<div class="entry"><i class="ic" style="background:#6080c0"></i><div><b>${CON[k][0]}</b><br>${CON[k][1]}</div></div>`).join('');
     }
     if (tab === 'briefe') {
       body = Object.entries(LETTERS).map(([id, l]) => S.letters[id] ? `<div class="entry"><i class="ic" style="background:#e9dcc0;border:1px solid #8a6d45"></i><div><b>${esc(l.title)}</b><br><i>${esc(l.text)}</i></div></div>` : '<div class="entry unknown"><i class="ic"></i><div>Ein Brief fehlt.</div></div>').join('') + '<p class="hint">2 Briefe pro Region.</p>';
     }
     if (tab === 'funde') {
       const R = g.region;
-      const rf = R && R.id === 'r1' ? R1_FINDS : [];
-      body = rf.length ? `<h3>${R.name}</h3>` + rf.map(f => g.save.region('r1').finds[f.id] ? `<div class="entry"><i class="ic"></i><div><b>${esc(f.name)}</b><br>${esc(f.text)}</div></div>` : '<div class="entry unknown"><i class="ic"></i><div>Noch nicht gefunden.</div></div>').join('') : '';
+      const rf = R && R.id === 'r1' ? R1_FINDS : R && R.id === 'r2' ? R2_FINDS : [];
+      body = rf.length ? `<h3>${R.name}</h3>` + rf.map(f => g.save.region(R.id).finds[f.id] ? `<div class="entry"><i class="ic"></i><div><b>${esc(f.name)}</b><br>${esc(f.text)}</div></div>` : '<div class="entry unknown"><i class="ic"></i><div>Noch nicht gefunden.</div></div>').join('') : '';
       const beach = BEACH_POOL.filter(b => S.beachFound[b.id]);
       body += `<h3>Strandgut der Leuchtturm-Insel</h3>` + (beach.length ? beach.map(b => `<div class="entry"><i class="ic" style="background:#7fb6e0"></i><div><b>${esc(b.name)}</b><br>${esc(b.text)}</div></div>`).join('') : '<p class="hint">Jede Nacht spült das Meer etwas an.</p>');
       body += `<p class="hint">Schlafsand: ${S.sand}</p>`;
@@ -198,7 +205,7 @@ export class Menus {
     if (tab === 'archipel') {
       body = `<canvas id="archCanvas" width="640" height="420" style="width:100%;margin-top:8px"></canvas><p class="hint">Die Leuchtturm-Insel liegt in der Mitte. Bekannte Inseln sind gezeichnet, die anderen noch Nebel.</p>`;
     } else {
-      const H = (HINTS.r1 || []).filter(h => h.when(g.quests));
+      const H = Object.values(HINTS).flat().filter(h => h.when(g.quests));
       body = H.length ? H.map(h => `<h3>${esc(h.title)}</h3>${h.steps.map((st, i) => `<button class="hintBtn" data-h="${h.id}:${i}">${i === 0 ? 'Richtung' : i === 1 ? 'Prinzip' : 'Lösung'} zeigen</button><p class="hidden" id="h_${h.id}_${i}">${esc(st)}</p>`).join('')}`).join('') : '<p class="hint">Gerade gibt es kein Rätsel, an dem du festhängst. Oder du hast es noch nicht gefunden.</p>';
     }
     this.journal.innerHTML = `<div class="paper"><h2>Kartentisch</h2>

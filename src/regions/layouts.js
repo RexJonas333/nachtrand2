@@ -85,3 +85,57 @@ export const R1 = {
     { x: 26, z: 74, name: 'Mühle' }, { x: -26, z: 98, name: 'Krähenfeld' }, { x: 150, z: -130, name: 'Felsnadel' }, { x: -140, z: -86, name: 'Birkenwald' }, { x: -40, z: -2, name: 'Bach' },
   ],
 };
+
+// Region 2: Die Hafenstadt bei Ebbe. Die Stadt liegt als Raster aus 8-m-Zellen auf einer Warft.
+// Zeichen: H Kai (hoch) · L Gasse (tief, flutet) · C Kanalbett · P Schlick im Hafenbecken · F Fleet (immer Tinte)
+// X Sperrmauer (nicht begehbar) · W Speicher · A Seekartenamt · Z Zollhaus · U Tunnel unter dem Zollhaus · Y Brücke über einem Kanal · B Glocke · K Kranplatz
+// Treppen steigen in Richtung N/O/S/W: n e s w (Kanal→Gasse), 1 2 3 4 (Gasse→Kai), 5 6 7 8 (Kanal→Kai)
+export const R2 = {
+  id: 'r2', name: 'Hafenstadt bei Ebbe', seed: 2207, radius: 200,
+  coast: { steep: 14, gentle: 46, steepAngle: Math.PI / 2, warp: 20, lobes: 4 },
+  base: { h: 3.2, amp: 4, amp2: 2 },
+  cliffRise: 3, cliffRidge: 2, terrace: 0.4,
+  hills: [{ x: -150, z: 120, r: 46, h: 6 }, { x: 150, z: 130, r: 40, h: 5 }],
+  rects: [
+    { x0: -140, z0: -140, x1: 140, z1: 100, h: 1.0, edge: 40, clear: false }, // Watt und Wiesen rund um die Warft
+    { x0: -130, z0: 80, x1: 130, z1: 112, h: 2.0, edge: 40, clear: false },   // Vorland vor dem Stadttor
+    { x0: -120, z0: -120, x1: 120, z1: 80, h: 0.3, edge: 1.5 },               // Stadtfläche (unter den Kaiplatten)
+  ],
+  paths: [[[-88, 176], [-80, 150], [-72, 120], [-84, 86]]],
+  keepClear: [[-88, 180, 14], [-84, 96, 14]],
+  trees: { groves: 0.15 },
+  flowers: 0.4,
+  pier: { x: -88, angle: Math.PI / 2 },
+  city: {
+    x0: -120, z0: -120, cell: 8,
+    rows: [
+      'HHHHHHHHHHXXHHHHHHHHHHHHHHHHHH',
+      'HWW1C1WWHHCCHWWWWHHFFFFFFFFFHH',
+      'HWWLCLWWHHCCHWWWWHHFHHHHHHHFHH',
+      'HWWLsLWWHHCCHLLLLLHFHAAAAAHFHH',
+      'HWWLLLWWHHCCHLLLLLHFHAAAAAHFHH',
+      'HWWLnLWWHHCCH4LLLLHFHAAAAAHFHH',
+      'HWW3C3WWHHCCHLLLLLHFHHHHHHHFHH',
+      'HHHHYHHHHHCCHLLLL2HFFFFFFFFFHH',
+      'HWW1C1WWHHCCHLLLLLHHCHHHHHHHHH',
+      'HWWLCLWWHHCCHLLLLLHHC5HHHHHHHH',
+      'HWWLCLWWHHCCHHH3HHHHCCHHHHHHHH',
+      'HWWLCLWWHHCCHHHHHBHHCHHHHHHHHH',
+      'HWW3C3WWHHCCHHHHHHHHCHHHHHHHHH',
+      'HHHHYHHHHHCCHHHHHHHHCHHHHHWWWW',
+      'HWW1C1WWHHCCHHHHHHHHCHHHHHWWWW',
+      'HWWLsLWWHHCCHHHHPPPPPPPPPPHKKK',
+      'HWWLLLWWHHCCHHHHPPPPPPPPPPHKKK',
+      'HWWLnLWWHH8CZZHHPPPPPPPPPPHKKK',
+      'HWW3C3WWHHCCUU6HPPPPPPPPPPHKKK',
+      'HHHHYHHHHHCCZZHHPPPPPPPPPPHKKK',
+      'HWW1C1HHHHCCHHHHPPPPPPPPPPHKKK',
+      'HWWLCLHHBH8CHHHHPPPPPPPPPPHKKK',
+      'HWW3C3HHHHCCHHBHHH7HHHHHHHHHHH',
+      'HHHHHHHHHHCCHHHHHHHHHHHHHHHHHH',
+      'HHHHHHHHHHXXHHHHHHHHHHHHHHHHHH',
+    ],
+    overrides: { '12,18': 'A', '13,18': 'A', '14,18': 'A' },
+    initial: { A: 'flood', B: 'ebb', C: 'ebb' },
+  },
+};

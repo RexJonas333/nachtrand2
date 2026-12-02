@@ -1,5 +1,6 @@
 // Aufgaben aller bisher gebauten Regionen. target: Kompassziel {x, z} in der Region.
-import { R1, HUB } from '../regions/layouts.js';
+import { R1, R2, HUB } from '../regions/layouts.js';
+const C2 = (c, r) => ({ x: R2.city.x0 + (c + 0.5) * 8, z: R2.city.z0 + (r + 0.5) * 8 });
 
 export const QUESTS = {
   hub_main: {
@@ -49,5 +50,50 @@ export const QUESTS = {
       { id: 'walk', text: 'Die alte Dame mit dem Stadtplan sucht den Hafen. Begleite sie zum Steg.' },
     ],
     doneText: 'Sie hat sich bedankt und ist mit dem Fährmann ein Stück hinausgefahren. Sie winkte.',
+  },
+  r2_main: {
+    region: 'r2', main: true, title: 'Die Stadt, die atmet',
+    steps: [
+      { id: 'arrive', text: 'Am Stadttor steht der Hafenmeister. Er sieht aus, als wüsste er Bescheid.', short: 'Hafenmeister', target: C2(5, 23) },
+      { id: 'boat', text: 'Am Zollkanal sitzt ein Bootsbauer aus Papier. Ohne Boot kommt man hier nicht weit.', short: 'Bootsbauer', target: C2(9, 20) },
+      { id: 'bells', text: 'Das Seekartenamt liegt auf einer Insel im Fleet. Drei Viertel, drei Glocken: Jede wechselt ihr Viertel zwischen Ebbe und Flut. Finde einen Weg, halb zu Fuß, halb im Boot.', short: 'Seekartenamt', target: C2(23, 6) },
+      { id: 'desk', text: 'Das Amt ist innen größer als außen. Irgendwo hier hat eine Kartografin gearbeitet, die alle nur „Fräulein Brandt“ nannten.', short: 'Arbeitsplatz' },
+      { id: 'roof', text: 'Die Schubladen führen bis unters Dach. Vermiss die Stadt von oben.', short: 'Dachluke' },
+      { id: 'crane', text: 'Der große Kran im Hafen ist der höchste Punkt der Stadt. Sein Arm bewegt sich nur, wenn seine Glocke schlägt.', short: 'Kranglocke', target: C2(27, 21) },
+      { id: 'decision', text: 'Oben in der Kranbude hängt ein Container, der schwerer ist als die anderen. Jemand wartet dort.', short: 'Kranbude', target: C2(28, 18) },
+      { id: 'memory', text: 'Unten am Kran regnet es nur an einer Stelle. Dort steht jemand unter einem Schirm.', short: 'Unter dem Kran', target: { x: C2(28, 18).x, z: C2(28, 18).z + 12 } },
+      { id: 'home', text: 'Bring die Lichtscherbe zum Leuchtturm. Das Muschelhorn (H) ruft den Fährmann.', short: 'Steg', target: { x: -88, z: 196 } },
+    ],
+    doneText: 'Die Hafenstadt ist kartiert. Die Glocken läuten weiter, auch wenn du nicht da bist.',
+  },
+  r2_pencils: {
+    region: 'r2', title: 'Tausend weniger zwölf',
+    steps: [
+      { id: 'find', text: 'Der Kollegin im Seekartenamt fehlen zwölf Bleistifte. Sie liegen überall in der Stadt, auch in Kanälen und auf Dächern.' },
+      { id: 'back', text: 'Alle zwölf Bleistifte gefunden. Bring sie der Kollegin.' },
+    ],
+    doneText: 'Tausend Bleistifte. Sie hat sie alle gezählt, zweimal.',
+  },
+  r2_paper: {
+    region: 'r2', title: 'Die Zeitung von morgen',
+    steps: [
+      { id: 'find', text: 'Herr Klaasen will das Wetter von morgen vorlesen. Die Zeitung von morgen liegt erst nach Mitternacht am Kiosk im Speicherviertel.' },
+      { id: 'back', text: 'Du hast die Zeitung von morgen. Sie ist noch warm.' },
+    ],
+    doneText: 'Morgen: Regen. Übermorgen: Regen, aber freundlicher.',
+  },
+  r2_bottles: {
+    region: 'r2', title: 'Flaschenpost',
+    steps: [
+      { id: 'one', text: 'Im Speicherfleet liegt eine Flasche mit Brief. Bei Flut ist sie unter der Tinte.' },
+      { id: 'two', text: 'Die zweite Flasche liegt dort, wo die Kräne ihre Füße waschen, wenn das Becken trocken ist.' },
+      { id: 'three', text: 'Die letzte schwimmt im Fleet um das Seekartenamt, auf der Ostseite.' },
+    ],
+    doneText: 'In der letzten Flasche steckte eine Kinokarte.',
+  },
+  r2_lady: {
+    region: 'r2', title: 'Noch einmal zum Hafen',
+    steps: [{ id: 'walk', text: 'Die alte Dame mit dem Stadtplan sucht den Weg zum Wasser. Diesmal ist sie sicher, dass es hier irgendwo ist.' }],
+    doneText: 'Sie hat das Wasser gefunden. Und ein Boot.',
   },
 };

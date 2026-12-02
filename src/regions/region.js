@@ -74,6 +74,7 @@ export class Region {
     progress(0.86, 'Bauten werden errichtet …');
     await frame();
     this.populate();
+    this.buildGlows();
     this.mergeStatic();
     this.collision.add(this.vegetation.colliders);
     this.collision.add(this.colliders);
@@ -227,6 +228,46 @@ export class Region {
     s.position.copy(pos); s.scale.setScalar(size);
     this.group.add(s);
     return s;
+  }
+  // Unbewegliche Leuchtpunkte: werden nach dem Aufbau zu einem einzigen Draw Call gebündelt
+  glow(pos, size, color, opacity = 1) { (this._glows ||= []).push({ pos: pos.clone(), size, color: new THREE.Color(color).multiplyScalar(opacity) }); }
+  buildGlows() {
+    const G = this._glows; this._glows = null;
+    if (!G || !G.length) return;
+    const mat = new THREE.ShaderMaterial({
+      uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { map: { value: this.glowTex } }]),
+      vertexShader: `varying vec2 vUv; varying vec3 vCol;
+        #include <fog_pars_vertex>
+        void main() {
+          vUv = uv; vCol = instanceColor;
+          vec4 c = modelViewMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+          float s = length(instanceMatrix[0].xyz);
+          vec4 mvPosition = c + vec4(position.xy * s, 0.0, 0.0);
+          gl_Position = projectionMatrix * mvPosition;
+          #include <fog_vertex>
+        }`,
+      fragmentShader: `uniform sampler2D map; varying vec2 vUv; varying vec3 vCol;
+        #include <fog_pars_fragment>
+        void main() {
+          vec4 t = texture2D(map, vUv);
+          gl_FragColor = vec4(vCol * t.rgb * t.a, t.a);
+          #ifdef USE_FOG
+            #ifdef FOG_EXP2
+              float fogFactor = 1.0 - exp(-fogDensity * fogDensity * vFogDepth * vFogDepth);
+            #else
+              float fogFactor = smoothstep(fogNear, fogFar, vFogDepth);
+            #endif
+            gl_FragColor.rgb *= 1.0 - fogFactor;
+          #endif
+        }`,
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: true,
+    });
+    const im = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), mat, G.length);
+    const m = new THREE.Matrix4();
+    G.forEach((g, i) => { m.makeScale(g.size, g.size, g.size).setPosition(g.pos); im.setMatrixAt(i, m); im.setColorAt(i, g.color); });
+    im.computeBoundingSphere(); im.frustumCulled = false; im.name = 'glows'; im.userData.keep = true; im.castShadow = false; im.receiveShadow = false;
+    this.group.add(im);
+    this.disposables.push(im);
   }
   interact(def) { this.interactables.push(def); return def; }
   light(pos, color, intensityFn, range = 22) { const l = { pos, color: new THREE.Color(color), intensity: intensityFn, range }; this.lightSources.push(l); return l; }

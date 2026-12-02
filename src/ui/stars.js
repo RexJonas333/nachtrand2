@@ -1,9 +1,9 @@
 // Sternbild-Rätsel am Sternstein: Nachts die Sterne so verbinden wie die Ritzung im Stein.
-const PATTERN = {
-  name: 'Die Wäscheklammer',
-  stars: [[0.42, 0.22], [0.5, 0.3], [0.58, 0.22], [0.5, 0.48], [0.46, 0.7], [0.54, 0.7]],
-  edges: [[0, 1], [1, 2], [1, 3], [3, 4], [3, 5]],
+export const PATTERNS = {
+  r1: { name: 'Die Wäscheklammer', stars: [[0.42, 0.22], [0.5, 0.3], [0.58, 0.22], [0.5, 0.48], [0.46, 0.7], [0.54, 0.7]], edges: [[0, 1], [1, 2], [1, 3], [3, 4], [3, 5]] },
+  r2: { name: 'Der Anker', stars: [[0.5, 0.18], [0.5, 0.3], [0.42, 0.32], [0.58, 0.32], [0.5, 0.66], [0.38, 0.58], [0.62, 0.58]], edges: [[0, 1], [2, 1], [1, 3], [1, 4], [4, 5], [4, 6]] },
 };
+let PATTERN = PATTERNS.r1;
 
 export class Stars {
   constructor(game) {
@@ -16,7 +16,7 @@ export class Stars {
   }
   open(R) {
     const g = this.game;
-    this.R = R; this.sel = -1; this.lines = []; this.bad = null; this.t = 0;
+    this.R = R; PATTERN = PATTERNS[R.id] || PATTERNS.r1; this.sel = -1; this.lines = []; this.bad = null; this.t = 0;
     const r = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(42);
     this.decoys = Array.from({ length: 70 }, () => [r(), r() * 0.9, 0.3 + r() * 0.7]);
     this.state = g.state; g.state = 'stars'; g.player.frozen = true; g.hud.show(false); g.input.unlock();
