@@ -799,12 +799,13 @@ export class Hafenstadt extends Region {
   // ---------------- Geheimnisse für spätere Werkzeuge ----------------
   buildSecrets() {
     const s = [
-      { id: 'flaschenschiff', ...this.P(13, 14), tool: 'fork', name: 'Ein Flaschenschiff, so groß wie ein Haus', text: 'Hinter dem Glas segelt ein Schiff, das nie ankommt. Das Glas summt leise. Ein bestimmter Ton könnte es zum Klingen bringen.' },
+      { id: 'flaschenschiff', ...this.P(13, 14), tool: 'fork', name: 'Ein Flaschenschiff, so groß wie ein Haus', text: 'Hinter dem Glas segelt ein Schiff, das nie ankommt. Das Glas summt leise. Ein bestimmter Ton könnte es zum Klingen bringen.',
+        open: g => { g.audio.play('shatter'); g.save.data.sand += 10; g.toast('Das Glas singt und springt.', 'Das Schiff segelt hinaus ins Becken und ist im Regen verschwunden. Wo es lag, glitzert Schlafsand (+10).', 7); } },
       { id: 'kaiinsel', ...this.P(26, 20), tool: 'stamp', name: 'Kai-Inselchen', text: 'Mitten im Becken liegt ein Inselchen mit einer Laterne. Eine Brücke ist nicht da, aber man sieht noch, wo sie hingehört.' },
       { id: 'speicherboden', ...this.P(0, 9), tool: 'lantern', name: 'Dunkler Speicherboden', text: 'Eine Ladeluke steht offen. Dahinter ist es so dunkel, dass die Dunkelheit fast tropft.' },
       { id: 'kranseil', ...this.P(14, 17), tool: 'thread', name: 'Zwischen den kleinen Kränen', text: 'Zwischen den beiden roten Kränen hing einmal ein Seil. Man könnte sich hinüberziehen, wenn man einen Faden hätte.' },
     ];
-    for (const d of s) buildSecret(this, d);
+    for (const d of s) { const sec = buildSecret(this, d); if (d.id === 'flaschenschiff') sec.openedText = 'Hier lag ein Flaschenschiff. Jetzt ist es unterwegs.'; }
   }
 
   // ---------------- Erinnerungs-Entscheidung und Kernerinnerung ----------------

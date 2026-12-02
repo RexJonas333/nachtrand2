@@ -10,6 +10,8 @@ export class Hud {
     this.promptEl = $('prompt'); this.toastEl = $('toast'); this.subEl = $('subtitle');
     this.stamEl = $('stamina'); this.stamFg = this.stamEl.querySelector('.fg');
     this.clockEl = $('clock');
+    this.beatEl = $('beat'); this.beatDots = [...this.beatEl.querySelectorAll('i')]; this.beatTxt = this.beatEl.querySelector('span');
+    this.toolEl = $('tool'); this.lastTool = null; this.toolFlash = 0;
     this.strip = $('compassStrip'); this.marks = $('compassMarks');
     this.toastTimer = 0; this.subTimer = 0;
     this.labels = [];
@@ -40,7 +42,8 @@ export class Hud {
   // Peilung 0..360°, Norden = -z, im Uhrzeigersinn
   static bearing(dx, dz) { let b = Math.atan2(dx, -dz) * 180 / Math.PI; return (b + 360) % 360; }
 
-  update(dt, { camYaw, markers, stamina, staminaMax, climbing, clock, wind }) {
+  flashTool() { this.toolFlash = 1.2; }
+  update(dt, { camYaw, markers, stamina, staminaMax, climbing, clock, wind, beat, tool }) {
     if (this.toastTimer > 0) { this.toastTimer -= dt; if (this.toastTimer <= 0) this.toastEl.classList.remove('on'); }
     if (this.subTimer > 0) { this.subTimer -= dt; if (this.subTimer <= 0) this.subEl.innerHTML = ''; }
     const heading = Hud.bearing(Math.sin(camYaw), Math.cos(camYaw));
@@ -69,5 +72,19 @@ export class Hud {
     this.stamEl.classList.toggle('low', frac < 0.25);
     this.stamFg.style.strokeDashoffset = String(100.5 * (1 - frac));
     this.clockEl.textContent = clock + (wind ? `  ·  ${wind}` : '');
+    // Takt
+    this.beatEl.classList.toggle('on', !!beat);
+    if (beat) {
+      const pause = beat.pause, b = beat.beat;
+      this.beatEl.classList.toggle('pause', pause);
+      this.beatDots.forEach((d, i) => { d.classList.toggle('now', !pause && i === b && beat.phase < 0.45); d.classList.toggle('next', !pause && i === (b + 1) % 3 && beat.phase > 0.6); });
+      const t = pause ? '‖' : '';
+      if (this.beatTxt.textContent !== t) this.beatTxt.textContent = t;
+    }
+    // Werkzeug (Tab wechselt)
+    this.toolFlash = Math.max(0, this.toolFlash - dt);
+    const tl = tool ? `<b>F</b>${tool}` : '';
+    if (tl !== this.lastTool) { this.toolEl.innerHTML = tl; this.lastTool = tl; }
+    this.toolEl.classList.toggle('flash', this.toolFlash > 0);
   }
 }

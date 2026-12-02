@@ -24,6 +24,8 @@ import { WINDS } from './systems/sheets.js';
 import { Hub } from './regions/hub.js';
 import { Wascheleinen } from './regions/r1.js';
 import { Hafenstadt } from './regions/r2.js';
+import { Tanzwald } from './regions/r3.js';
+import { Rhythm } from './systems/rhythm.js';
 import { Boat } from './systems/boat.js';
 import { Rain } from './world/rain.js';
 import { makeFerry } from './regions/kit.js';
@@ -36,6 +38,7 @@ export const REGIONS = {
   hub: { name: 'Leuchtturm-Insel', make: g => new Hub(g) },
   r1: { name: 'Wäscheleinen-Weiden', make: g => new Wascheleinen(g) },
   r2: { name: 'Hafenstadt bei Ebbe', make: g => new Hafenstadt(g), open: g => !!g.save.data.shardsPlaced.r1, atmos: { fogMul: 1.9, timeScale: 0.35, rain: true } },
+  r3: { name: 'Tanzwald', make: g => new Tanzwald(g), open: g => !!g.save.data.shardsPlaced.r2, atmos: { fogMul: 1.25, timeScale: 0.25 } },
 };
 
 export class Game {
@@ -45,6 +48,8 @@ export class Game {
     this.save = new SaveStore();
     this.input = new Input(this.canvas);
     this.audio = new Audio(this.settings);
+    this.rhythm = new Rhythm(this);
+    this.rhythm.onBeat(info => { if (this.region?.id === 'r3') this.audio.waltzBeat(info, this.region.save.band, this.rhythm.spb); });
     this.state = 'loading';
     this.time = 0;
     this.hour = DAY.startHour;
@@ -202,6 +207,7 @@ export class Game {
     if (id === 'r1' && this.quests.at('hub_main', 'ferry')) this.quests.set('hub_main', 'shard', true);
     if (id === 'r1' && !this.quests.reached('r1_main', 'scarecrow')) { this.quests.start('r1_main', true); this.dialogue.run(d => DIALOGUES.faehrmann_r1_arrive(d, this)); }
     if (id === 'r2' && !this.quests.active('r2_main') && !this.quests.done('r2_main')) this.dialogue.run(d => DIALOGUES.faehrmann_r2_arrive(d, this));
+    if (id === 'r3' && !this.quests.active('r3_main') && !this.quests.done('r3_main')) this.dialogue.run(d => DIALOGUES.faehrmann_r3_arrive(d, this));
     this.persist();
   }
 
@@ -316,6 +322,7 @@ export class Game {
       if (code === 'KeyV') { this.cameraRig.toggleView(); this.hud.setFP(this.cameraRig.fp); }
       if (code === 'KeyE') this.interact();
       if (code === 'KeyF') this.useTool();
+      if (code === 'Tab') this.nextTool();
     });
     this.canvas.addEventListener('click', () => { if (this.state === 'play') this.input.lock(); this.audio.start(); });
     document.addEventListener('pointerlockchange', () => {
@@ -351,6 +358,7 @@ export class Game {
       }
       if (inp.lookX || inp.lookY) this.cameraRig.look(inp.lookX * 900 * dt, inp.lookY * 700 * dt);
     }
+    if (this.region?.id === 'r3' && ['play', 'dialog', 'cine'].includes(this.state)) this.rhythm.update(dt);
     if (this.climbTick) this.climbTick(dt);
     if (this.boat.R && this.boat.R === this.region) this.boat.update(dt, this.vehicle && playing && this.state === 'play' ? inp : { move: { x: 0, y: 0 }, run: false }, this.cameraRig.yaw);
     if (playing && !this.climbTick) {
@@ -370,6 +378,7 @@ export class Game {
     this.hud.update(dt, {
       camYaw: this.cameraRig.yaw, markers: this.compassMarkers(), stamina: this.player.stamina, staminaMax: PHYS.staminaMax,
       climbing: this.player.mode === 'climb', clock: this.clockText(), wind: this.region?.windVec ? WINDS[this.region.wind].name : '',
+      beat: this.region?.id === 'r3' ? this.rhythm : null, tool: this.toolLabel(),
     });
     this.pipeline.render(dt, this.time);
     this.debug.tick(dt);
@@ -387,6 +396,7 @@ export class Game {
     const na = dampAngle(cur, want, 0.8, dt);
     this.windDir.set(Math.cos(na), Math.sin(na));
     this.windStrength = gust * 1.3;
+    if (R?.id === 'r3') this.windStrength = gust * (0.55 + 0.9 * this.rhythm.flash);   // der Wald wiegt sich im Takt
     this.windVec.set(this.windDir.x * gust, this.windDir.y * gust);
     grassUniforms.uTime.value = this.time;
     grassUniforms.uWindDir.value.copy(this.windDir);
@@ -641,13 +651,25 @@ export class Game {
   giveTool(id) {
     this.save.data.tools[id] = true;
     this.audio.play('pickup');
-    const names = { scope: 'Messfernrohr', boat: 'Faltboot' };
-    const info = { scope: 'Damit kannst du an Vermessungspunkten Landmarken anpeilen. F: freier Blick durchs Fernrohr.', boat: 'Fährt auf Tinte, die tief genug steht. Zu Wasser lassen an Slipanlagen und Anlegern, anlegen mit E.' };
+    const names = { scope: 'Messfernrohr', boat: 'Faltboot', fork: 'Stimmgabel' };
+    const info = { scope: 'Damit kannst du an Vermessungspunkten Landmarken anpeilen. F: freier Blick durchs Fernrohr.', boat: 'Fährt auf Tinte, die tief genug steht. Zu Wasser lassen an Slipanlagen und Anlegern, anlegen mit E.', fork: 'Tab wählt das Werkzeug, F schlägt sie an. Hält fünf Sekunden fest, was tanzt, und bringt Glas zum Zerspringen. Öffnet auch Glas in früheren Regionen.' };
+    if (id === 'fork') this.save.data.toolSel = 'fork';
     this.toast(`Werkzeug: ${names[id] || id}`, info[id] || '', 7);
     this.persist();
   }
+  // Werkzeuge, die man mit F benutzt; Tab schaltet weiter
+  fTools() { return ['scope', 'fork'].filter(t => this.save.data.tools[t]); }
+  currentTool() { const l = this.fTools(); const s = this.save.data.toolSel; return l.includes(s) ? s : l[0] || null; }
+  toolLabel() { const t = this.currentTool(); return t ? { scope: '◎ Messfernrohr', fork: '♪ Stimmgabel' }[t] : ''; }
+  nextTool() {
+    const l = this.fTools(); if (l.length < 2) return;
+    this.save.data.toolSel = l[(l.indexOf(this.currentTool()) + 1) % l.length];
+    this.audio.play('tick');
+    this.hud.flashTool?.();
+  }
   useTool() {
     if (!this.save.data.tools.scope) { this.toast('Noch kein Werkzeug.', 'Das erste Werkzeug bekommst du in den Wäscheleinen-Weiden.'); return; }
+    if (this.currentTool() === 'fork') return this.useFork();
     this.carto.startSurvey(this.region, { id: '_frei', name: 'Messfernrohr', x: this.player.position.x, z: this.player.position.z, eye: this.player.headPos, radius: 0, landmarks: [] }, true);
   }
 
@@ -730,7 +752,8 @@ export class Game {
     this.toast(`Ein Stockwerk leuchtet (${n} / 8)`, 'Der Lichtstrahl reicht jetzt weiter über das Meer.', 7);
     for (const id of pend) if (this.quests.active(id + '_main')) this.quests.finish(id + '_main');
     if (pend.includes('r1')) this.quests.set('hub_main', 'memory', true);
-    if (pend.includes('r1') && !pend.includes('r2')) setTimeout(() => this.toast('Der Fährmann kennt einen neuen Weg.', 'Am Steg wartet er: Die Hafenstadt bei Ebbe ist jetzt erreichbar.', 7), 7500);
+    if (pend.includes('r1') && !this.save.data.shardsPlaced.r2) setTimeout(() => this.toast('Der Fährmann kennt einen neuen Weg.', 'Am Steg wartet er: Die Hafenstadt bei Ebbe ist jetzt erreichbar.', 7), 7500);
+    else if (pend.includes('r2') && !this.save.data.shardsPlaced.r3) setTimeout(() => this.toast('Der Fährmann kennt einen neuen Weg.', 'Am Steg wartet er: Der Tanzwald ist jetzt erreichbar. Man hört von dort eine Spieluhr.', 7), 7500);
     this.persist();
   }
 
@@ -754,7 +777,55 @@ export class Game {
     });
   }
 
+  // ---- Stimmgabel: hält Tanzendes fest, bringt Glas zum Zerspringen ----
+  useFork() {
+    const now = this.time;
+    if (now < (this.forkReady || 0)) return;
+    this.forkReady = now + 1.0;
+    this.audio.play('fork');
+    const R = this.region, p = this.player.position;
+    this.forkRing(p.clone().add(V3(0, 1.2, 0)));
+    // 1. Glas in Reichweite (Glasglocken, Gewächshäuser, Geheimnisse mit Glas)
+    for (const sec of R.secrets || []) if (sec.tool === 'fork' && sec.open && !R.save.secretsOpened?.[sec.id] && Math.hypot(p.x - sec.x, p.z - sec.z) < 8) return this.openSecret(R, sec);
+    const fs = (R.freezables || []);
+    const glass = fs.find(f => f.glass && !f.broken && f.pos().distanceTo(p) < 6);
+    if (glass) return glass.shatter(this);
+    // 2. Das Tanzende im Blick (oder der Spiralweg, wenn man darauf steht)
+    const cam = this.camera, fwd = V3(0, 0, -1).applyQuaternion(cam.quaternion);
+    let best = null, bestScore = -1;
+    for (const f of fs) {
+      if (f.glass) continue;
+      if (f.near && f.near(p)) { best = f; break; }
+      const q = f.pos(), d = q.distanceTo(p); if (d > 30) continue;
+      const dir = q.clone().sub(cam.position).normalize(), dot = dir.dot(fwd);
+      const score = dot - d * 0.004 + (d < 3 ? 0.2 : 0);
+      if (dot > 0.9 && score > bestScore) { best = f; bestScore = score; }
+    }
+    if (!best) { this.toast('Die Stimmgabel summt.', 'Nichts in deinem Blick tanzt gerade.', 2.5); return; }
+    best.until = now + (this.settings.data.slowRhythm ? 7 : 5);
+    this.forkRing(best.pos());
+    this.hud.subtitle('', `${best.name}: hält still.`, 2, true);
+  }
+  forkRing(pos) {
+    const m = new THREE.Mesh(new THREE.RingGeometry(0.4, 0.5, 40), new THREE.MeshBasicMaterial({ color: 0xa8d8ff, transparent: true, opacity: 0.9, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }));
+    m.position.copy(pos); m.lookAt(this.camera.position); this.scene.add(m);
+    const t0 = this.time;
+    const step = () => { const k = (this.time - t0) / 0.7; if (k >= 1 || !m.parent) { this.scene.remove(m); m.geometry.dispose(); m.material.dispose(); return; } m.scale.setScalar(1 + k * 6); m.material.opacity = 0.9 * (1 - k); requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  }
+  openSecret(R, sec) {
+    (R.save.secretsOpened ||= {})[sec.id] = true;
+    R.save.secretsSeen[sec.id] = true;
+    sec.open(this);
+    this.persist();
+  }
+
   inspectSecret(R, sec) {
+    if (sec.open && this.save.data.tools[sec.tool] && !R.save.secretsOpened?.[sec.id]) {
+      if (sec.tool === 'fork') { this.toast(sec.name, 'Schlag die Stimmgabel an (Tab, dann F).', 4); return; }
+      return this.openSecret(R, sec);
+    }
+    if (R.save.secretsOpened?.[sec.id]) { this.toast(sec.name, sec.openedText || 'Hier ist nichts mehr verborgen.', 4); return; }
     R.save.secretsSeen[sec.id] = true;
     const tool = { boat: 'Faltboot', fork: 'Stimmgabel', sail: 'Kartensegel', eraser: 'Radiergummi', lantern: 'Henriks Laterne', thread: 'Ariadnefaden', stamp: 'Stempelsatz' }[sec.tool];
     this.toast(sec.name, `${sec.text} (Später mit: ${tool})`, 7);
@@ -769,8 +840,20 @@ export class Game {
     this.scene.add(m);
     this.carry = { type: 'egg', mesh: m, region: this.region.id };
   }
+  // ---- Tragen: die Kerze aus dem Tanzwald (geht nicht kaputt, kehrt bei Regionswechsel heim) ----
+  carryCandle(R) {
+    const g = new THREE.Group();
+    const wax = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.055, 0.28, 10), new THREE.MeshStandardMaterial({ color: 0xf2e8d2, emissive: 0x6a4010, emissiveIntensity: 0.3 })); wax.position.y = 0.14; g.add(wax);
+    const fl = new THREE.Mesh(new THREE.ConeGeometry(0.02, 0.07, 6), new THREE.MeshBasicMaterial({ color: 0xffd080 })); fl.position.y = 0.33; g.add(fl);
+    this.scene.add(g);
+    this.carry = { type: 'candle', mesh: g, region: R.id };
+    R.save.candle = 'carried';
+    if (this.quests.at('r3_candle', 'carry')) this.quests.set('r3_candle', 'place', true);
+    this.toast('Du trägst die Kerze.', 'Sie leuchtet dir den Weg. Stell sie auf den Tisch im Pavillon, wenn dort getanzt wurde.', 6);
+  }
   dropCarry(silent, msg) {
     if (!this.carry) return;
+    if (this.carry.type === 'candle') { const rs = this.save.region('r3'); if (rs.candle === 'carried') rs.candle = null; }
     this.scene.remove(this.carry.mesh);
     this.carry = null;
     if (!silent) { this.audio.play('glass'); this.toast(msg || 'Das Ei ist zersprungen.', 'Beim Huhn liegt schon ein neues.'); }
@@ -793,7 +876,7 @@ export class Game {
       await d.say('Alte Dame', 'Da ist das Wasser. Und ein Boot. Dann ist alles gut.', { voice: 'high' });
       await d.say('Alte Dame', 'Wissen Sie, ich habe früher Karten gemacht. Von Häfen. Man zeichnet das Wasser zuletzt, weil es sich bewegt.', { voice: 'high' });
       await d.say('Alte Dame', 'Danke, Kind. Sie haben ein gutes Gesicht. Es zeigt nach Norden.', { voice: 'high' });
-      this.toast('Erledigt: Der Weg zum Hafen', 'Schlafsand +8. Du wirst ihr wieder begegnen.', 6);
+      this.toast(`Erledigt: ${this.quests.def(qid).title}`, 'Schlafsand +8. Du wirst ihr wieder begegnen.', 6);
       R.lady.hidden = true;
     });
   }

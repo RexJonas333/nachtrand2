@@ -96,4 +96,40 @@ export const QUESTS = {
     steps: [{ id: 'walk', text: 'Die alte Dame mit dem Stadtplan sucht den Weg zum Wasser. Diesmal ist sie sicher, dass es hier irgendwo ist.' }],
     doneText: 'Sie hat das Wasser gefunden. Und ein Boot.',
   },
+  r3_main: {
+    region: 'r3', main: true, title: 'Der erste Tanz',
+    steps: [
+      { id: 'arrive', text: 'Zwischen den Bäumen spielt eine Spieluhr einen Walzer. Folge der Musik zur Lichtung mit den Kronleuchtern.', short: 'Musikpavillon', target: { x: -12, z: 24 } },
+      { id: 'flower', text: 'An der alten Gartenmauer östlich der Lichtung wohnt die Mauerblume. Sie hat eine Stimmgabel. Sie ist schüchtern.', short: 'Gartenmauer', target: { x: 31, z: 39 } },
+      { id: 'cricket', text: 'Die Geigen-Grille sitzt unter einer Glasglocke auf dem Cafétisch am Nordrand der Lichtung. Glas singt, wenn man den richtigen Ton anschlägt.', short: 'Cafétisch', target: { x: 14, z: 58 } },
+      { id: 'moor', text: 'Die Kontrabass-Eule übt draußen im Seerosen-Moor, auf der Insel mit dem Hochsitz. Seit die Geige spielt, tanzen die Seerosen.', short: 'Seerosen-Moor', target: { x: -112, z: 8 } },
+      { id: 'tree', text: 'Der Trommel-Specht klopft irgendwo am Mammutbaum im Osten. Aus dem Takt, wie immer.', short: 'Mammutbaum', target: { x: 104, z: -14 } },
+      { id: 'survey', text: 'Steig bis in die Krone des Mammutbaums und vermiss den Wald.', short: 'Krone', target: { x: 104, z: -14 } },
+      { id: 'bridge', text: 'Die Kapelle ist vollständig. Über dem See kreisen die Kronleuchter. Sie führen zum Pavillon.', short: 'Pavillon im See', target: { x: 0, z: -62 } },
+      { id: 'waltz', text: 'Im Pavillon leuchten Bodenplatten im Takt. Eins, zwei, drei.', short: 'Pavillon', target: { x: 0, z: -104 } },
+      { id: 'home', text: 'Bring die Lichtscherbe zum Leuchtturm. Das Muschelhorn (H) ruft den Fährmann.', short: 'Steg', target: { x: 12, z: 176 } },
+    ],
+    doneText: 'Der Tanzwald ist kartiert. Die Kapelle spielt weiter, etwas zu langsam, wie es sich gehört.',
+  },
+  r3_shoes: {
+    region: 'r3', title: 'Zwei Schuhe, kein Tänzer',
+    steps: [
+      { id: 'find', text: 'Ein Paar Tanzschuhe tanzt allein auf dem Parkett. Sie suchen ihren Besitzer. Drei Dinge von ihm liegen im Wald: am Seeufer, oben am Mammutbaum und auf der Moorinsel.' },
+      { id: 'back', text: 'Du hast alle drei Dinge gefunden. Zeig sie den Schuhen.' },
+    ],
+    doneText: 'Die Schuhe wissen jetzt, wer sie getragen hat. Sie warten weiter, aber ruhiger.',
+  },
+  r3_candle: {
+    region: 'r3', title: 'Die Kerze, die nicht ausgehen will',
+    steps: [
+      { id: 'carry', text: 'Die Kerze auf dem heruntergefallenen Kronleuchter brennt seit dem letzten Ball. Sie möchte endlich ausgehen, aber nur dort, wo ein Abend gut zu Ende gegangen ist.' },
+      { id: 'place', text: 'Stell die Kerze auf den Tisch im Pavillon. Aber erst, wenn dort getanzt wurde.' },
+    ],
+    doneText: 'Die Kerze ist ausgegangen. Ein dünner Faden Rauch, dann nichts mehr. Sie hat gelächelt.',
+  },
+  r3_lady: {
+    region: 'r3', title: 'Zum letzten Bus',
+    steps: [{ id: 'walk', text: 'Die alte Dame wartet im Wald auf den letzten Bus. Es gibt hier keine Straße. Sie will trotzdem zur Haltestelle am Steg.' }],
+    doneText: 'Am Steg war keine Haltestelle. Der Fährmann hat sie trotzdem mitgenommen.',
+  },
 };

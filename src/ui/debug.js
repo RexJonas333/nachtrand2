@@ -51,13 +51,14 @@ export class Debug {
     this.el.innerHTML = `<b>Debug</b> · ${R ? R.name : ''}
       <h4>Tageszeit</h4><label><input type="range" id="dbHour" min="0" max="24" step="0.05" value="${g.hour}"> <span id="dbHourV">${g.clockText()}</span></label>
       <label>Tempo <input type="range" id="dbSpeed" min="0" max="200" step="1" value="${g.timeScale}"></label>
-      <h4>Region</h4><button data-r="hub">Leuchtturm-Insel</button><button data-r="r1">Wäscheleinen-Weiden</button><button data-r="r2">Hafenstadt</button>
+      <h4>Region</h4><button data-r="hub">Leuchtturm-Insel</button><button data-r="r1">Wäscheleinen-Weiden</button><button data-r="r2">Hafenstadt</button><button data-r="r3">Tanzwald</button>
       <h4>Teleport</h4>${places.map((p, i) => `<button data-tp="${i}">${p[0]}</button>`).join('')}
       <h4>Qualität</h4>${PRESET_ORDER.map(k => `<button data-q="${k}">${PRESETS[k].label}</button>`).join('')}
       <h4>Figur</h4><button data-a="noclip">Flugmodus: ${g.player.noclip ? 'an' : 'aus'}</button><button data-a="stamina">Ausdauer voll</button>
       <h4>Fortschritt</h4><button data-a="scope">Messfernrohr</button><button data-a="horn">Muschelhorn</button><button data-a="survey">Vermessung fertig</button><button data-a="wind">Wind drehen</button>
       <button data-a="beacons">Feuer an</button><button data-a="reveal">Karte aufdecken</button><button data-a="pins">Klammern</button><button data-a="shard">Scherbe</button>
       ${R && R.city ? `<h4>Hafenstadt</h4><button data-a="boat">Faltboot</button><button data-a="tA">Glocke A</button><button data-a="tB">Glocke B</button><button data-a="tC">Glocke C</button><button data-a="crane">Kranglocke</button><button data-a="amt">Ins Amt</button><button data-a="drawers">Schubladen</button>` : ''}
+      ${R && R.id === 'r3' ? `<h4>Tanzwald</h4><button data-a="fork">Stimmgabel</button><button data-a="bandC">Grille</button><button data-a="bandO">Eule</button><button data-a="bandW">Specht</button><button data-a="pauseNow">Zur Pause</button><button data-a="waltz">Walzer automatisch</button>` : ''}
       <h4>Spielstand</h4><button data-a="save">Speichern</button><button data-a="wipe">Stand löschen</button>
       <h4>Ansicht</h4><button data-a="hud">HUD an/aus</button>`;
     const hour = this.el.querySelector('#dbHour');
@@ -84,6 +85,10 @@ export class Debug {
       if (a === 'crane' && R.crane) R.ringCrane({ swing: 0 });
       if (a === 'amt' && R.enterAmt) R.enterAmt();
       if (a === 'drawers' && R.drawers) { S.flags.r2Key = true; for (const id of Object.keys(R.drawers)) R.save.drawers[id] = id !== 'd4'; }
+      if (a === 'fork') { S.tools.fork = true; S.toolSel = 'fork'; }
+      if (a && a.startsWith('band') && R.joinBand) { const id = { bandC: 'cricket', bandO: 'owl', bandW: 'woodpecker' }[a]; if (id === 'cricket') R.save.band.cricketFree = true; R.joinBand(id); }
+      if (a === 'pauseNow') { const rh = g.rhythm; rh.jump((rh.cycle + 1) * rh.cycleBeats - 3.05); }
+      if (a === 'waltz') window.__autoWaltz = !window.__autoWaltz;
       if (a === 'save') g.persist();
       if (a === 'wipe') { g.save.wipe(); location.reload(); }
       if (a === 'hud') g.hud.el.classList.toggle('hidden');

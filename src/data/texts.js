@@ -98,3 +98,44 @@ export const HINTS_R2 = [
     steps: ['Der Kran dreht seinen Arm nur, wenn seine Glocke schlägt.', 'Der Arm reicht bis über das Dach des Speichers nördlich vom Kran. An der Südseite des Speichers steht eine Leiter.', 'Läute die Kranglocke, bis der Arm nach Norden zeigt. Steig die Leiter aufs Dach und geh den Arm hinauf bis zur Kabine.'] },
 ];
 HINTS.r2 = HINTS_R2;
+
+// ---------------- Region 3: Der Tanzwald ----------------
+// at: island | hochsitz | L1..L3 (Absätze am Mammutbaum) | crown | tower | pavilion | bandstand ; sonst x/z im Gelände
+export const R3_FINDS = [
+  { id: 'r3f1', x: -4, z: 150, shape: 'ribbon', name: 'Schleife vom Ballkleid', text: 'Dunkelgrüner Samt. Jemand hat sie beim Laufen verloren und ist nicht umgekehrt.' },
+  { id: 'r3f2', x: 22, z: 106, shape: 'button', name: 'Manschettenknopf', text: 'Perlmutt, mit einem eingravierten Anker. Der zweite fehlt.' },
+  { id: 'r3f3', at: 'bandstand', shape: 'paper', name: 'Notenblatt „Hallig-Walzer“', text: 'Handgeschrieben, ohne Komponist. Unter der letzten Zeile: „Nicht zu schnell. Sie tanzt nicht gern schnell.“' },
+  { id: 'r3f4', x: -16, z: 50, shape: 'spoon', name: 'Silberlöffel aus dem Ballsaal', text: 'Eingraviert: „Fährhaus“. Er hat Kaffeeflecken und einen kleinen Knick.' },
+  { id: 'r3f5', at: 'tower', shape: 'key', name: 'Schlüssel einer Spieluhr', text: 'Zum Aufziehen. Wer ihn dreht, hört drei Töne und dann nichts mehr.' },
+  { id: 'r3f6', at: 'island', dx: -4, dz: 4, shape: 'feather', name: 'Eulenfeder', text: 'Weich und lautlos. Eulen fliegen so, damit niemand weiß, dass sie zuhören.' },
+  { id: 'r3f7', at: 'hochsitz', shape: 'cup', name: 'Becher vom Hochsitz', text: 'Jemand hat hier gewartet, lange. Der Tee ist kalt geworden und dann zu Tinte.' },
+  { id: 'r3f8', at: 'L1', shape: 'pin', name: 'Haarnadel', text: 'Mit einer kleinen Glasperle. Ilse hat beim Tanzen immer eine verloren.' },
+  { id: 'r3f9', at: 'crown', shape: 'marble', name: 'Kristall aus einem Kronleuchter', text: 'Hält man ihn gegen das Mondlicht, wirft er einen kleinen Regenbogen auf die Hand.' },
+  { id: 'r3f10', at: 'pavilion', shape: 'ribbon', name: 'Tanzkarten-Kordel', text: 'Rot, mit einem kleinen Bleistift daran. Die Karte selbst fehlt.' },
+  { id: 'r3f11', x: 70, z: -62, shape: 'clockhand', name: 'Minutenzeiger', text: 'Er zeigt auf die Zwölf, egal wie man ihn hält. Der Ball geht nie zu Ende, solange er das tut.' },
+  { id: 'r3f12', x: -62, z: -82, shape: 'paper', name: 'Garderobenmarke 31', text: 'Ein Mantel wurde abgegeben und nie abgeholt. Es regnete an dem Abend nicht.' },
+];
+// Spuren für die Schuhe ohne Besitzer
+export const R3_CLUES = [
+  { id: 'muetze', x: -24, z: -60, shape: 'cup', name: 'Matrosenmütze', text: 'Blau, mit Bändern hinten. Innen steht kein Name, nur ein Schiff: „Hallig II“.' },
+  { id: 'pfeife', at: 'L3', shape: 'spoon', name: 'Tabakpfeife', text: 'Kalt, aber sie riecht noch nach Vanilletabak. Am Mundstück sind Zahnspuren von jemandem, der nervös war.' },
+  { id: 'karte', at: 'island', dx: 3, dz: 6, shape: 'paper', name: 'Ansichtskarte', text: 'Ein Leuchtturm auf einer flachen Insel. Auf der Rückseite nur: „Bin bald da. Üb nicht ohne mich.“' },
+];
+LETTERS.r3l1 = { region: 'r3', title: 'Fünfter Brief', text: 'Ilse, ich kann nicht tanzen. Ich habe es meiner Schwester gesagt, und sie hat mich drei Abende lang in der Küche herumgeschoben. Eins, zwei, drei. Wenn ich dir am Samstag auf die Füße trete, ist das ihre Schuld. H.' };
+LETTERS.r3l2 = { region: 'r3', title: 'Sechster Brief', text: 'Du hast gesagt, der Abend war schön, obwohl ich dir zweimal auf den Fuß getreten bin. Ich glaube, er war schön, weil ich dir zweimal auf den Fuß getreten bin. Darf ich wieder? H.' };
+MEMORIES.r3 = { title: 'Der erste Tanz', text: 'Ein Saal mit Lampions im Fährhaus. Eine kleine Kapelle spielt einen Walzer, etwas zu langsam. Ein junger Seemann tritt einer jungen Frau auf den Fuß und entschuldigt sich auf Plattdeutsch. Sie lacht so laut, dass die Kapelle aus dem Takt kommt. Henrik Hartwig, 23. Ilse Brandt, 21.' };
+TRACES.r3 = { name: 'Tanzkarte vom Hotel Nachtrand', text: '„Ball im Spiegelsaal“. Alle Tänze sind vergeben, nur der letzte nicht. Daneben, mit Bleistift: 13.' };
+HINTS.r3 = [
+  { id: 'flower', title: 'Die Mauerblume', when: q => q.at('r3_main', 'flower'),
+    steps: ['Die Mauerblume ist schüchtern. Solange die Musik spielt, versteckt sie sich, sobald man ihr zu nahe kommt.', 'Nach vier Takten macht die Musik einen Takt Pause. In der Pause erstarrt alles, auch die Schüchternheit.', 'Warte etwa sechs Meter vor ihr, bis die Musik aussetzt. Dann geh hin und sprich sie an (E), bevor die Musik weiterspielt.'] },
+  { id: 'cricket', title: 'Die Grille unter Glas', when: q => q.at('r3_main', 'cricket'),
+    steps: ['Glas singt, wenn man den richtigen Ton anschlägt.', 'Die Stimmgabel wählst du mit Tab, benutzt wird sie mit F.', 'Stell dich vor den Cafétisch am Nordrand der Lichtung, wähle die Stimmgabel (Tab) und schlag sie an (F). Dann sprich mit der Grille.'] },
+  { id: 'moor', title: 'Das Seerosen-Moor', when: q => q.at('r3_main', 'moor'),
+    steps: ['Jede Seerose trägt einen, zwei oder drei Punkte. Auf ihrem Schlag taucht sie unter. In der Pause bleibt alles, wie es auf der Drei war.', 'Eine Bahn geht nur in eine Richtung: dorthin, wo die Zahlen steigen (1, 2, 3, 1, 2, 3). Die nördliche Bahn steigt nach Westen, die südliche nach Osten. Eine Rose pro Schlag.', 'Nimm den nördlichen Steg zur Insel, zurück den südlichen. Sobald die Rose vor dir wieder auftaucht, geh hinüber. So kommst du im Takt voran. Die Stimmgabel (F) hält eine Rose fünf Sekunden über Wasser.'] },
+  { id: 'tree', title: 'Der Spiralweg', when: q => q.at('r3_main', 'tree') || q.at('r3_main', 'survey'),
+    steps: ['Die Planken fahren erst aus, wenn der Kontrabass mitspielt. Sie fahren auf ihrem Schlag in den Stamm zurück.', 'Bergauf musst du mit dem Takt gehen: eine Planke pro Schlag. Auf den Absätzen kannst du ausruhen. Die Stimmgabel hält den ganzen Spiralweg fünf Sekunden an. Nach unten kommst du am schnellsten mit einem Sprung.', 'Das letzte Stück unter der Krone ist nur auf der Eins draußen. Warte auf dem obersten Absatz, bis die blauen Planken ausfahren, schlag sofort die Stimmgabel an und lauf hinauf.'] },
+  { id: 'bridge', title: 'Die Kronleuchter', when: q => q.at('r3_main', 'bridge'),
+    steps: ['Die Leuchter kreisen paarweise gegeneinander. Einmal pro Takt berühren sich Nachbarn.', 'Bleib auf einem Leuchter stehen, er trägt dich. Springe, wenn der nächste ganz nah ist. In der Pause steht alles still.', 'Vom Steg auf den ersten Leuchter, wenn er heranschwingt. Dann immer warten, bis der nächste fast anstößt. Die Stimmgabel hält einen Leuchter fest, wenn du mehr Zeit brauchst.'] },
+  { id: 'waltz', title: 'Der Walzer', when: q => q.at('r3_main', 'waltz'),
+    steps: ['Die Bodenplatten leuchten im Takt nacheinander auf.', 'Stell dich bis zum nächsten Schlag auf die hell leuchtende Platte. Die schwach leuchtende ist die übernächste.', 'Zwölf Schritte hintereinander, ohne einen auszulassen. In den Pausen kannst du stehen bleiben.'] },
+];

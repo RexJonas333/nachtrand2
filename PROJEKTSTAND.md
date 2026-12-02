@@ -202,6 +202,63 @@ Am Steg ist fast die ganze Stadt im Bild. Die Draw Calls liegen dort über dem Z
 - Bewohner bleiben einfache prozedurale Figuren.
 - Repo `nachtrand2` auf GitHub fehlt noch.
 
+## Phase 3 – Region 3 „Der Tanzwald“ (erledigt, 02.12.2026)
+
+- Alter Laubwald bei Mondlicht: größere Bäume (Faktor 1,7), alte Eichen um die Lichtung, Glühwürmchen, Kronleuchter in den Ästen, Dielenparkett zwischen den Stämmen.
+- Takt-System (`src/systems/rhythm.js`):
+  - Walzer im Dreivierteltakt, 84 Schläge pro Minute. Vier Takte Musik, ein Takt Pause.
+  - Die Uhr läuft im Spiel, nicht im Ton: Rätsel funktionieren auch stumm, die Musik folgt der Welt.
+  - Jedes bewegliche Teil gehört zu Schlag 1, 2 oder 3 (Punkte darauf) und weicht auf seinem Schlag aus. In der Pause erstarrt alles.
+  - Eine Bahn ist nur in der Richtung begehbar, in der die Zahlen steigen. Eine Platte pro Schlag.
+  - Takt-Anzeige oben im Bild (drei Punkte, Pausenzeichen). Bäume und Glühwürmchen pulsieren mit.
+  - Barrierefreiheit: „Takt langsamer“ (etwa 30 %), Stimmgabel hält dann 7 statt 5 Sekunden.
+- Musik in Schichten: Spieluhr (immer), Geige (Grille), Kontrabass (Eule), Besen und Pauke (Specht). Jede Schicht schaltet im Wald eine Bewegung frei.
+- Stimmgabel (Werkzeug 3):
+  - Tab wählt das Werkzeug, F schlägt sie an. Anzeige unten rechts.
+  - Hält das Tanzende im Blick fünf Sekunden fest (Seerose, Kronleuchter, auf dem Spiralweg den ganzen Weg).
+  - Bringt Glas zum Zerspringen. Öffnet rückwirkend das Gewächshaus in Region 1 und das Flaschenschiff in Region 2.
+- Rätsel auf dem Hauptweg, in dieser Reihenfolge (zeigen, üben, verdrehen, verbinden):
+  1. Tanzsteg an der Allee: Dielen sinken auf ihrem Schlag, darunter nur Gras.
+  2. Mauerblume: versteckt sich, solange Musik spielt. Nur in der Pause erreichbar.
+  3. Glasglocke: Grille befreien mit der Stimmgabel.
+  4. Seerosen-Moor: zwei Bahnen, die nördliche geht nur nach Westen, die südliche nur nach Osten.
+  5. Spiralweg am Mammutbaum: 63 Abschnitte, drei Absätze. Bergauf eine Planke pro Schlag. Die Wipfelstiege ist nur auf der Eins draußen und braucht die Stimmgabel.
+  6. Kronleuchter-Brücke: fünf Leuchter kreisen paarweise gegenläufig über dem See und tragen die Figur mit.
+  7. Walzer im Pavillon: zwölf Schritte auf leuchtenden Platten, dann erscheint der Tanzpartner.
+- Bewohner: Eulen-Dirigent, Mauerblume, Geigen-Grille, Kontrabass-Eule, Trommel-Specht, zwei Tanzschuhe ohne Besitzer, die Kerze, die alte Dame.
+- Hauptaufgabe „Der erste Tanz“ in neun Schritten. Nebenaufgaben: Schuhe (drei Spuren eines Seemanns), Kerze (darf im Pavillon ausgehen, erst nach dem Tanz), alte Dame zum Steg.
+- Sammeln: 12 Fundstücke, 2 Briefe, 14 Schlafsand, Nachtrand-Spur (Tanzkarte), Sternbild „Die Geige“, 4 Geheimnisse (Stempel, Laterne, Kartensegel, Ariadnefaden).
+- Drei Vermessungspunkte: Spieluhrturm, Hochsitz im Moor, Krone des Mammutbaums.
+- Neu in der Technik:
+  - Bewegte Körper tragen die Figur mit (Kronleuchter). Kollisionen können ausgeschaltet werden (eingefahrene Planken).
+  - Kerze tragen: eigenes Licht, bleibt beim Sprung heil, kehrt beim Regionswechsel heim.
+  - Leuchtturm-Insel: Tanzwald am Horizont, Diorama in der Vitrine, Freischaltung nach der zweiten Scherbe.
+- Fehler behoben, die nur hier auffielen:
+  - Teiche aus Tinte waren nachts fast weiß. Ursache: Die Lichtkreise im Teich waren vertauscht und lagen auf der ganzen Fläche statt als schmale Ringe. Ringe korrigiert, Tinte und Spiegelung nachts gedämpft.
+  - Geheimnisse auf Dächern und Türmen hatten ihren Hinweis am Boden (Region 1, Turmdach). Höhe wird jetzt übergeben.
+  - Erledigt-Meldung der alten Dame nannte in jeder Region „den Hafen“.
+
+### Tests
+
+- `tools/phase3_bot.py`: spielt den Tanzwald vollständig durch. Die Takträtsel laufen in einer Simulation mit festem Zeitschritt: Takt, Figurphysik und Region werden Bild für Bild weitergerechnet, eine Steuerung entscheidet wie eine Spielerin, wann sie den nächsten Schritt wagt. Geprüft wird auch, was nicht gehen darf (Nordbahn gegen die Zahlen, Wipfelstiege ohne Stimmgabel).
+- `tools/sackgassen.py`: 6 weitere Orte im Tanzwald.
+- `tools/phase1_bot.py` und `tools/phase2_bot.py` laufen weiter.
+- Stand 02.12.2026: phase3_bot 62 von 62 Prüfungen bestanden, Sackgassen-Test bestanden, phase1_bot und phase2_bot ohne Fehler, Syntaxprüfung ok.
+- `tools/r3_shots.py`: Bilder des Tanzwalds für die README.
+
+### Leistung (Qualität hoch, Ankunft am Steg)
+
+| Ort | Draw-Calls | Dreiecke (alle Durchgänge) |
+|---|---|---|
+| Steg Tanzwald | 699 | 4,2 Mio. |
+
+Ziel waren 400 Draw-Calls. Nicht erreicht: Jede tanzende Planke, Seerose und jeder Leuchter ist ein eigenes Objekt (63 Spiralplanken, 18 Seerosen, 7 Dielen, 12 Leuchter), und Schatten- und AO-Durchgang zeichnen sie erneut. Auf dem Ziel-PC (RX 5700) unkritisch. Auf schwachen Geräten Qualität „mittel“ wählen.
+
+### Risiken
+
+- Draw-Calls im Tanzwald über dem Ziel (siehe oben). Abhilfe für später: tanzende Teile als InstancedMesh pro Gruppe.
+- Takträtsel sind in der Simulation geprüft, nicht mit echter Tastatur und echter Bildrate. Bei Ruckeln (unter 20 Bildern pro Sekunde) kann der Walzer schwer werden. Dafür gibt es „Takt langsamer“.
+
 ## Nächste Phase
 
-Phase 3 laut Masterplan – Region 3: Takt-System mit Musik in Schichten, Stimmgabel, Eulenkapelle, Moor, Pavillon.
+Phase 4 laut Masterplan – Region 4: Stempelsatz mit Druckstellen in allen bisherigen Regionen, Insel-Ausbauten gegen Schlafsand, Hinweissystem am Kartentisch.

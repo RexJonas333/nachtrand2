@@ -202,11 +202,12 @@ export function makePond(parent, x, z, level, radius, hfUniforms) {
         vec3 R = reflect(-V, N); R.y = abs(R.y);
         float fres = 0.03 + 0.97 * pow(1.0 - max(dot(N, V), 0.0), 5.0);
         vec3 ink = vec3(0.01, 0.006, 0.03);
-        vec3 col = mix(ink, skyBase(R), fres);
+        // Belichtung ist nachts stark angehoben: Spiegelung deshalb nachts deutlich dämpfen, Tinte bleibt dunkel
+        vec3 col = mix(ink * mix(1.0, 0.3, uNight), min(skyBase(R), vec3(0.3)) * mix(0.55, 0.1, uNight), fres * 0.8);
         // Im Teich treiben Buchstaben aus Licht: Kreise, die sich langsam ausbreiten
         float r = length(vW.xz - vec2(${x.toFixed(1)}, ${z.toFixed(1)}));
-        float ring = smoothstep(0.08, 0.0, abs(fract(r * 0.12 - uTime * 0.05) - 0.5) - 0.42);
-        col += vec3(0.35, 0.5, 0.9) * ring * (0.04 + uNight * 0.2);
+        float ring = smoothstep(0.455, 0.49, abs(fract(r * 0.12 - uTime * 0.05) - 0.5));
+        col += vec3(0.35, 0.5, 0.9) * ring * (0.03 - uNight * 0.022);
         float a = mix(0.98, 0.5, smoothstep(0.8, 0.0, depth));
         gl_FragColor = vec4(col, a);
         #include <fog_fragment>

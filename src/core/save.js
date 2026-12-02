@@ -4,7 +4,7 @@ import { STORAGE } from './config.js';
 const SAVE_VERSION = 2;
 
 export function freshRegion() {
-  return { visited: false, reveal: null, ink: null, beacons: {}, surveyed: {}, finds: {}, stamps: [], seal: false, secretsSeen: {}, sand: {}, wind: 0, crows: {}, pins: {}, hands: {}, pos: null, pencils: {}, bottles: {}, drawers: {}, crane: 0 };
+  return { visited: false, reveal: null, ink: null, beacons: {}, surveyed: {}, finds: {}, stamps: [], seal: false, secretsSeen: {}, sand: {}, wind: 0, crows: {}, pins: {}, hands: {}, pos: null, pencils: {}, bottles: {}, drawers: {}, crane: 0, band: {}, clues: {}, candle: null, waltz: false, secretsOpened: {} };
 }
 
 export function freshSave() {
@@ -81,7 +81,7 @@ export function defaultSettings() {
     fov: 62, sensitivity: 1.0, invertY: false,
     master: 0.8, music: 0.6, sfx: 0.8, ambience: 0.8,
     subtitles: true, subtitleBg: false, uiScale: 1.0,
-    reduceMotion: false, grain: true, showFps: false,
+    reduceMotion: false, grain: true, showFps: false, slowRhythm: false,
     dayMinutes: 24,
   };
 }

@@ -304,3 +304,132 @@ export function pencilLadyModel() {
   for (const s of [-1, 1]) { const gl = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.005, 6, 14), M(0x3a2a1a, 0.4)); gl.position.set(s * 0.045, 0.025, 0.115); m.head.add(gl); }
   return m;
 }
+
+// ---------------- Bewohner des Tanzwalds ----------------
+// Eule: runder Körper, Gesichtsscheibe, Federohren. Als Dirigent im Frack, als Bassistin mit Kontrabass.
+export function owlModel({ tails = false, bass = false, color = 0x8a6a4a } = {}) {
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  const fe = M(color, 0.95), light = M(0xe8d8b8, 0.95), dark = M(0x1a1410, 0.3);
+  const torso = new THREE.Mesh(new THREE.SphereGeometry(0.42, 16, 12), tails ? M(0x16161c, 0.6) : fe); torso.scale.set(1, 1.25, 0.95); torso.position.y = 0.62; torso.castShadow = true; body.add(torso);
+  const bib = new THREE.Mesh(new THREE.SphereGeometry(0.36, 14, 10, -0.9, 1.8, 0.4, 1.6), tails ? M(0xf4f0e6, 0.5) : light); bib.position.set(0, 0.62, 0.04); bib.scale.set(1, 1.25, 1); body.add(bib);
+  if (tails) { const tie = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.06, 0.03), dark); tie.position.set(0, 0.98, 0.37); body.add(tie); for (const s of [-1, 1]) { const tail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.5, 0.04), M(0x16161c, 0.6)); tail.position.set(s * 0.12, 0.3, -0.36); tail.rotation.x = 0.25; body.add(tail); } }
+  const head = new THREE.Group(); head.position.y = 1.22; body.add(head);
+  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.32, 16, 12), fe); skull.scale.set(1.15, 0.95, 1); skull.castShadow = true; head.add(skull);
+  const disk = new THREE.Mesh(new THREE.CircleGeometry(0.26, 18), light); disk.position.set(0, -0.02, 0.29); disk.scale.x = 1.3; head.add(disk);
+  for (const s of [-1, 1]) {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.095, 14, 10), M(0xf2c84a, 0.25, { emissive: 0x4a3010, emissiveIntensity: 0.6 })); eye.position.set(s * 0.13, 0.02, 0.27); head.add(eye);
+    const pup = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), dark); pup.position.set(s * 0.135, 0.02, 0.35); head.add(pup);
+    const tuft = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.24, 5), fe); tuft.position.set(s * 0.22, 0.28, 0.02); tuft.rotation.z = -s * 0.4; head.add(tuft);
+  }
+  const beak = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.12, 5), M(0x3a3020, 0.4)); beak.rotation.x = Math.PI / 2 + 0.6; beak.position.set(0, -0.08, 0.33); head.add(beak);
+  if (tails) { const hat = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.17, 0.26, 16), dark); hat.position.y = 0.36; head.add(hat); const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.02, 16), dark); brim.position.y = 0.24; head.add(brim); }
+  const wings = [];
+  for (const s of [-1, 1]) {
+    const w = new THREE.Group(); w.position.set(s * 0.38, 0.85, 0); body.add(w);
+    const wm = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), tails ? M(0x16161c, 0.6) : fe); wm.scale.set(0.45, 1.3, 0.9); wm.position.y = -0.18; w.add(wm);
+    wings.push(w);
+  }
+  for (const s of [-1, 1]) { const f = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.12, 4), M(0xc8a030, 0.6)); f.position.set(s * 0.14, 0.05, 0.12); f.rotation.x = Math.PI / 2; body.add(f); }
+  const out = { root, body, head, wings };
+  if (tails) { const baton = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.012, 0.45, 5), M(0xf4f0e6, 0.4)); baton.position.set(0, -0.36, 0.18); baton.rotation.x = 1.2; wings[1].add(baton); out.baton = baton; }
+  if (bass) {
+    const inst = new THREE.Group(); inst.position.set(0.32, 0.0, 0.42); inst.rotation.set(-0.15, -0.5, 0.18); root.add(inst);
+    const wood = M(0x7a3a1a, 0.4);
+    const b1 = new THREE.Mesh(new THREE.SphereGeometry(0.34, 14, 10), wood); b1.scale.set(1, 1.0, 0.35); b1.position.y = 0.5; inst.add(b1);
+    const b2 = new THREE.Mesh(new THREE.SphereGeometry(0.26, 14, 10), wood); b2.scale.set(1, 1.0, 0.35); b2.position.y = 0.98; inst.add(b2);
+    const neck = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.9, 0.05), dark); neck.position.y = 1.55; inst.add(neck);
+    const scroll = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.02, 6, 10), dark); scroll.position.y = 2.02; inst.add(scroll);
+    for (let k = 0; k < 4; k++) { const st = new THREE.Mesh(new THREE.BoxGeometry(0.004, 1.5, 0.004), M(0xd8d0c0, 0.3)); st.position.set(-0.03 + k * 0.02, 1.15, 0.13); inst.add(st); }
+    out.inst = inst;
+  }
+  root.scale.setScalar(tails ? 1.05 : 1.15);
+  return out;
+}
+
+// Trommel-Specht: schwarz-weiß mit roter Kappe, eine kleine Trommel umgehängt
+export function woodpeckerModel() {
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  const blk = M(0x1a1a1e, 0.6), wht = M(0xeeeeea, 0.7), red = M(0xc0201a, 0.5);
+  const torso = new THREE.Mesh(new THREE.SphereGeometry(0.22, 14, 10), blk); torso.scale.set(0.9, 1.4, 0.9); torso.position.y = 0.42; torso.castShadow = true; body.add(torso);
+  const chest = new THREE.Mesh(new THREE.SphereGeometry(0.19, 12, 8), wht); chest.scale.set(0.8, 1.3, 0.6); chest.position.set(0, 0.42, 0.08); body.add(chest);
+  const head = new THREE.Group(); head.position.y = 0.8; body.add(head);
+  head.add(new THREE.Mesh(new THREE.SphereGeometry(0.15, 12, 10), blk));
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.152, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.4), red); cap.position.y = 0.01; head.add(cap);
+  for (const s of [-1, 1]) { const st = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), wht); st.position.set(s * 0.1, -0.02, 0.06); head.add(st); const e = new THREE.Mesh(new THREE.SphereGeometry(0.025, 8, 6), M(0x080808, 0.1)); e.position.set(s * 0.1, 0.02, 0.1); head.add(e); }
+  const beak = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.26, 5), M(0x5a5048, 0.4)); beak.rotation.x = Math.PI / 2; beak.position.set(0, 0, 0.24); head.add(beak);
+  const tail = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.34, 0.04), blk); tail.position.set(0, 0.12, -0.18); tail.rotation.x = 0.4; body.add(tail);
+  const drum = new THREE.Group(); drum.position.set(0, 0.28, 0.26); body.add(drum);
+  const shell = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.12, 18), M(0xb03030, 0.5)); shell.rotation.x = Math.PI / 2 - 0.5; drum.add(shell);
+  const skin = new THREE.Mesh(new THREE.CircleGeometry(0.155, 18), M(0xf0e8d8, 0.8)); skin.position.set(0, 0.03, 0.06); skin.rotation.x = -0.5 - Math.PI / 2 + Math.PI; drum.add(skin);
+  root.scale.setScalar(1.25);
+  return { root, body, head, drum };
+}
+
+// Geigen-Grille: grüner Körper, lange Fühler, eine winzige Geige
+export function cricketModel() {
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  const g = M(0x4a7a3a, 0.5), dk = M(0x2a4a20, 0.6);
+  const abd = new THREE.Mesh(new THREE.CapsuleGeometry(0.13, 0.32, 4, 10), g); abd.position.set(0, 0.42, -0.12); abd.rotation.x = 0.9; abd.castShadow = true; body.add(abd);
+  const thx = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 10), g); thx.position.y = 0.62; body.add(thx);
+  const head = new THREE.Group(); head.position.set(0, 0.8, 0.04); body.add(head);
+  head.add(new THREE.Mesh(new THREE.SphereGeometry(0.1, 12, 10), g));
+  for (const s of [-1, 1]) {
+    const e = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 6), M(0x101010, 0.1)); e.position.set(s * 0.07, 0.02, 0.07); head.add(e);
+    const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.006, 0.7, 4), dk); ant.position.set(s * 0.05, 0.36, -0.08); ant.rotation.set(-0.6, 0, s * 0.3); head.add(ant);
+    for (const k of [0, 1]) { const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.01, 0.55, 4), dk); leg.position.set(s * 0.12, 0.25, -0.05 - k * 0.2); leg.rotation.set(0.3 + k * 0.5, 0, s * 0.35); body.add(leg); }
+  }
+  const wings = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 6), M(0x6a8a4a, 0.4, { transparent: true, opacity: 0.85 })); wings.scale.set(0.9, 0.3, 2.2); wings.position.set(0, 0.55, -0.22); wings.rotation.x = 0.85; body.add(wings);
+  const arms = [];
+  for (const s of [-1, 1]) { const a = new THREE.Group(); a.position.set(s * 0.1, 0.66, 0.05); body.add(a); const l = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.01, 0.28, 4), dk); l.position.y = -0.14; a.add(l); arms.push(a); }
+  const violin = new THREE.Group(); violin.position.set(-0.06, 0.74, 0.12); violin.rotation.set(0.3, 0.2, 0.9); body.add(violin);
+  const vb = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), M(0x9a4a1a, 0.35)); vb.scale.set(1, 1.6, 0.4); violin.add(vb);
+  const vn = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.14, 0.015), M(0x1a1410, 0.4)); vn.position.y = 0.15; violin.add(vn);
+  const bow = new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.003, 0.3, 4), M(0xd8c8a0, 0.5)); bow.position.set(0.02, -0.12, 0); bow.rotation.z = 1.3; arms[1].add(bow);
+  root.scale.setScalar(1.35);
+  return { root, body, head, arms, bow, violin };
+}
+
+// Mauerblume: eine schüchterne Blume an der Mauer. Blütenkopf mit Gesicht, Blätter als Hände.
+export function wallflowerModel() {
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, 1.5, 6), M(0x3a6a2a, 0.8)); stem.position.y = 0.75; body.add(stem);
+  const leaves = [];
+  for (const s of [-1, 1]) { const l = new THREE.Group(); l.position.set(0, 0.8, 0); body.add(l); const lm = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), M(0x4a8a3a, 0.7)); lm.scale.set(2.2, 0.25, 1); lm.position.x = s * 0.24; l.add(lm); leaves.push({ g: l, s }); }
+  const head = new THREE.Group(); head.position.y = 1.62; body.add(head);
+  const petals = [];
+  for (let k = 0; k < 10; k++) { const p = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), M(0xd86a8a, 0.6, { side: THREE.DoubleSide })); const a = k / 10 * Math.PI * 2; p.scale.set(0.7, 1.8, 0.25); p.position.set(Math.cos(a) * 0.2, Math.sin(a) * 0.2, 0); p.rotation.z = a - Math.PI / 2; head.add(p); petals.push(p); }
+  const face = new THREE.Mesh(new THREE.CircleGeometry(0.14, 16), M(0xf0c860, 0.7)); face.position.z = 0.03; head.add(face);
+  for (const s of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.018, 6, 4), M(0x2a1a10, 0.3)); e.position.set(s * 0.045, 0.02, 0.05); head.add(e); const blush = new THREE.Mesh(new THREE.CircleGeometry(0.025, 8), M(0xe08070, 0.8)); blush.position.set(s * 0.08, -0.03, 0.045); head.add(blush); }
+  root.scale.setScalar(1.1);
+  return { root, body, head, petals, leaves };
+}
+
+// Ein Paar Tanzschuhe ohne Besitzer: schwarz, blank, mit Schnürsenkeln aus Tauwerk
+export function shoesModel() {
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  const lack = M(0x101014, 0.18, { metalness: 0.2 }), rope = M(0xb8a684, 1);
+  const feet = [];
+  for (const s of [-1, 1]) {
+    const f = new THREE.Group(); f.position.set(s * 0.13, 0, 0); body.add(f);
+    const sole = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.035, 0.3), M(0x2a1a12, 0.7)); sole.position.y = 0.018; f.add(sole);
+    const up = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), lack); up.scale.set(0.75, 0.9, 2.0); up.position.set(0, 0.035, 0.0); up.castShadow = true; f.add(up);
+    const heel = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.06, 0.07), lack); heel.position.set(0, 0.06, -0.11); f.add(heel);
+    const lace = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.006, 4, 10), rope); lace.position.set(0, 0.11, 0.03); lace.rotation.x = Math.PI / 2; f.add(lace);
+    feet.push(f);
+  }
+  return { root, body, feet };
+}
+
+// Die Kerze, die nicht ausgehen will: Wachs mit Gesicht, Messingschale
+export function candleModel() {
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  const dish = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.1, 0.04, 14), M(0xc89a52, 0.3, { metalness: 1 })); dish.position.y = 0.02; body.add(dish);
+  const wax = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.075, 0.42, 14), M(0xf2e8d2, 0.5, { emissive: 0x6a4010, emissiveIntensity: 0.25 })); wax.position.y = 0.25; wax.castShadow = true; body.add(wax);
+  for (let k = 0; k < 4; k++) { const d = new THREE.Mesh(new THREE.SphereGeometry(0.018, 6, 4), M(0xf2e8d2, 0.5)); d.scale.y = 2.2; d.position.set(Math.cos(k * 1.7) * 0.072, 0.36 - k * 0.05, Math.sin(k * 1.7) * 0.072); body.add(d); }
+  const head = new THREE.Group(); head.position.y = 0.3; body.add(head);
+  for (const s of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.01, 6, 4), M(0x2a1a10, 0.3)); e.position.set(s * 0.025, 0.02, 0.07); head.add(e); }
+  const mouth = new THREE.Mesh(new THREE.TorusGeometry(0.012, 0.003, 4, 8, Math.PI), M(0x2a1a10, 0.3)); mouth.position.set(0, -0.015, 0.071); mouth.rotation.z = Math.PI; head.add(mouth);
+  const flame = new THREE.Mesh(new THREE.ConeGeometry(0.025, 0.09, 8), new THREE.MeshBasicMaterial({ color: 0xffd080 })); flame.position.y = 0.52; body.add(flame);
+  root.scale.setScalar(2.2);
+  return { root, body, head, flame };
+}

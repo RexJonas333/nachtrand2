@@ -2,7 +2,7 @@
 
 Ein surrealistisches Traum-Spiel im Browser. Du bist eine Kartografin mit einer Kompassrose als Gesicht. Inseln aus Erinnerungen treiben auf einem Meer aus Tinte. Was du vermisst, bleibt. Was du nicht vermisst, verschiebt sich, sobald du wegsiehst.
 
-Stand: **Phase 2 – Region 2 „Hafenstadt bei Ebbe“** (Version 0.3.0). Leuchtturm-Insel, Region 1 und Region 2 sind vom Steg bis zur Lichtscherbe durchspielbar.
+Stand: **Phase 3 – Region 3 „Der Tanzwald“** (Version 0.4.0). Leuchtturm-Insel und die Regionen 1 bis 3 sind vom Steg bis zur Lichtscherbe durchspielbar.
 
 ![Titel](docs/screenshots/titel.jpg)
 
@@ -13,6 +13,7 @@ Stand: **Phase 2 – Region 2 „Hafenstadt bei Ebbe“** (Version 0.3.0). Leuch
 | ![Balkon im siebten Stock](docs/screenshots/r1-balkon.jpg) | ![Leuchtturm bei Nacht](docs/screenshots/hub-nacht.jpg) |
 | ![Fischmarkt bei Flut](docs/screenshots/r2-markt.jpg) | ![Im Faltboot](docs/screenshots/r2-boot.jpg) |
 | ![Seekartenamt innen](docs/screenshots/r2-amt.jpg) | ![Auf dem Kranarm](docs/screenshots/r2-kran.jpg) |
+| ![Musikpavillon im Tanzwald](docs/screenshots/r3-kapelle.jpg) | ![Kronleuchter über dem See](docs/screenshots/r3-leuchter.jpg) |
 
 ## Spielen
 
@@ -44,7 +45,8 @@ Empfohlen: Chrome, Edge oder Firefox (aktuell) mit WebGL 2. Ziel ist 60 FPS auf 
 | J | Tagebuch: Aufgaben, Bewohner, Erinnerungen, Briefe, Funde |
 | E im Faltboot | Anlegen, wo ein Kai, eine Treppe oder ein Steg nah genug ist |
 | H | Muschelhorn: jederzeit zurück zum Steg |
-| F | Messfernrohr frei benutzen (sobald du es hast) |
+| F | Gewähltes Werkzeug benutzen: Messfernrohr frei, Stimmgabel anschlagen |
+| Tab | Werkzeug wechseln (Messfernrohr, Stimmgabel) |
 | 1–4 | Antwort im Gespräch wählen |
 | V | Ansicht wechseln (Schulter / Ich) |
 | Esc | Menü, im Gespräch: überspringen |
@@ -53,6 +55,19 @@ Empfohlen: Chrome, Edge oder Firefox (aktuell) mit WebGL 2. Ziel ist 60 FPS auf 
 | F9 | Entwicklermenü, nur mit `?debug` in der Adresse |
 
 Gamepad: linker Stick gehen, rechter Stick sehen, A springen, X benutzen, B Menü, RT rennen.
+
+## Was in Phase 3 dazukommt
+
+**Region 3: Der Tanzwald**
+- Ein alter Laubwald bei Mondlicht. In den Ästen hängen Kronleuchter, zwischen den Stämmen liegt Parkett, Glühwürmchen blinken im Takt.
+- **Der Wald tanzt.** Ein Walzer im Dreivierteltakt: Dielen, Seerosen und Planken tragen einen, zwei oder drei Punkte und weichen auf ihrem Schlag aus. Wer im Takt geht, bleibt auf dem Weg. Nach vier Takten holt die Musik Luft, dann erstarrt alles.
+- **Die Stimmgabel** (Tab wählen, F anschlagen): hält fünf Sekunden fest, was tanzt, und bringt Glas zum Zerspringen. Damit öffnen sich auch das Gewächshaus in den Wäscheleinen-Weiden und das Flaschenschiff in der Hafenstadt.
+- **Die Eulenkapelle**: Der Dirigent hat seine Musiker verloren. Jeder gefundene Musiker spielt eine Spur mehr und weckt eine neue Bewegung im Wald: Die Geige lässt die Seerosen im Moor tanzen, der Kontrabass den Spiralweg am Mammutbaum, die Trommel senkt die Kronleuchter über dem See.
+- Sieben Takträtsel auf dem Hauptweg, vom harmlosen Tanzsteg bis zum Walzer im Pavillon.
+- Bewohner: Eulen-Dirigent, eine schüchterne Mauerblume, Geigen-Grille, Kontrabass-Eule, Trommel-Specht, zwei Tanzschuhe ohne Besitzer, eine Kerze, die endlich ausgehen will, die alte Dame.
+- Sammeln: 12 Fundstücke, 2 Briefe, 14 Schlafsand, Nachtrand-Spur, Sternbild „Die Geige“, vier Geheimnisse.
+- Einstellung „Takt langsamer“ unter Barrierefreiheit.
+- Der Tanzwald wird beim Fährmann frei, sobald die zweite Lichtscherbe im Leuchtturm steckt.
 
 ## Was in Phase 2 dazukommt
 
@@ -109,8 +124,8 @@ vendor/three/         Three.js r187 (MIT-Lizenz) mit benötigten Zusatzmodulen
 src/core/             Konfiguration, Mathe/Rauschen, Eingabe, Speichern, Einstellungen
 src/worker/           Inselgenerator (Web Worker), gesteuert über Regions-Layouts
 src/world/            Höhenkarte, Gelände, Gras, Bäume, Meer, Bach, Himmel, Kollision, Texturen
-src/regions/          Region-Basis, Baukasten, Leuchtturm-Insel, Region 1, Hafenstadt mit Stadtraster, Layouts
-src/systems/          Gespräche, Aufgaben, Kartografie, Laken-Tore, Faltboot
+src/regions/          Region-Basis, Baukasten, Leuchtturm-Insel, Region 1, Hafenstadt mit Stadtraster, Tanzwald, Layouts
+src/systems/          Gespräche, Aufgaben, Kartografie, Laken-Tore, Faltboot, Takt
 src/actors/           Spielfigur, Bewohner, Kamera
 src/data/             Texte, Gespräche, Aufgaben
 src/render/           Bildpipeline und Nachbearbeitung
@@ -127,6 +142,7 @@ sh tools/checkall.sh                 # Syntax aller Module
 python -m http.server 8000           # in einem zweiten Fenster
 python tools/phase1_bot.py           # Playwright: spielt Intro, Region 1 und Heimweg vollständig durch
 python tools/phase2_bot.py           # Playwright: spielt die Hafenstadt vollständig durch (ca. 25 Minuten im Software-Renderer)
+python tools/phase3_bot.py           # Playwright: spielt den Tanzwald durch, Takträtsel in einer Bild-für-Bild-Simulation
 python tools/stadtlogik.py           # durchsucht alle Gezeiten-Zustände der Hafenstadt auf Sackgassen
 python tools/sackgassen.py           # prüft jeden erhöhten oder abgeschlossenen Ort auf einen Ausweg
 ```

@@ -266,4 +266,155 @@ export const DIALOGUES = {
     q.start('r2_lady');
     npc.follow = true; npc.trail = [];
   },
+
+  // ================================================================ Region 3: Der Tanzwald
+  async faehrmann_r3_arrive(d, g) {
+    await d.say('Fährmann', 'Der Tanzwald. Hörst du? Irgendwo spielt eine Spieluhr.', { voice: 'low' });
+    await d.say('Fährmann', 'Hier bewegt sich alles im Takt. Die Bäume, die Dielen, sogar das Moor. Und wenn die Musik Luft holt, halten alle still.', { voice: 'low' });
+    const c = await d.choose(['Ich kann nicht tanzen.', 'Wer spielt die Musik?', 'Ist das gefährlich?']);
+    if (c === 0) await d.say('Fährmann', 'Musst du auch nicht. Nur zählen. Eins, zwei, drei.', { voice: 'low' });
+    if (c === 1) await d.say('Fährmann', 'Früher eine ganze Kapelle. Heute nur noch der Dirigent. Die anderen haben sich verlaufen.', { voice: 'low' });
+    if (c === 2) await d.say('Fährmann', 'Wer aus dem Takt kommt, wird nass. Mehr nicht. Die Lichtung ist geradeaus, die Allee hoch.', { voice: 'low' });
+    g.quests.start('r3_main', true);
+  },
+  async dirigent(d, g, R) {
+    const q = g.quests;
+    if (q.at('r3_main', 'arrive')) {
+      await d.say('Dirigent', '(Eine Eule im Frack steht auf dem Pult und dirigiert eine Kapelle, die nicht da ist.)', { voice: 'low' });
+      await d.say('Dirigent', 'Pst. Wir sind mitten im zweiten Satz. Ach. Es ist ja keiner da, der stören könnte.', { voice: 'low' });
+      const c = await d.choose(['Wo ist Ihre Kapelle?', 'Was ist das für ein Lied?', 'Warum tanzt der Wald?']);
+      if (c === 0) await d.say('Dirigent', 'Verstreut. Die Grille sitzt unter Glas, weil sie zu schön gespielt hat. Die Bassistin übt im Moor, weil es dort so schön dumpf klingt. Und der Specht klopft an einen Baum, der nicht antwortet.', { voice: 'low' });
+      if (c === 1) await d.say('Dirigent', 'Der Hallig-Walzer. Ein Seemann hat ihn bestellt, vor langer Zeit. Er wollte, dass er nicht zu schnell ist. Seine Tänzerin tanzte nicht gern schnell.', { voice: 'low' });
+      if (c === 2) await d.say('Dirigent', 'Weil Musik spielt. Was soll er sonst tun? Jedes Ding hier gehört zu einem Schlag: eins, zwei oder drei. Auf seinem Schlag weicht es aus.', { voice: 'low' });
+      await d.say('Dirigent', 'Nach vier Takten holt die Musik einen Takt lang Luft. Dann steht alles still. Merken Sie sich das.', { voice: 'low' });
+      await d.say('Dirigent', 'Ohne Kapelle bekommen Sie hier nichts zum Tanzen. Und Sie wollen doch tanzen, man sieht es an Ihren Schultern.', { voice: 'low' });
+      await d.say('Dirigent', 'Die Mauerblume an der alten Mauer hat meine Stimmgabel. Sie ist schüchtern. Bitten Sie sie um einen Tanz. Aber nicht, solange die Musik spielt, da läuft sie weg.', { voice: 'low' });
+      q.set('r3_main', 'flower', true);
+      return;
+    }
+    const n = R.bandCount();
+    if (n >= 3) {
+      await d.say('Dirigent', '(Er klopft mit dem Taktstock auf das Pult. Alle drei sehen ihn an.) Meine Damen, mein Herr. Der Hallig-Walzer. Nicht zu schnell.', { voice: 'low' });
+      if (!R.save.surveyed.mammut) await d.say('Dirigent', 'Sie wollten noch auf den Mammutbaum, nicht wahr? Von oben sieht man, wohin die Leuchter zeigen.', { voice: 'low' });
+      else await d.say('Dirigent', 'Über dem See tanzen jetzt die Kronleuchter. Sie führen zum Pavillon. Gehen Sie. Wir spielen, solange Sie tanzen.', { voice: 'low' });
+      return;
+    }
+    const lines = {
+      flower: 'Die Mauerblume. Ostseite der Lichtung. Warten Sie auf die Pause.',
+      cricket: 'Mit der Stimmgabel bekommen Sie jedes Glas zum Singen. Die Grille sitzt am Cafétisch im Norden.',
+      moor: 'Hören Sie die Geige? Jetzt tanzen draußen im Moor die Seerosen. Achten Sie auf die Punkte. Eins, zwei, drei.',
+      tree: 'Der Specht klopft am Mammutbaum. Der Kontrabass weckt den Spiralweg. Gehen Sie mit dem Takt hinauf, nicht gegen ihn.',
+      survey: 'Ganz oben in der Krone sehen Sie den ganzen Wald. Das oberste Stück ist nur auf der Eins draußen. Halten Sie es fest.',
+    };
+    const step = q.current('r3_main')?.id;
+    await d.say('Dirigent', lines[step] || 'Eins, zwei, drei. Eins, zwei, drei. Sehen Sie, schon besser.', { voice: 'low' });
+  },
+  async mauerblume(d, g, R) {
+    if (g.save.data.tools.fork) {
+      const lines = ['Danke für den Tanz. Ich habe nur zweimal hingeschaut, ob jemand guckt.', 'Die Stimmgabel klingt am schönsten, wenn alles still ist.', 'Ich bleibe an der Mauer. Aber jetzt, weil ich will.'];
+      await d.say('Mauerblume', lines[(g.save.data.flags.mbIdx = ((g.save.data.flags.mbIdx || 0) + 1)) % lines.length], { voice: 'high' });
+      return;
+    }
+    await d.say('Mauerblume', '(Die Blume an der Mauer erschrickt, kann aber nicht weg. Die Musik steht still.)', { voice: 'high' });
+    await d.say('Mauerblume', 'Oh. Du hast gewartet, bis keiner spielt. Das ist gemein. Und nett.', { voice: 'high' });
+    const c = await d.choose(['Darf ich bitten?', 'Warum versteckst du dich?', 'Du hast eine Stimmgabel?']);
+    if (c === 1) await d.say('Mauerblume', 'Weil alle tanzen und ich an der Mauer festgewachsen bin. Wenn man mich ansieht, werde ich rot. Bis in die Wurzeln.', { voice: 'high' });
+    if (c === 2) await d.say('Mauerblume', 'Der Dirigent hat sie mir geliehen, damit ich den richtigen Ton finde. Ich habe noch nie einen Ton gesungen.', { voice: 'high' });
+    if (c !== 0) await d.say('', '(Du streckst ihr die Hand hin.)', { voice: 'low' });
+    await d.say('Mauerblume', 'Nur einmal herum. Und du schaust auf deine Füße, nicht auf mich.', { voice: 'high' });
+    await d.say('', '(Sie legt ein Blatt in deine Hand. Ihr dreht euch einmal, langsam, auf der Stelle. Sie wird rot. Dann lacht sie.)', { voice: 'low' });
+    await d.say('Mauerblume', 'Hier. Die Stimmgabel. Wenn du sie anschlägst, bleibt alles, was tanzt, kurz stehen und hört zu. Und Glas singt, bis es springt.', { voice: 'high' });
+    g.giveTool('fork');
+    g.quests.set('r3_main', 'cricket', true);
+  },
+  async grille(d, g, R) {
+    const S = R.save.band;
+    if (S.cricket) { await d.say('Geigen-Grille', ['Endlich Luft unter dem Bogen.', 'Die Geige ist kleiner als ich, aber lauter.', 'Wenn der Specht kommt, spielen wir den zweiten Teil.'][Math.floor(Math.random() * 3)], { voice: 'high' }); return; }
+    await d.say('Geigen-Grille', '(Die Grille schüttelt Glassplitter aus den Fühlern und richtet ihre Geige.)', { voice: 'high' });
+    await d.say('Geigen-Grille', 'Jemand hat mich unter Glas gestellt, weil ich zu schön gespielt habe. Man wollte mich aufheben. Für später.', { voice: 'high' });
+    const c = await d.choose(['Spielst du wieder mit?', 'Wer hat das getan?', 'Du bist winzig.']);
+    if (c === 1) await d.say('Geigen-Grille', 'Ein Mädchen. Sie hat mich angeschaut, als wäre ich ein Andenken. Dann hat sie die Glocke vergessen.', { voice: 'high' });
+    if (c === 2) await d.say('Geigen-Grille', 'Unter Glas wird man klein. Im Orchester wachse ich wieder.', { voice: 'high' });
+    await d.say('Geigen-Grille', 'Natürlich spiele ich mit. Sag dem Moor, es soll sich festhalten.', { voice: 'high' });
+    R.joinBand('cricket');
+  },
+  async eule(d, g, R) {
+    if (R.save.band.owl) { await d.say('Kontrabass-Eule', 'Bumm. (Pause.) Bumm. Mehr braucht ein Walzer nicht von mir.', { voice: 'low' }); return; }
+    await d.say('Kontrabass-Eule', '(Eine Eule umarmt einen Kontrabass, größer als sie selbst. Sie zupft eine Saite. Das Moor antwortet mit Blasen.)', { voice: 'low' });
+    await d.say('Kontrabass-Eule', 'Im Moor klingt der Bass so schön dumpf. Und keiner beschwert sich.', { voice: 'low' });
+    const c = await d.choose(['Der Dirigent wartet.', 'Wie bist du hergekommen?', 'Spiel was.']);
+    if (c === 1) await d.say('Kontrabass-Eule', 'Über die Seerosen. Im Takt, wie alle. Zurück geht es auf der anderen Bahn, die Zahlen steigen ja nur in eine Richtung.', { voice: 'low' });
+    if (c === 2) await d.say('Kontrabass-Eule', '(Sie zupft drei Töne. Irgendwo im Osten knarrt ein sehr großer Baum.)', { voice: 'low' });
+    await d.say('Kontrabass-Eule', 'Wartet er? Er wartet immer. Na gut. Ich fliege. Den Bass trage ich, der Bass trägt mich.', { voice: 'low' });
+    R.joinBand('owl');
+  },
+  async specht(d, g, R) {
+    if (R.save.band.woodpecker) { await d.say('Trommel-Specht', 'Zwei, drei! Zwei, drei! Die Eins macht der Bass. Ich bin für das Dazwischen zuständig.', { voice: 'mid' }); return; }
+    await d.say('Trommel-Specht', '(Ein Specht mit Trommel hackt gegen den Stamm. Tock. Tock-tock. Tock. Völlig aus dem Takt.)', { voice: 'mid' });
+    await d.say('Trommel-Specht', 'Der Baum antwortet nicht! Ich klopfe seit Jahren. Er ist so groß und so still.', { voice: 'mid' });
+    const c = await d.choose(['Vielleicht klopfst du zu schnell.', 'Die Kapelle braucht dich.', 'Was soll er antworten?']);
+    if (c === 0) await d.say('Trommel-Specht', 'Zu schnell? Ich? (Er hält inne.) Hm. Bäume sind langsam. Vielleicht hört er erst nächstes Jahr.', { voice: 'mid' });
+    if (c === 2) await d.say('Trommel-Specht', 'Irgendwas. Tock. Dass er mich gehört hat.', { voice: 'mid' });
+    await d.say('Trommel-Specht', 'Die Kapelle? Alle wieder da? Dann trommle ich lieber für die. Die antworten wenigstens.', { voice: 'mid' });
+    R.joinBand('woodpecker');
+  },
+  async schuhe(d, g, R) {
+    const q = g.quests, n = Object.keys(R.save.clues || {}).length;
+    if (q.done('r3_shoes')) { await d.say('', '(Die Schuhe tanzen ruhig ihren Grundschritt. Einer tippt zweimal auf, als würde er auf jemanden warten, der sich verspätet.)', { voice: 'mid' }); return; }
+    if (q.active('r3_shoes') && n >= 3) {
+      await d.say('', '(Du legst die Mütze, die Pfeife und die Ansichtskarte vor die Schuhe. Sie stehen ganz still. Dann tippt der linke dreimal auf die Karte.)', { voice: 'mid' });
+      await d.say('', '(Ein Seemann. Einer, der auf einer flachen Insel ein Feuer anzündet. Einer, der nervös war, als er tanzen sollte.)', { voice: 'mid' });
+      await d.say('', '(Im rechten Schuh steckt ein gefalteter Zettel, als hätte er ihn dort vergessen. Oder versteckt, damit nur sie ihn findet.)', { voice: 'mid' });
+      q.finish('r3_shoes', true);
+      g.takeLetter('r3l1');
+      return;
+    }
+    if (q.active('r3_shoes')) { await d.say('', n ? `(Die Schuhe tappen ${n}-mal auf. Dann warten sie.)` : '(Die Schuhe drehen sich zum See, zum Mammutbaum und zum Moor. Dann tappen sie ungeduldig.)', { voice: 'mid' }); return; }
+    await d.say('', '(Ein Paar Tanzschuhe tanzt allein. Schwarz, frisch geputzt, mit Schnürsenkeln aus Tauwerk. Als du näher kommst, bleiben sie stehen und zeigen mit den Spitzen auf dich.)', { voice: 'mid' });
+    const c = await d.choose(['Wem gehört ihr?', 'Soll ich jemanden suchen?', 'Ihr tanzt gut.']);
+    if (c === 2) await d.say('', '(Der rechte Schuh tritt dem linken auf die Spitze. Sie hören kurz auf. Dann tanzen sie weiter, etwas stolz.)', { voice: 'mid' });
+    await d.say('', '(Die Schuhe tappen: einmal zum See. Einmal zum Mammutbaum. Einmal zum Moor. Dann zeigen sie auf sich selbst und warten.)', { voice: 'mid' });
+    q.start('r3_shoes');
+  },
+  async kerze(d, g, R) {
+    const q = g.quests, S = R.save;
+    if (S.candle === 'out') return;
+    if (q.active('r3_candle') && S.candle !== 'carried') {
+      await d.say('Kerze', 'Nimmst du mich jetzt mit? Vorsichtig, ich tropfe.', { voice: 'high' });
+      g.carryCandle(R);
+      return;
+    }
+    await d.say('Kerze', '(Auf einem heruntergefallenen Kronleuchter brennt noch eine einzige Kerze. Sie hat ein sehr müdes Gesicht.)', { voice: 'high' });
+    await d.say('Kerze', 'Ich brenne seit dem letzten Ball. Alle sind gegangen. Ich habe vergessen, wie man ausgeht.', { voice: 'high' });
+    const c = await d.choose(['Soll ich dich auspusten?', 'Warum gehst du nicht einfach aus?', 'Wo willst du hin?']);
+    if (c === 0) await d.say('Kerze', 'Bloß nicht. Ausgepustet werden ist, wie wenn jemand mitten im Satz geht.', { voice: 'high' });
+    if (c === 1) await d.say('Kerze', 'Weil der Abend nicht zu Ende gegangen ist. Er hat einfach aufgehört.', { voice: 'high' });
+    await d.say('Kerze', 'Bring mich dorthin, wo ein Abend gut geendet hat. Draußen im Pavillon auf dem See. Aber erst, wenn dort jemand getanzt hat.', { voice: 'high' });
+    q.start('r3_candle');
+    g.carryCandle(R);
+  },
+  async kerze_tisch(d, g, R) {
+    if (!R.save.waltz) { await d.say('Kerze', 'Noch nicht. Hier hat noch niemand getanzt. Ich warte in deiner Hand.', { voice: 'high' }); return; }
+    g.dropCarry(true);
+    R.save.candle = 'out';
+    await d.say('Kerze', '(Du stellst die Kerze auf den Tisch. Sie sieht sich um, zum leeren Parkett, zu den Leuchtern über dem See.)', { voice: 'high' });
+    await d.say('Kerze', 'Hier war es schön. Das reicht. (Sie gähnt.) Gute Nacht.', { voice: 'high' });
+    await d.say('', '(Ein dünner Faden Rauch. Unter dem Wachs liegt ein Brief, ganz flach gedrückt.)', { voice: 'low' });
+    g.quests.finish('r3_candle', true);
+    g.takeLetter('r3l2');
+    g.save.data.sand += 10;
+  },
+  async dame_r3(d, g, R, npc) {
+    const q = g.quests;
+    if (q.active('r3_lady')) { await d.say('Alte Dame', 'Nicht so schnell. Ich bin keine zwanzig mehr. Obwohl ich heute Abend fast so tanze.', { voice: 'high' }); return; }
+    if (q.done('r3_lady')) return;
+    await d.say('Alte Dame', 'Da sind Sie ja. Ich warte auf den letzten Bus. Er hat Verspätung, glaube ich. Seit ungefähr sechzig Jahren.', { voice: 'high' });
+    const c = await d.choose(['Hier fährt kein Bus.', 'Wohin wollen Sie?', 'Haben Sie hier getanzt?']);
+    if (c === 0) await d.say('Alte Dame', 'Doch, doch. Vom Steg aus. Dort hat er mich abgeholt, nach dem Ball. Mit einem Boot. Ein Bus war das nicht, da haben Sie recht.', { voice: 'high' });
+    if (c === 1) await d.say('Alte Dame', 'Nach Hause. Wo das ist, weiß ich nicht mehr so genau. Aber der Steg weiß es.', { voice: 'high' });
+    if (c === 2) await d.say('Alte Dame', 'Einmal. Er ist mir auf den Fuß getreten. Zweimal. Ich habe so gelacht, dass die Kapelle aufgehört hat.', { voice: 'high' });
+    await d.say('Alte Dame', 'Bringen Sie mich zum Steg? Langsam, bitte. Im Dreivierteltakt, wenn es geht.', { voice: 'high' });
+    q.start('r3_lady');
+    npc.follow = true; npc.trail = [];
+  },
 };

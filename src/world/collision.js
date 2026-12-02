@@ -11,7 +11,9 @@ export class Collision {
   add(list) { for (const c of list) this.list.push(c); this.rebuild(); }
   rebuild() {
     this.grid.clear();
+    this.movers = this.list.filter(c => c.move);      // bewegte Körper (Kronleuchter, Seerosen): immer prüfen
     for (const c of this.list) {
+      if (c.move) continue;
       const r = c.type === 'cyl' ? c.r : Math.hypot(c.hx, c.hz);
       const i0 = Math.floor((c.x - r) / this.cell), i1 = Math.floor((c.x + r) / this.cell);
       const j0 = Math.floor((c.z - r) / this.cell), j1 = Math.floor((c.z + r) / this.cell);
@@ -26,6 +28,7 @@ export class Collision {
     const out = new Set();
     const i = Math.floor(x / this.cell), j = Math.floor(z / this.cell);
     for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) { const l = this.grid.get(this.key(i + di, j + dj)); if (l) for (const c of l) out.add(c); }
+    if (this.movers) for (const c of this.movers) if (Math.abs(c.x - x) < 24 && Math.abs(c.z - z) < 24) out.add(c);
     return out;
   }
   // Lokale Koordinaten eines gedrehten Quaders
@@ -35,22 +38,23 @@ export class Collision {
   }
   // Höchster begehbarer Boden unter (x, z), der nicht höher als maxY liegt
   ground(x, z, maxY) {
-    let y = this.hf.height(x, z), mat = null;
+    let y = this.hf.height(x, z), mat = null, col = null;
     for (const c of this.near(x, z)) {
+      if (c.off) continue;
       let top = null;
       if (c.type === 'box') { const [lx, lz] = this.local(c, x, z); if (Math.abs(lx) <= c.hx + 0.05 && Math.abs(lz) <= c.hz + 0.05) top = c.y1; }
       else if (c.type === 'ramp') { const [lx, lz] = this.local(c, x, z); if (Math.abs(lx) <= c.hx && Math.abs(lz) <= c.hz) top = c.yA + (c.yB - c.yA) * (lz / (2 * c.hz) + 0.5); }
       else if (c.type === 'cyl' && c.top) { if (Math.hypot(x - c.x, z - c.z) <= c.r * 0.9) top = c.y1; }
-      if (top !== null && top <= maxY && top > y) { y = top; mat = c.mat; }
+      if (top !== null && top <= maxY && top > y) { y = top; mat = c.mat; col = c; }
     }
-    return { y, mat };
+    return { y, mat, col };
   }
   // Seitliches Herausschieben. Gibt true zurück, wenn etwas berührt wurde.
   push(pos, radius, height, stepUp) {
     let hit = false;
     const feet = pos.y;
     for (const c of this.near(pos.x, pos.z)) {
-      if (c.type === 'ramp') continue;
+      if (c.type === 'ramp' || c.off) continue;
       if (feet >= c.y1 - stepUp || feet + height <= c.y0) continue; // drüber oder drunter
       if (c.type === 'cyl') {
         const dx = pos.x - c.x, dz = pos.z - c.z, d = Math.hypot(dx, dz), min = c.r + radius;
@@ -83,7 +87,7 @@ export class Collision {
   ceiling(x, z, headY, feetY) {
     let y = Infinity;
     for (const c of this.near(x, z)) {
-      if (c.type !== 'box') continue;
+      if (c.type !== 'box' || c.off) continue;
       const [lx, lz] = this.local(c, x, z);
       if (Math.abs(lx) <= c.hx && Math.abs(lz) <= c.hz && c.y0 >= feetY + 0.2 && c.y0 < headY) y = Math.min(y, c.y0);
     }

@@ -136,6 +136,14 @@ export class Audio {
       case 'foghorn': this.tone({ f: 73, type: 'sawtooth', dur: 3.2, gain: 0.05, attack: 0.6, rev: 1 }); this.tone({ f: 110, type: 'triangle', dur: 3, gain: 0.03, attack: 0.7, rev: 1 }); break;
       case 'erase': for (let i = 0; i < 10; i++) this.burst({ type: 'bandpass', f: 1400 + r() * 600, q: 1.5, dur: 0.18, gain: 0.08, delay: i * 0.14 }); break;
       case 'drawer': this.burst({ type: 'bandpass', f: 320, q: 1.2, dur: 0.5, gain: 0.25, attack: 0.02 }); this.tone({ f: 140, type: 'triangle', dur: 0.15, gain: 0.12, delay: 0.45 }); break;
+      case 'fork': [440, 880, 1320].forEach((f, i) => this.tone({ f, dur: 3.2 - i, gain: 0.09 / (i + 1), attack: 0.003, rev: 0.9 })); this.tone({ f: 443, dur: 3, gain: 0.04, rev: 0.6 }); break;
+      case 'shatter': for (let i = 0; i < 14; i++) this.tone({ f: 1800 + r() * 4000, dur: 0.3 + r() * 0.4, gain: 0.05, delay: i * 0.025, rev: 0.5 }); this.burst({ type: 'highpass', f: 3000, dur: 0.6, gain: 0.25, attack: 0.002 }); break;
+      case 'rustle': for (let i = 0; i < 5; i++) this.burst({ type: 'bandpass', f: 2500 + r() * 1500, q: 0.8, dur: 0.15, gain: 0.06, delay: i * 0.07 }); break;
+      case 'bandJoin': [0, 4, 7, 12, 16].forEach((s2, i) => this.tone({ f: 293.7 * Math.pow(2, s2 / 12), type: 'triangle', dur: 1.6, gain: 0.05, delay: i * 0.1, rev: 0.8, bus: 'music' })); break;
+      case 'waltzStep': this.tone({ f: 587 * Math.pow(2, ([0, 2, 3, 5, 7, 8, 10, 12, 14, 15, 17, 19][(o.n - 1) % 12] || 0) / 12), dur: 0.9, gain: 0.05, rev: 0.8, bus: 'music' }); break;
+      case 'waltzMiss': this.tone({ f: 196, type: 'triangle', dur: 0.4, gain: 0.05, slide: 0.8 }); break;
+      case 'laugh': for (let i = 0; i < 6; i++) this.tone({ f: 330 + (i % 2) * 60 - i * 8, type: 'triangle', dur: 0.12, gain: 0.035, delay: 0.15 + i * 0.13, attack: 0.02, rev: 0.4 }); break;
+      case 'tick': this.tone({ f: 1320, dur: 0.05, gain: 0.04, type: 'triangle' }); break;
       case 'quill': for (let i = 0; i < 12; i++) this.burst({ type: 'highpass', f: 3000 + r() * 2000, dur: 0.08, gain: 0.03, delay: i * 0.12 }); break;
     }
   }
@@ -181,7 +189,7 @@ export class Audio {
       if (t > (this.nextHarbor || 0)) { this.play(this.r() < 0.7 ? 'bell' : 'foghorn', { f: 150 + this.r() * 120 }); this.nextHarbor = t + 14 + this.r() * 18; }
       this.rainG && this.rainG.gain.setTargetAtTime(st.rain ? 0.11 : 0, t, 1.2);
     } else if (this.rainG) this.rainG.gain.setTargetAtTime(0, t, 0.8);
-    if (t > this.nextChord) {
+    if (this.theme !== 'r3' && t > this.nextChord) {
       const chords = [[50, 57, 62, 65], [48, 55, 60, 64], [53, 57, 60, 65], [45, 52, 57, 60], [50, 53, 57, 64]];
       const ch = chords[this.chordIdx++ % chords.length];
       const dur = 10;
@@ -191,7 +199,7 @@ export class Audio {
       });
       this.nextChord = t + 8.5 + this.r() * 2;
     }
-    if (st.night > 0.4 && t > this.nextBox) {
+    if (this.theme !== 'r3' && st.night > 0.4 && t > this.nextBox) {
       const scale = [62, 64, 65, 69, 72, 74, 76, 81];
       const m = scale[Math.floor(this.r() * scale.length)];
       this.tone({ f: 440 * Math.pow(2, (m - 69) / 12), dur: 2.2, gain: 0.05, bus: 'music', rev: 1.0 });
@@ -207,6 +215,54 @@ export class Audio {
       for (let i = 0; i < 4; i++) this.tone({ f: 4300, type: 'square', dur: 0.03, gain: 0.006, delay: i * 0.05, bus: 'ambience' });
       this.nextCricket = t + 0.6 + this.r() * 1.2;
     }
+  }
+
+  // ---------------- Region 3: der Hallig-Walzer, Schlag für Schlag aus dem Spieltakt ----------------
+  // Grundschicht: Spieluhr (Melodie + leise Begleitung). Grille: Geige. Eule: Kontrabass auf der Eins. Specht: Besen auf zwei und drei.
+  waltzBeat(info, band = {}, spb = 0.7) {
+    if (!this.ready || this.theme !== 'r3' || info.pause) return;
+    const ph = info.phrase % 4, bar = info.bar, b = info.beat, mf = m => 440 * Math.pow(2, (m - 69) / 12);
+    const CH = [
+      [[38, 62, 65, 69], [43, 62, 67, 70], [45, 61, 64, 67], [38, 62, 65, 69]],
+      [[41, 60, 65, 69], [48, 60, 64, 70], [41, 60, 65, 69], [45, 61, 64, 67]],
+      [[46, 62, 65, 70], [41, 60, 65, 69], [43, 62, 67, 70], [45, 61, 64, 67]],
+      [[38, 62, 65, 69], [43, 62, 67, 70], [45, 61, 64, 67], [38, 62, 65, 69]],
+    ];
+    const MEL = [
+      [[74, 77, 81], [79, 77, 74], [73, 76, 79], [77, 74, 0]],
+      [[77, 81, 84], [84, 82, 79], [81, 77, 72], [76, 79, 81]],
+      [[82, 81, 77], [81, 77, 72], [79, 77, 74], [76, 73, 69]],
+      [[74, 77, 81], [79, 82, 79], [76, 73, 76], [74, 0, 0]],
+    ];
+    const VIO = [[69, 70, 67, 69], [72, 70, 69, 73], [70, 72, 70, 69], [69, 70, 73, 74]];
+    const ch = CH[ph][bar], mel = MEL[ph][bar][b];
+    // Spieluhr: Melodie hell, mit Glockenobertönen
+    if (mel) { const f = mf(mel); this.tone({ f, dur: 1.6, gain: 0.05, bus: 'music', rev: 0.8 }); this.tone({ f: f * 3, dur: 0.5, gain: 0.008, bus: 'music', rev: 0.5 }); }
+    // Begleitung der Spieluhr: Grundton auf eins, Akkord auf zwei und drei, ganz leise
+    if (b === 0) this.tone({ f: mf(ch[0] + 24), dur: 1.2, gain: 0.022, bus: 'music', rev: 0.6 });
+    else ch.slice(1).forEach(m => this.tone({ f: mf(m), type: 'triangle', dur: 0.35, gain: 0.012, bus: 'music', rev: 0.4 }));
+    if (band.cricket && b === 0) this.violin(mf(VIO[ph][bar]), spb * 2.9);
+    if (band.owl && b === 0) this.pizz(mf(ch[0]));
+    if (band.woodpecker) {
+      if (b === 0) this.tone({ f: 70, dur: 0.25, gain: 0.12, slide: 0.5, bus: 'music' });
+      else { this.burst({ type: 'bandpass', f: 3200, q: 0.7, dur: 0.16, gain: 0.07, attack: 0.01, bus: 'music' }); this.burst({ type: 'highpass', f: 6000, dur: 0.06, gain: 0.03, bus: 'music', delay: 0.02 }); }
+    }
+  }
+  violin(f, dur) {
+    const c = this.ctx, t = c.currentTime;
+    const g = c.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.03, t + 0.18); g.gain.setValueAtTime(0.03, t + dur * 0.7); g.gain.linearRampToValueAtTime(0, t + dur);
+    const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2400; lp.Q.value = 2;
+    const vib = c.createOscillator(); vib.frequency.value = 5.6; const vg = c.createGain(); vg.gain.value = f * 0.006; vib.connect(vg);
+    for (const det of [-4, 3]) { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = det; vg.connect(o.frequency); o.connect(lp); o.start(t); o.stop(t + dur + 0.05); }
+    lp.connect(g); g.connect(this.bus.music); vib.start(t); vib.stop(t + dur + 0.05);
+    const rg = c.createGain(); rg.gain.value = 0.6; g.connect(rg); rg.connect(this.reverb);
+  }
+  pizz(f) {
+    const c = this.ctx, t = c.currentTime;
+    const g = c.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.13, t + 0.01); g.gain.exponentialRampToValueAtTime(0.001, t + 0.9);
+    const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(900, t); lp.frequency.exponentialRampToValueAtTime(200, t + 0.5);
+    const o = c.createOscillator(); o.type = 'triangle'; o.frequency.value = f; o.connect(lp);
+    lp.connect(g); g.connect(this.bus.music); o.start(t); o.stop(t + 1);
   }
 
   bassNote(f) {

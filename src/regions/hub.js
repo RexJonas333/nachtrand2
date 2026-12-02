@@ -203,6 +203,18 @@ export class Hub extends Region {
       for (let k = 0; k < 40; k++) { const d = new THREE.Mesh(new THREE.BoxGeometry(0.002, 0.04, 0.002), M(0xc8d8f0, 0.6)); d.position.set(-0.25 + (k * 37 % 50) / 100, 0.1 + (k * 13 % 30) / 100, -0.2 + (k * 23 % 40) / 100); c.add(d); drops.push(d); }
       this.updaters.push((dt, t) => { for (const d of drops) { d.position.y -= dt * 0.25; if (d.position.y < 0.03) d.position.y = 0.4; } });
     }
+    if (v.id === 'r3') {
+      // Diorama: Pavillon mit Kuppel auf einem Spiegelsee, zwei Figuren drehen sich im Walzer, ein Kronleuchter darüber
+      const c = v.content, M = (col, e = 0) => new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: e, roughness: 0.5 });
+      const lake = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.02, 24), M(0x1a2030, 0.1)); c.add(lake);
+      const floor = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.03, 16), M(0xe8e4dc)); floor.position.y = 0.03; c.add(floor);
+      for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; const col = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.12, 5), M(0xe8e4dc)); col.position.set(Math.cos(a) * 0.14, 0.1, Math.sin(a) * 0.14); c.add(col); }
+      const dome = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), M(0x5f9a86)); dome.position.y = 0.16; dome.scale.y = 0.55; c.add(dome);
+      const pair = new THREE.Group(); pair.position.y = 0.045; c.add(pair);
+      for (const [dx, col] of [[-0.025, 0x1a2a4a], [0.025, 0x6a3a5a]]) { const b = new THREE.Mesh(new THREE.ConeGeometry(0.02, 0.07, 8), M(col)); b.position.set(dx, 0.035, 0); pair.add(b); const h = new THREE.Mesh(new THREE.SphereGeometry(0.012, 8, 6), M(0xe0c0a0)); h.position.set(dx, 0.078, 0); pair.add(h); }
+      const ch = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.006, 6, 16), M(0xffc070, 2)); ch.rotation.x = Math.PI / 2; ch.position.set(0.2, 0.3, -0.1); c.add(ch);
+      this.updaters.push((dt, t) => { pair.rotation.y = t * 1.3; pair.position.x = Math.sin(t * 0.43) * 0.03; ch.position.y = 0.3 + Math.sin(t * 1.1) * 0.01; });
+    }
     if (animate) v.content.scale.setScalar(0.01);
     if (animate) this.updaters.push(dt => { if (v.content.scale.x < 1) v.content.scale.setScalar(Math.min(1, v.content.scale.x + dt * 0.4)); });
   }
@@ -327,6 +339,14 @@ export class Hub extends Region {
         const mast = new THREE.Mesh(new THREE.BoxGeometry(3, 44, 3), dark); mast.position.set(x + 30, 40, z + 6); this.add(mast);
         const jib = new THREE.Mesh(new THREE.BoxGeometry(46, 2, 2), dark); jib.position.set(x + 12, 60, z + 6); jib.rotation.z = 0.18; this.add(jib);
         this.sprite(V3(x + 30, 62, z + 6), 8, 0xffa040, 0.7);
+      }
+      if (rg.id === 'r3') {
+        // ein riesiger Baum, darunter warme Lichtpunkte von Kronleuchtern
+        const dark = new THREE.MeshStandardMaterial({ color: 0x2c3a34 });
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(4, 6, 60, 10), dark); trunk.position.set(x + 10, 40, z); this.add(trunk);
+        for (let k = 0; k < 7; k++) { const cr = new THREE.Mesh(new THREE.IcosahedronGeometry(14 + (k % 3) * 4, 0), dark); cr.position.set(x + 10 + Math.cos(k * 1.7) * 14, 70 + (k % 3) * 8, z + Math.sin(k * 1.7) * 10); this.add(cr); }
+        for (let k = 0; k < 8; k++) { const ct = new THREE.Mesh(new THREE.IcosahedronGeometry(9 + (k % 3) * 3, 0), dark); ct.position.set(x - 50 + k * 14, 26 + (k % 2) * 5, z + (k % 3) * 6); this.add(ct); }
+        for (let k = 0; k < 5; k++) this.sprite(V3(x - 40 + k * 18, 22 + (k % 2) * 4, z + 8), 5, 0xffc070, 0.75);
       }
     });
   }

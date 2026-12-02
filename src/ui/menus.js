@@ -1,7 +1,7 @@
 // Titelbild, Pausenmenü, Einstellungen, Steuerung, Tagebuch, Auswahlfenster und Fehlerbericht.
 import { VERSION, DEBUG } from '../core/config.js';
 import { PRESETS, PRESET_ORDER } from '../core/save.js';
-import { LETTERS, MEMORIES, TRACES, HINTS, R1_FINDS, R2_FINDS, BEACH_POOL, DECISIONS } from '../data/texts.js';
+import { LETTERS, MEMORIES, TRACES, HINTS, R1_FINDS, R2_FINDS, R3_FINDS, BEACH_POOL, DECISIONS } from '../data/texts.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -106,6 +106,7 @@ export class Menus {
         row('Untertitel', chk('subtitles')), row('Untertitel mit Hintergrund', chk('subtitleBg')),
         row('Schriftgröße der Anzeige', rng('uiScale', 0.8, 1.6, 0.05)),
         row('Bewegung reduzieren', chk('reduceMotion'), 'Kein Kamerawackeln, kein Sichtfeld-Zoom, keine Körnung'),
+        row('Takt langsamer', chk('slowRhythm'), 'Tanzwald: Musik und alles, was im Takt tanzt, läuft etwa 30 % langsamer'),
       ],
     };
     const names = { grafik: 'Grafik', steuerung: 'Steuerung', audio: 'Audio', zugang: 'Barrierefreiheit' };
@@ -155,7 +156,10 @@ export class Menus {
       const P = [['vogelscheuche', 'Die Vogelscheuche', 'Hat Angst vor Vögeln. Trägt Stroh und ein schlechtes Gewissen.'], ['kuh', 'Die Kuh mit der Taschenuhr', 'Immer fünf Minuten zu spät. Darauf ist Verlass.'], ['mutter', 'Die Mutter', 'Ohne Gesicht. Hängt im siebten Stock Wäsche auf und summt.'], ['dame', 'Die alte Dame mit dem Stadtplan', 'Sucht den Hafen. Ihr Plan ist von Hamburg.'], ['huhn', 'Das Huhn', 'Legt Eier aus Glas.'],
         ['hafenmeister', 'Der Hafenmeister', 'Eine Motte in Uniform. Fliegt aufs Licht, das ist Berufskrankheit.'], ['bootsbauer', 'Der Bootsbauer aus Papier', 'Knistert bei jeder Bewegung. Faltet Boote aus Seekarten.'],
         ['klaasen', 'Herr Klaasen', 'Ein Fisch im Ölzeug. Liest Wetterberichte vor, am liebsten die von morgen.'], ['kollegin', 'Die Kollegin', 'Tausend Bleistifte im Dutt. Zählt immer mit.'],
-        ['radiererin', 'Die Radiererin', 'Ein Mädchen im gelben Regenmantel. Radiert aus, was wehtut.']];
+        ['radiererin', 'Die Radiererin', 'Ein Mädchen im gelben Regenmantel. Radiert aus, was wehtut.'],
+        ['dirigent', 'Der Eulen-Dirigent', 'Im Frack, mit Zylinder. Dirigiert auch, wenn keiner spielt.'], ['mauerblume', 'Die Mauerblume', 'Wächst an der alten Gartenmauer. Wird rot bis in die Wurzeln.'],
+        ['cricket', 'Die Geigen-Grille', 'Saß unter Glas, weil sie zu schön gespielt hat.'], ['owl', 'Die Kontrabass-Eule', 'Übt am liebsten im Moor, dort klingt es so schön dumpf.'], ['woodpecker', 'Der Trommel-Specht', 'Klopfte jahrelang an einen Baum, der nicht antwortete.'],
+        ['schuhe', 'Zwei Tanzschuhe', 'Schwarz, blank, Schnürsenkel aus Tauwerk. Warten auf jemanden.'], ['kerze', 'Die Kerze', 'Brannte seit dem letzten Ball und wollte endlich ausgehen.']];
       body = `<div class="entry"><i class="ic" style="background:#1b1a22"></i><div><b>Der Fährmann</b><br>Rudert. Weiß nicht, von wo.</div></div>` + P.map(([id, n, t]) => S.met[id] ? `<div class="entry"><i class="ic"></i><div><b>${n}</b><br>${t}</div></div>` : `<div class="entry unknown"><i class="ic"></i><div>Noch nicht getroffen.</div></div>`).join('');
     }
     if (tab === 'erinnerungen') {
@@ -165,7 +169,7 @@ export class Menus {
       if (dec.length) body += '<h3>Entscheidungen</h3>' + dec.map(([id, c]) => `<div class="entry"><i class="ic" style="background:${c === 'keep' ? '#b07a3a' : '#c8c8c8'}"></i><div><b>${esc(DECISIONS[id].title)}</b> <small>(${c === 'keep' ? 'behalten' : 'losgelassen'})</small><br>${esc(c === 'keep' ? DECISIONS[id].scene : 'Ausradiert. Wo die Erinnerung war, ist jetzt ein heller Fleck auf der Karte.')}</div></div>`).join('');
       const tr = Object.entries(TRACES).filter(([id]) => S.traces[id]);
       if (tr.length) body += '<h3>Nachtrand-Spuren</h3>' + tr.map(([, t]) => `<div class="entry"><i class="ic" style="background:#c89a52"></i><div><b>${esc(t.name)}</b><br>${esc(t.text)}</div></div>`).join('');
-      const CON = { r1: ['Die Wäscheklammer', 'Sechs Sterne über dem Leinenhügel.'], r2: ['Der Anker', 'Sieben Sterne über dem Hafen, sichtbar nur, wenn der Regen eine Lücke lässt.'] };
+      const CON = { r1: ['Die Wäscheklammer', 'Sechs Sterne über dem Leinenhügel.'], r2: ['Der Anker', 'Sieben Sterne über dem Hafen, sichtbar nur, wenn der Regen eine Lücke lässt.'], r3: ['Die Geige', 'Acht Sterne über dem Tanzwald. Der Bogen liegt quer über dem Mammutbaum.'] };
       const got = Object.keys(CON).filter(k => S.constellations[k]);
       if (got.length) body += '<h3>Sternbilder</h3>' + got.map(k => `<div class="entry"><i class="ic" style="background:#6080c0"></i><div><b>${CON[k][0]}</b><br>${CON[k][1]}</div></div>`).join('');
     }
@@ -174,7 +178,7 @@ export class Menus {
     }
     if (tab === 'funde') {
       const R = g.region;
-      const rf = R && R.id === 'r1' ? R1_FINDS : R && R.id === 'r2' ? R2_FINDS : [];
+      const rf = R && R.id === 'r1' ? R1_FINDS : R && R.id === 'r2' ? R2_FINDS : R && R.id === 'r3' ? R3_FINDS : [];
       body = rf.length ? `<h3>${R.name}</h3>` + rf.map(f => g.save.region(R.id).finds[f.id] ? `<div class="entry"><i class="ic"></i><div><b>${esc(f.name)}</b><br>${esc(f.text)}</div></div>` : '<div class="entry unknown"><i class="ic"></i><div>Noch nicht gefunden.</div></div>').join('') : '';
       const beach = BEACH_POOL.filter(b => S.beachFound[b.id]);
       body += `<h3>Strandgut der Leuchtturm-Insel</h3>` + (beach.length ? beach.map(b => `<div class="entry"><i class="ic" style="background:#7fb6e0"></i><div><b>${esc(b.name)}</b><br>${esc(b.text)}</div></div>`).join('') : '<p class="hint">Jede Nacht spült das Meer etwas an.</p>');

@@ -269,6 +269,9 @@ export class Player {
     if (this.mode === 'glide' && (!input.jumpHeld || this.onGround)) this.mode = this.onGround ? 'walk' : 'air';
 
     const prevY = this.position.y;
+    // Auf einem bewegten Körper (Kronleuchter, Planke) mitfahren
+    const gc = this.groundCol;
+    if (this.onGround && gc && gc.move) { this.position.x += (gc.vx || 0) * dt; this.position.z += (gc.vz || 0) * dt; }
     this.position.x += this.vel.x * dt;
     this.position.z += this.vel.z * dt;
     this.position.y += this.vel.y * dt;
@@ -291,6 +294,7 @@ export class Player {
       this.onGround = true;
       this.coyote = 0.12;
       this.groundMat = g.mat || hf.surface(this.position.x, this.position.z);
+      this.groundCol = g.col;
       if (this.mode !== 'walk') this.mode = 'walk';
       // Zu steil? Nur auf Gelände, nicht auf Bauten
       if (!g.mat) {
@@ -307,7 +311,7 @@ export class Player {
         }
       }
     } else {
-      this.onGround = false;
+      this.onGround = false; this.groundCol = null;
       if (this.mode === 'walk') this.mode = 'air';
       this.coyote -= dt;
       if (wasGround) this.fallStartY = this.position.y;

@@ -97,6 +97,18 @@ input[type=checkbox] { accent-color: var(--brass); width: 18px; height: 18px; ju
 #stamina .fg { stroke: var(--glow); stroke-dasharray: 100.5; stroke-dashoffset: 0; transform: rotate(-90deg); transform-origin: 50% 50%; stroke-linecap: round; }
 #stamina.low .fg { stroke: #e0603e; }
 #clock { position: absolute; right: 22px; top: 22px; color: #e9dcc0aa; font-size: .85em; letter-spacing: .1em; text-shadow: 0 1px 4px #000; }
+/* Takt-Ring im Tanzwald: drei Punkte (1 2 3), die Eins größer; in der Pause erscheint ein Atemzeichen */
+#beat { position: absolute; left: 50%; top: 62px; transform: translateX(-50%); display: none; gap: 14px; align-items: center; padding: 8px 16px; border-radius: 22px; background: rgba(10,8,16,.35); }
+#beat.on { display: flex; }
+#beat i { display: block; width: 10px; height: 10px; border-radius: 50%; background: #e9dcc044; box-shadow: 0 0 0 1px #e9dcc066; transition: transform .08s, background .08s; }
+#beat i:first-child { width: 14px; height: 14px; }
+#beat i.now { background: #ffd890; box-shadow: 0 0 14px #ffc060; transform: scale(1.35); }
+#beat i.next { box-shadow: 0 0 0 2px #ffd89088; }
+#beat span { color: #b8d8ff; font-size: .8em; letter-spacing: .15em; min-width: 1.2em; }
+#beat.pause i { background: #e9dcc022; box-shadow: 0 0 0 1px #b8d8ff55; }
+#tool { position: absolute; right: 22px; bottom: 22px; color: #e9dcc0aa; font-size: .85em; letter-spacing: .08em; text-shadow: 0 1px 4px #000; }
+#tool b { color: #e9dcc0; margin-right: 6px; padding: 1px 6px; border: 1px solid #e9dcc066; border-radius: 4px; font-weight: normal; font-size: .85em; }
+#tool.flash { color: #ffd890; }
 #crosshair { position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; border-radius: 50%; background: #e9dcc0aa; display: none; }
 #hud.fp #crosshair { display: block; }
 #perf { position: absolute; left: 10px; top: 10px; z-index: 50; font: 12px/1.45 ui-monospace, Consolas, monospace; color: #cfe; background: rgba(0,0,0,.6); padding: 6px 10px; white-space: pre; pointer-events: none; }

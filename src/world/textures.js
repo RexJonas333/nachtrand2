@@ -374,3 +374,25 @@ export function makeFacadeTextures(seed = 233) {
   });
   return { map, glow };
 }
+
+// ---------------- Tanzwald ----------------
+// Dielenparkett, 256 px = 2 m: Stäbe 12,5 cm breit, 1 m lang, versetzte Stöße, Lack-Glanz in der Rauheit
+export function makeParquetTextures(seed = 307) {
+  const S = 256, W = 16, L = 128, n = periodicFbm(S, 8, 3, seed), g = periodicFbm(S, 64, 2, seed + 5), R = rng(seed);
+  const tint = []; for (let i = 0; i < 512; i++) tint.push(R());
+  const offs = []; for (let i = 0; i < S / W; i++) offs.push(Math.floor(R() * S));
+  const h = new Float32Array(S * S), rough = new Uint8Array(S * S);
+  const map = toTexture(S, (x, y, k, c) => {
+    const row = Math.floor(y / W), lx = (x + offs[row]) % S, col = Math.floor(lx / L), ly = y - row * W, px = lx - col * L;
+    const t = tint[(row * 7 + col * 13) % tint.length];
+    const seam = ly < 1.2 || px < 1.2;
+    const grain = Math.sin((px * 0.06 + ly * 0.5 + g[k] * 16) * 1.7) * 0.5 + 0.5;
+    const base = mixC(mixC([150, 112, 70], [196, 156, 104], t), [120, 86, 52], grain * 0.25);
+    const v2 = 0.88 + n[k] * 0.22;
+    c[0] = seam ? 52 : base[0] * v2; c[1] = seam ? 36 : base[1] * v2; c[2] = seam ? 24 : base[2] * v2;
+    h[k] = seam ? 0 : 1;
+    rough[k] = seam ? 255 : 90 + t * 60 + n[k] * 40;
+  });
+  const roughMap = toTexture(S, (x, y, k, c) => { c[0] = c[1] = c[2] = rough[k]; }, { srgb: false });
+  return { map, normal: heightToNormal(S, h, 2), rough: roughMap };
+}

@@ -203,7 +203,7 @@ export function generateIsland(L, progress = () => {}) {
     if (groves > dens) { dens = groves; mix = steepSide > 0.4 ? [0.2, 0.1, 0.7] : [0.7, 0.3, 0]; }
     if (R2() > dens) continue;
     const u = R2();
-    trees.push(px, h - 0.15, pz, R2() * Math.PI * 2, R2.range(0.75, 1.25), u < mix[0] ? 0 : u < mix[0] + mix[1] ? 1 : 2);
+    trees.push(px, h - 0.15, pz, R2() * Math.PI * 2, R2.range(0.75, 1.25) * (TD.scale ?? 1), u < mix[0] ? 0 : u < mix[0] + mix[1] ? 1 : 2);
   }
   for (const [x, z, type = 0, sc = 1.35] of L.solitary || []) trees.push(x, sampleArr(heights, x, z) - 0.15, z, R2() * 6.28, sc, type);
 

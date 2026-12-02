@@ -139,3 +139,64 @@ export const R2 = {
     initial: { A: 'flood', B: 'ebb', C: 'ebb' },
   },
 };
+
+// Region 3: Der Tanzwald. Alter Laubwald bei Mondlicht, Kronleuchter in den Ästen, Parkett zwischen den Stämmen.
+// Mitte: Kronleuchter-Lichtung mit Musikpavillon. Westen: Seerosen-Moor mit Hochsitz-Insel. Osten: Mammutbaum mit Spiralweg.
+// Norden: See mit dem Pavillon in der Mitte, erreichbar über kreisende Kronleuchter.
+export const R3 = {
+  id: 'r3', name: 'Tanzwald', seed: 3301, radius: 200,
+  coast: { steep: 16, gentle: 50, steepAngle: -Math.PI / 2 + 0.5, warp: 22, lobes: 3 },
+  base: { h: 4.6, amp: 4.5, amp2: 2.2 },
+  cliffRise: 6, cliffRidge: 4, terrace: 0.3,
+  hills: [{ x: -70, z: 112, r: 34, h: 7 }, { x: 120, z: 90, r: 40, h: 6 }, { x: -130, z: -90, r: 40, h: 8 }, { x: 70, z: -120, r: 30, h: 5 }],
+  ponds: [
+    { x: -112, z: 8, r: 36, level: 3.4, depth: 3.2 },        // Seerosen-Moor
+    { x: 0, z: -104, r: 38, level: 3.0, depth: 6 },          // See mit dem Pavillon
+  ],
+  forests: [
+    { x: 0, z: 0, r: 200, density: 0.62, mix: [0.86, 0.14, 0] },
+    { x: 60, z: 60, r: 60, density: 0.85, mix: [0.9, 0.1, 0] },
+    { x: -60, z: -50, r: 50, density: 0.8, mix: [0.8, 0.2, 0] },
+    { x: 140, z: -40, r: 45, density: 0.7, mix: [0.7, 0.3, 0] },
+  ],
+  trees: { groves: 0.2, scale: 1.7 },
+  flowers: 0.35,
+  rockiness: 0.4,
+  // Alte Eichen rund um die Lichtung: an ihnen hängen die Kronleuchter
+  solitary: [[-30, 14, 0, 2.9], [30, 12, 0, 2.7], [-34, 66, 0, 2.6], [26, 72, 0, 2.8], [-8, 76, 0, 2.5], [44, 60, 0, 2.6], [-48, 26, 0, 2.7], [56, 30, 0, 2.4],
+    [24, -50, 0, 2.6], [-26, -52, 0, 2.7], [-80, -30, 0, 2.5], [-84, 34, 0, 2.6], [86, -30, 0, 2.4], [124, 4, 0, 2.5]],
+  paths: [
+    [[12, 168], [8, 140], [4, 118], [2, 96], [0, 74]],                      // Steg -> Lichtung
+    [[-24, 40], [-46, 28], [-66, 12]],                                         // Lichtung -> Moor-Ufer
+    [[26, 30], [56, 14], [84, 2]],                                             // Lichtung -> Mammutbaum
+    [[-4, 12], [-6, -20], [-4, -48]],                                          // Lichtung -> Seeufer
+    [[-24, 52], [-38, 50]],                                                    // -> Spieluhrturm
+  ],
+  flatten: [{ x: 0, z: 40, r: 37 }, { x: 104, z: -14, r: 15 }, { x: -44, z: 48, r: 6 }],
+  keepClear: [
+    [12, 176, 12], [0, 40, 36], [104, -14, 20], [-44, 48, 8], [-112, 8, 46], [0, -104, 46], [3, 104, 10], [-70, 112, 6],
+    [-48, -30, 5], [88, 10, 5], [-6, 126, 5], [-24, 66, 5], [30, 26, 8], [30, 39, 8], [30, 52, 8], [-150, 40, 6], [150, 20, 6], [40, -40, 5],
+  ],
+  noGrass: [[0, 40, 28.5], [104, -14, 9]],
+  pier: { x: 12, angle: Math.PI / 2 },
+
+  // ---- Orte für Bauten und Logik ----
+  clearing: { x: 0, z: 40, r: 27 },
+  bandstand: { x: -12, z: 24 },
+  wall: { x: 34, z0: 22, z1: 56 },
+  cafe: { x: 14, z: 58 },
+  candle: { x: -24, z: 66 },
+  shoes: { x: 6, z: 36 },
+  dancebridge: { x: 3, z0: 112, z1: 96 },        // Tanzsteg: zeigt die Regel gefahrlos
+  musicTower: { x: -44, z: 48 },
+  moor: { x: -112, z: 8, r: 36, island: 8.5 },
+  mammut: { x: 104, z: -14 },
+  lake: { x: 0, z: -104, r: 38 },
+  pavilion: { x: 0, z: -104, r: 7 },
+  lady: { x: -48, z: -30 },
+  starStone: { x: -70, z: 112 },
+  labels: [
+    { x: 0, z: 70, name: 'Kronleuchter-Lichtung' }, { x: -112, z: 52, name: 'Seerosen-Moor' }, { x: 104, z: 10, name: 'Mammutbaum' },
+    { x: 0, z: -146, name: 'Pavillon im See' }, { x: -44, z: 62, name: 'Spieluhrturm' }, { x: 8, z: 150, name: 'Allee' },
+  ],
+};

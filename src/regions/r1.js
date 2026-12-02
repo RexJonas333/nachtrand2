@@ -607,9 +607,14 @@ export class Wascheleinen extends Region {
     const frame = [];
     for (const [x, z] of [[-2, -3], [2, -3], [-2, 3], [2, 3]]) { const p = new THREE.BoxGeometry(0.1, 2.6, 0.1); p.translate(Gh.x + x, hy + 1.3, Gh.z + z); frame.push(p.toNonIndexed()); }
     this.mesh(mergeGeometries(frame), this.mats.iron);
-    const glass = this.mesh(new THREE.BoxGeometry(4, 2.6, 6), new THREE.MeshStandardMaterial({ color: 0xa8d8e8, roughness: 0.15, transparent: true, opacity: 0.35 })); glass.position.set(Gh.x, hy + 1.3, Gh.z);
-    this.box(Gh.x, Gh.z, 2.05, 3.05, hy - 1, hy + 2.6, 0, 'stone');
-    buildSecret(this, { id: 'gewaechshaus', x: Gh.x, z: Gh.z + 4, tool: 'fork', name: 'Gewächshaus aus Glas', text: 'Darin blüht etwas Weißes. Das Glas summt leise, wenn man klopft. Es gibt keine Tür.' });
+    const glass = this.dyn(this.mesh(new THREE.BoxGeometry(4, 2.6, 6), new THREE.MeshStandardMaterial({ color: 0xa8d8e8, roughness: 0.15, transparent: true, opacity: 0.35 }))); glass.position.set(Gh.x, hy + 1.3, Gh.z);
+    const ghCol = this.box(Gh.x, Gh.z, 2.05, 3.05, hy - 1, hy + 2.6, 0, 'stone');
+    const bloom = this.dyn(this.mesh(new THREE.SphereGeometry(0.35, 10, 8), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff4e0, emissiveIntensity: 0.6 }))); bloom.position.set(Gh.x, hy + 0.6, Gh.z); bloom.scale.y = 0.6;
+    const opened = () => !!this.save.secretsOpened?.gewaechshaus;
+    this.updaters.push(() => { const o = opened(); glass.visible = !o; ghCol.off = o; });
+    const gsec = buildSecret(this, { id: 'gewaechshaus', x: Gh.x, z: Gh.z + 4, tool: 'fork', name: 'Gewächshaus aus Glas', text: 'Darin blüht etwas Weißes. Das Glas summt leise, wenn man klopft. Es gibt keine Tür.',
+      open: g => { g.audio.play('shatter'); g.save.data.sand += 10; g.toast('Das Glas singt und springt.', 'Drinnen blüht eine weiße Blume. Sie riecht nach Seife und Sonntag. Daneben liegt Schlafsand (+10).', 7); } });
+    gsec.openedText = 'Die weiße Blume blüht jetzt draußen. Sie nickt dir zu.';
     // Graue Scheune (Radiergummi)
     const Ba = R1.barn;
     buildHouse(this, { x: Ba.x, z: Ba.z, w: 8, d: 6, h: 4, yaw: 0.2, door: 'none', mat: this.mats.grey, roofMat: this.mats.grey });
@@ -620,8 +625,7 @@ export class Wascheleinen extends Region {
     const top = this.mesh(new THREE.CylinderGeometry(5.6, 4.6, 0.8, 16), new THREE.MeshStandardMaterial({ map: this.game.tex.grass, color: 0xd0e0b0 })); top.position.set(ix, iy, iz);
     const cc = cowModel({ cloud: true }); cc.root.position.set(ix, iy + 2.2, iz); cc.root.scale.setScalar(0.9); this.add(cc.root);
     const roof = this.towerRooms[8];
-    buildSecret(this, { id: 'kuhinsel', ...(() => { const p = roof.L(-1.6, 1.0); return { x: p.x, z: p.z }; })(), tool: 'sail', name: 'Blick zur Wolkenkuh-Insel', text: 'Eine Insel schwebt über dem Hof. Darauf grast eine Wolkenkuh richtig herum. Zu weit zum Springen. Mit einem Segel vielleicht.' });
-    this.secrets[this.secrets.length - 1].y = this.towerTop;
+    buildSecret(this, { id: 'kuhinsel', ...(() => { const p = roof.L(-1.6, 1.0); return { x: p.x, z: p.z }; })(), y: this.towerTop, tool: 'sail', name: 'Blick zur Wolkenkuh-Insel', text: 'Eine Insel schwebt über dem Hof. Darauf grast eine Wolkenkuh richtig herum. Zu weit zum Springen. Mit einem Segel vielleicht.' });
   }
 
   // ---------------- Die wandernde Tür (Nachtrand-Spur) ----------------

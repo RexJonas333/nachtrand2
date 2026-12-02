@@ -1,5 +1,6 @@
-"""Sackgassen-Test Phase 1 und 2.
-Jeder erhöhte oder abgeschlossene Ort in Region 1, in der Hafenstadt (Region 2) und auf der Leuchtturm-Insel wird angesprungen.
+"""Sackgassen-Test Phase 1 bis 3.
+Jeder erhöhte oder abgeschlossene Ort in Region 1, in der Hafenstadt (Region 2), im Tanzwald (Region 3) und auf der Leuchtturm-Insel wird angesprungen.
+Die Takträtsel des Tanzwalds (Seerosen in beide Richtungen, Spiralweg, Kronleuchter) spielt tools/phase3_bot.py in einer Simulation durch.
 Die Gezeiten-Logik der Hafenstadt prüft zusätzlich tools/stadtlogik.py (alle Glockenstellungen, kein Zustand ohne Rückweg).
 Geprüft wird:
   1. Die Figur steht dort stabil (fällt nicht durch).
@@ -78,6 +79,16 @@ with sync_playwright() as p:
     spot("Speicherglocke, Turm oben", "(() => { const i = __nr2.region.interactables.find(i => i.id === 'survey_glocke'); return {x: i.pos.x + 0.6, y: i.pos.y - 1.1, z: i.pos.z + 0.6}; })()", [("Turmleiter", near('ladder_dn', 6)), ("Kante", edge)])
     spot("Speicherdach am Kran", "({x: 100, y: __nr2.region.craneRoof.roof, z: __nr2.region.craneRoof.z1 - 2})", [("Leiter", near('ladder_dn', 7)), ("Kante", edge)])
     spot("Kranführerhaus", "(() => { const K = __nr2.region.crane; return {x: K.px, y: K.deckY, z: K.pz - 1.8}; })()", [("Kante", edge)])
+
+    enter('r3')
+    js("(() => { const R = __nr2.region; Object.assign(R.save.band, { cricketFree: true, cricket: true, owl: true, woodpecker: true }); })()")
+    band = lambda what: f"!!__nr2.region.save.band.{what}"
+    spot("Spieluhrturm oben", "({x: -44 - 1.2, y: __nr2.region.towerTop, z: 48 - 1.2})", [("Leiter", near('ladder_dn', 6)), ("Kante", edge)])
+    spot("Hochsitz im Moor", "__nr2.region.hochsitz.clone().add({x: 0.4, y: 0, z: -0.4})", [("Leiter", near('ladder_dn', 6)), ("Kante", edge)])
+    spot("Moorinsel", "({x: -108, y: __nr2.region.islandTop, z: 10})", [("Südbahn der Seerosen (im Takt)", band('cricket'))])
+    spot("Mammutbaum, zweiter Absatz", "__nr2.region.spiral.landings[1]", [("Spiralweg abwärts / Sprung", edge)])
+    spot("Mammutbaum, Krone", "(() => { const c = __nr2.region.crownPos; return {x: c.x, y: __nr2.region.spiral.crownY, z: c.z}; })()", [("Kante", edge)])
+    spot("Pavillon im See", "({x: 2, y: __nr2.region.deckY, z: -104})", [("Kronleuchter-Brücke", band('woodpecker'))])
 
     enter('hub')
     spot("Leuchtturm innen", "(() => { const T = __nr2.region.layout.tower; return {x: T.x, y: __nr2.region.ground(T.x, T.z) + 0.1, z: T.z + 2}; })()", [("Tür nach Süden", "(() => { const g = __nr2, T = g.region.layout.tower; return g.collision.ground(T.x, T.z + T.r + 2, 50).y < g.region.ground(T.x, T.z) + 1.5; })()")])

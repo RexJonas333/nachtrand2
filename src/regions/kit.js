@@ -273,8 +273,8 @@ export const TOOL_INFO = {
   scope: { name: 'Messfernrohr', sym: '◎' }, boat: { name: 'Faltboot', sym: '⛵' }, fork: { name: 'Stimmgabel', sym: '♪' }, stamp: { name: 'Stempelsatz', sym: '✦' },
   sail: { name: 'Kartensegel', sym: '◭' }, lantern: { name: 'Henriks Laterne', sym: '☀' }, thread: { name: 'Ariadnefaden', sym: '∞' }, eraser: { name: 'Radiergummi', sym: '▭' },
 };
-export function buildSecret(R, { id, x, z, tool, name, text }) {
-  const y = R.ground(x, z);
+export function buildSecret(R, { id, x, z, y: yIn, tool, name, text, open }) {
+  const y = yIn ?? R.ground(x, z);
   const cv = document.createElement('canvas'); cv.width = cv.height = 128;
   const g = cv.getContext('2d');
   g.fillStyle = 'rgba(0,0,0,0)'; g.fillRect(0, 0, 128, 128);
@@ -284,14 +284,15 @@ export function buildSecret(R, { id, x, z, tool, name, text }) {
   const sign = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, opacity: 0.85, depthWrite: false }));
   sign.position.set(x, y + 2.2, z); sign.scale.setScalar(1.1);
   R.add(sign);
-  const sec = { id, x, z, tool, name, text };
+  const sec = { id, x, z, y, tool, name, text, open, sign };
   R.secrets.push(sec);
+  const opened = () => !!R.save.secretsOpened?.[id];
   R.interact({
     id: 'secret_' + id, pos: V3(x, y + 1, z), radius: 3.5,
-    label: () => name,
+    label: () => opened() ? name + ' (geöffnet)' : open && R.G.tools[tool] ? `${name}: ${TOOL_INFO[tool].name} benutzen` : name,
     action: gm => gm.inspectSecret(R, sec),
   });
-  R.updaters.push((dt, tt) => { sign.material.opacity = 0.55 + 0.3 * Math.sin(tt * 1.5 + x); sign.position.y = y + 2.2 + Math.sin(tt) * 0.08; });
+  R.updaters.push((dt, tt) => { sign.material.opacity = opened() ? 0.12 : 0.55 + 0.3 * Math.sin(tt * 1.5 + x); sign.position.y = y + 2.2 + Math.sin(tt) * 0.08; });
   return sec;
 }
 
