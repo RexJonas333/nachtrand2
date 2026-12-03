@@ -132,4 +132,37 @@ export const QUESTS = {
     steps: [{ id: 'walk', text: 'Die alte Dame wartet im Wald auf den letzten Bus. Es gibt hier keine Straße. Sie will trotzdem zur Haltestelle am Steg.' }],
     doneText: 'Am Steg war keine Haltestelle. Der Fährmann hat sie trotzdem mitgenommen.',
   },
+  r4_main: {
+    region: 'r4', main: true, title: 'Die Insel, die es nicht gibt',
+    steps: [
+      { id: 'arrive', text: 'Hinter den Dünen steht ein Zelt aus Packpapier. Dort wartet jemand mit einer Messlatte.', short: 'Lager', target: { x: 6, z: 150 } },
+      { id: 'geist', text: 'Der Landvermesser will sehen, ob du stempeln kannst. Vor seinem dunklen Zelt liegt eine Druckstelle.', short: 'Druckstelle am Zelt', target: { x: 5, z: 144 } },
+      { id: 'tower', text: 'Von oben liest man, was der Wind schreibt. Der Atlas-Turm steht westlich vom Lager. Daneben ein Bücherstapel mit einer Druckstelle.', short: 'Atlas-Turm', target: { x: -15, z: 86 } },
+      { id: 'read', text: 'Oben auf dem Atlas-Turm steht ein Theodolit. Vermiss die Wüste.', short: 'Turmspitze', target: { x: -34, z: 86 } },
+      { id: 'bridge', text: 'Der Wind hat ein Planquadrat in die Dünen geschrieben. Am Südrand des Canyons liegen vier Druckstellen. Nur an einer findet eine Brücke ein Ufer.', short: 'Canyonrand', target: { x: 22, z: 52 } },
+      { id: 'needles', text: 'Im Nadelfeld zeigen riesige Kompassnadeln nicht nach Norden. Irgendwo zeigen alle in eine Linie.', short: 'Nadelfeld', target: { x: -110, z: -40 } },
+      { id: 'caravan', text: 'Hinter dem Tor im Sand schläft die Karawane. Nur sie kommt über den Konfetti-Treibsand zur Oase.', short: 'Karawanserei', target: { x: -76, z: -56 } },
+      { id: 'press', text: 'In der Druckerei der Oase liegt Ilses erste Seekarte. Auf dem Meer fehlt eine Insel.', short: 'Druckerei', target: { x: 96, z: -98 } },
+      { id: 'home', text: 'Bring die Lichtscherbe zum Leuchtturm. Das Muschelhorn (H) ruft den Fährmann.', short: 'Steg', target: { x: 0, z: 186 } },
+    ],
+    doneText: 'Die Papierwüste ist kartiert. Die Insel, die es nicht gibt, steht jetzt auf der Karte.',
+  },
+  r4_errata: {
+    region: 'r4', title: 'Fünf Druckfehler',
+    steps: [
+      { id: 'find', text: 'Der Fehlerteufel hat fünf Fehler in die Wüste gesetzt und wettet, dass du sie nicht findest. Wo etwas nicht stimmt: E drücken.' },
+      { id: 'back', text: 'Alle fünf Fehler sind angestrichen. Zurück zum Fehlerteufel am Steg.' },
+    ],
+    doneText: 'Der Fehlerteufel hat verloren und es sofort aufgeschrieben. Mit einem Fehler.',
+  },
+  r4_camel: {
+    region: 'r4', title: 'Ein Kamel aus Karten',
+    steps: [{ id: 'walk', text: 'Ein Kamel aus gefalteten Landkarten will zur Oase. In der Sonne löst es sich auf. Im Schatten wird es wieder dick.' }],
+    doneText: 'Das Kamel steht an der Tinte und trinkt. Es ist so dick wie ein Atlas.',
+  },
+  r4_lady: {
+    region: 'r4', title: 'Die Post muss weg',
+    steps: [{ id: 'walk', text: 'Die alte Dame will einen Brief zur Post bringen. Die Post ist am Steg, sagt sie. Oder war das früher?' }],
+    doneText: 'Der Fährmann hat den Brief genommen. Er wusste, wohin.',
+  },
 };

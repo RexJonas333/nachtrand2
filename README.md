@@ -2,7 +2,7 @@
 
 Ein surrealistisches Traum-Spiel im Browser. Du bist eine Kartografin mit einer Kompassrose als Gesicht. Inseln aus Erinnerungen treiben auf einem Meer aus Tinte. Was du vermisst, bleibt. Was du nicht vermisst, verschiebt sich, sobald du wegsiehst.
 
-Stand: **Phase 3 – Region 3 „Der Tanzwald“** (Version 0.4.0). Leuchtturm-Insel und die Regionen 1 bis 3 sind vom Steg bis zur Lichtscherbe durchspielbar.
+Stand: **Phase 4 – Region 4 „Die Papierwüste“** (Version 0.5.0). Leuchtturm-Insel und die Regionen 1 bis 4 sind vom Steg bis zur Lichtscherbe durchspielbar.
 
 ![Titel](docs/screenshots/titel.jpg)
 
@@ -14,6 +14,7 @@ Stand: **Phase 3 – Region 3 „Der Tanzwald“** (Version 0.4.0). Leuchtturm-I
 | ![Fischmarkt bei Flut](docs/screenshots/r2-markt.jpg) | ![Im Faltboot](docs/screenshots/r2-boot.jpg) |
 | ![Seekartenamt innen](docs/screenshots/r2-amt.jpg) | ![Auf dem Kranarm](docs/screenshots/r2-kran.jpg) |
 | ![Musikpavillon im Tanzwald](docs/screenshots/r3-kapelle.jpg) | ![Kronleuchter über dem See](docs/screenshots/r3-leuchter.jpg) |
+| ![Atlas-Canyon mit gedruckter Brücke](docs/screenshots/r4-canyon.jpg) | ![Tintenoase](docs/screenshots/r4-oase.jpg) |
 
 ## Spielen
 
@@ -45,8 +46,8 @@ Empfohlen: Chrome, Edge oder Firefox (aktuell) mit WebGL 2. Ziel ist 60 FPS auf 
 | J | Tagebuch: Aufgaben, Bewohner, Erinnerungen, Briefe, Funde |
 | E im Faltboot | Anlegen, wo ein Kai, eine Treppe oder ein Steg nah genug ist |
 | H | Muschelhorn: jederzeit zurück zum Steg |
-| F | Gewähltes Werkzeug benutzen: Messfernrohr frei, Stimmgabel anschlagen |
-| Tab | Werkzeug wechseln (Messfernrohr, Stimmgabel) |
+| F | Gewähltes Werkzeug benutzen: Messfernrohr frei, Stimmgabel anschlagen, an einer Druckstelle stempeln |
+| Tab | Werkzeug wechseln (Messfernrohr, Stimmgabel, Stempelsatz) |
 | 1–4 | Antwort im Gespräch wählen |
 | V | Ansicht wechseln (Schulter / Ich) |
 | Esc | Menü, im Gespräch: überspringen |
@@ -55,6 +56,24 @@ Empfohlen: Chrome, Edge oder Firefox (aktuell) mit WebGL 2. Ziel ist 60 FPS auf 
 | F9 | Entwicklermenü, nur mit `?debug` in der Adresse |
 
 Gamepad: linker Stick gehen, rechter Stick sehen, A springen, X benutzen, B Menü, RT rennen.
+
+## Was in Phase 4 dazukommt
+
+**Region 4: Die Papierwüste**
+- Dünen aus gefalteten Bögen, Sand mit Konfetti, Hitzeflimmern über dem Horizont, ein Atlas-Canyon quer über die Insel. Die Wüste ist eine Karte mit Planquadraten (A–H, 1–8).
+- **Der Stempelsatz** (Tab wählen, F an einer Druckstelle): Brücke, Treppe oder Laterne entstehen aus Tinte. Ein Abdruck kostet einen Tropfen, Tinte gibt es an Tintenquellen und an jedem entzündeten Leuchtfeuer. Abwaschen gibt den Tropfen zurück. An der falschen Stelle zerfällt der Druck zu Konfetti.
+- Hauptweg: Landvermesser-Geist, Treppe auf den Atlas-Turm, den Wind lesen, Brücke an der richtigen Druckstelle, Nadelfeld (alle Nadeln zeigen auf dich, irgendwo in eine Linie), Tor im Sand, die Karawane aus Zeichentischen einholen, in der Druckerei die fehlende Insel auf Ilses erste Seekarte stempeln.
+- Bewohner: Landvermesser-Geist, Fehlerteufel, Druckerin, ein Kamel aus gefalteten Karten, die alte Dame.
+- Nebenaufgaben: fünf Druckfehler finden, das Kamel durch den Schatten zur Oase führen, die alte Dame zum Steg bringen.
+- Sammeln: 12 Fundstücke, 2 Briefe, 14 Schlafsand, Nachtrand-Spur, Sternbild „Der Zirkel“, vier Geheimnisse für spätere Werkzeuge.
+
+**Für alle Regionen**
+- Druckstellen auch auf der Leuchtturm-Insel und in den Regionen 1 bis 3. Dahinter liegen vier Kartenblätter aus Ilses Atlas.
+- **Insel-Ausbauten:** zwölf Ausbauten gegen Schlafsand am Kartentisch, jeder sichtbar auf der Insel und mit Wirkung (mehr Tinte, schnelleres Boot, ruhigeres Fernrohr, Schnellreise zu Leuchtfeuern, Glockenspiel, Gewächshaus und mehr).
+- **Hinweise am Kartentisch:** drei Stufen je Rätsel (Richtung, Prinzip, Lösung), jetzt auch für Nebenaufgaben. Aufgedeckte Stufen bleiben offen. Wer acht Minuten an derselben Stelle hängt, bekommt einen kleinen Gedanken.
+- Neue Reiter am Kartentisch: „Inseln“ (Stand je Region, genauer mit Taubenschlag) und „Ausbauten“.
+- Die Karte zeigt Druckstellen. Mit dem Kartenschrank zeigt sie auch die Werkzeugzeichen der Geheimnisse.
+- Die Papierwüste wird beim Fährmann frei, sobald die dritte Lichtscherbe im Leuchtturm steckt.
 
 ## Was in Phase 3 dazukommt
 
@@ -124,8 +143,8 @@ vendor/three/         Three.js r187 (MIT-Lizenz) mit benötigten Zusatzmodulen
 src/core/             Konfiguration, Mathe/Rauschen, Eingabe, Speichern, Einstellungen
 src/worker/           Inselgenerator (Web Worker), gesteuert über Regions-Layouts
 src/world/            Höhenkarte, Gelände, Gras, Bäume, Meer, Bach, Himmel, Kollision, Texturen
-src/regions/          Region-Basis, Baukasten, Leuchtturm-Insel, Region 1, Hafenstadt mit Stadtraster, Tanzwald, Layouts
-src/systems/          Gespräche, Aufgaben, Kartografie, Laken-Tore, Faltboot, Takt
+src/regions/          Region-Basis, Baukasten, Leuchtturm-Insel, Region 1, Hafenstadt mit Stadtraster, Tanzwald, Papierwüste, Layouts
+src/systems/          Gespräche, Aufgaben, Kartografie, Laken-Tore, Faltboot, Takt, Stempelsatz
 src/actors/           Spielfigur, Bewohner, Kamera
 src/data/             Texte, Gespräche, Aufgaben
 src/render/           Bildpipeline und Nachbearbeitung
@@ -143,6 +162,7 @@ python -m http.server 8000           # in einem zweiten Fenster
 python tools/phase1_bot.py           # Playwright: spielt Intro, Region 1 und Heimweg vollständig durch
 python tools/phase2_bot.py           # Playwright: spielt die Hafenstadt vollständig durch (ca. 25 Minuten im Software-Renderer)
 python tools/phase3_bot.py           # Playwright: spielt den Tanzwald durch, Takträtsel in einer Bild-für-Bild-Simulation
+python tools/phase4_bot.py           # Playwright: Papierwüste, Stempelsatz, Druckstellen in allen Regionen, Ausbauten, Hinweise
 python tools/stadtlogik.py           # durchsucht alle Gezeiten-Zustände der Hafenstadt auf Sackgassen
 python tools/sackgassen.py           # prüft jeden erhöhten oder abgeschlossenen Ort auf einen Ausweg
 ```

@@ -8,6 +8,8 @@ const RES = 64;
 const MAPW = 1024;
 const STAMPS = { frage: { sym: '?', col: '#2a4a8a', name: 'Frage' }, schatz: { sym: '✕', col: '#9b1c1c', name: 'Schatz' }, gefahr: { sym: '!', col: '#b06010', name: 'Gefahr' }, notiz: { sym: '✎', col: '#3a2412', name: 'Notiz' } };
 
+const SYM = { boat: '⛵', fork: '♪', stamp: '✦', sail: '◭', lantern: '☀', thread: '∞', eraser: '▭' };
+
 export class MapView {
   constructor(game) {
     this.game = game;
@@ -196,7 +198,20 @@ export class MapView {
     // Ortsnamen aus Vermessung
     for (const p of R.layout.labels || []) if (this.isInked(p.x, p.z) || this.isRevealed(p.x, p.z)) { const [x, y] = this.w2m(p.x, p.z); g.font = `italic ${this.isInked(p.x, p.z) ? 19 : 16}px ${font}`; g.fillStyle = this.isInked(p.x, p.z) ? 'rgba(50,30,14,0.92)' : 'rgba(70,65,60,0.6)'; g.textAlign = 'center'; g.fillText(p.name, x, y); }
     // Geheimnisse (gesehen)
-    for (const s of R.secrets) if (S.secretsSeen[s.id]) { const [x, y] = this.w2m(s.x, s.z); g.strokeStyle = '#5a3d1e'; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, 8, 0, 6.28); g.stroke(); g.font = '12px Georgia'; g.fillStyle = '#5a3d1e'; g.fillText('?', x, y + 4); }
+    const cab = !!this.game.save.data.upgrades.cabinet;
+    for (const s of R.secrets) {
+      const seen = S.secretsSeen[s.id], known = seen || (cab && R.isStable(s.x, s.z));
+      if (!known) continue;
+      const [x, y] = this.w2m(s.x, s.z); g.strokeStyle = '#5a3d1e'; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, 8, 0, 6.28); g.stroke();
+      g.font = '12px Georgia'; g.fillStyle = '#5a3d1e'; g.textAlign = 'center'; g.fillText(cab ? (SYM[s.tool] || '?') : '?', x, y + 4);
+    }
+    // Druckstellen (Rahmen) – gesehen, betreten oder bedruckt
+    for (const sp of R.printSpots || []) {
+      if (!(S.prints?.[sp.id] || S.secretsSeen['print_' + sp.id] || this.isRevealed(sp.x, sp.z))) continue;
+      const [x, y] = this.w2m(sp.x, sp.z);
+      g.strokeStyle = S.prints?.[sp.id] ? '#2a2458' : 'rgba(42,36,88,0.6)'; g.lineWidth = 1.6; g.strokeRect(x - 5, y - 5, 10, 10);
+      if (S.prints?.[sp.id]) { g.fillStyle = 'rgba(42,36,88,0.7)'; g.fillRect(x - 3, y - 3, 6, 6); }
+    }
     // Kartensiegel: Bleistiftkreise um noch nicht gefundene Dinge
     if (S.seal) {
       g.strokeStyle = 'rgba(60,55,50,0.6)'; g.lineWidth = 1.2; g.setLineDash([3, 3]);

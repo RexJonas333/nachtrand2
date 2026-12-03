@@ -1,7 +1,7 @@
 // Titelbild, Pausenmenü, Einstellungen, Steuerung, Tagebuch, Auswahlfenster und Fehlerbericht.
 import { VERSION, DEBUG } from '../core/config.js';
 import { PRESETS, PRESET_ORDER } from '../core/save.js';
-import { LETTERS, MEMORIES, TRACES, HINTS, R1_FINDS, R2_FINDS, R3_FINDS, BEACH_POOL, DECISIONS } from '../data/texts.js';
+import { LETTERS, MEMORIES, TRACES, HINTS, R1_FINDS, R2_FINDS, R3_FINDS, R4_FINDS, BEACH_POOL, DECISIONS, SHEETS, UPGRADES } from '../data/texts.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -159,7 +159,9 @@ export class Menus {
         ['radiererin', 'Die Radiererin', 'Ein Mädchen im gelben Regenmantel. Radiert aus, was wehtut.'],
         ['dirigent', 'Der Eulen-Dirigent', 'Im Frack, mit Zylinder. Dirigiert auch, wenn keiner spielt.'], ['mauerblume', 'Die Mauerblume', 'Wächst an der alten Gartenmauer. Wird rot bis in die Wurzeln.'],
         ['cricket', 'Die Geigen-Grille', 'Saß unter Glas, weil sie zu schön gespielt hat.'], ['owl', 'Die Kontrabass-Eule', 'Übt am liebsten im Moor, dort klingt es so schön dumpf.'], ['woodpecker', 'Der Trommel-Specht', 'Klopfte jahrelang an einen Baum, der nicht antwortete.'],
-        ['schuhe', 'Zwei Tanzschuhe', 'Schwarz, blank, Schnürsenkel aus Tauwerk. Warten auf jemanden.'], ['kerze', 'Die Kerze', 'Brannte seit dem letzten Ball und wollte endlich ausgehen.']];
+        ['schuhe', 'Zwei Tanzschuhe', 'Schwarz, blank, Schnürsenkel aus Tauwerk. Warten auf jemanden.'], ['kerze', 'Die Kerze', 'Brannte seit dem letzten Ball und wollte endlich ausgehen.'],
+        ['geist', 'Der Landvermesser', 'Ein Geist aus Nebel und Messing. Zählt, damit er nicht verschwindet.'], ['fehlerteufel', 'Der Fehlerteufel', 'Wohnt in jedem Buch. Versteckt sich im Komma, wenn jemand korrekturliest.'],
+        ['druckerin', 'Die Druckerin', 'Schwarze Hände, grüner Augenschirm. Druckt seit Jahren dieselbe Seekarte.'], ['kamel', 'Das Kamel aus Karten', 'Höcker mit Gebirge, Hals mit Fluss. Wird in der Sonne dünn wie Pauspapier.']];
       body = `<div class="entry"><i class="ic" style="background:#1b1a22"></i><div><b>Der Fährmann</b><br>Rudert. Weiß nicht, von wo.</div></div>` + P.map(([id, n, t]) => S.met[id] ? `<div class="entry"><i class="ic"></i><div><b>${n}</b><br>${t}</div></div>` : `<div class="entry unknown"><i class="ic"></i><div>Noch nicht getroffen.</div></div>`).join('');
     }
     if (tab === 'erinnerungen') {
@@ -169,7 +171,7 @@ export class Menus {
       if (dec.length) body += '<h3>Entscheidungen</h3>' + dec.map(([id, c]) => `<div class="entry"><i class="ic" style="background:${c === 'keep' ? '#b07a3a' : '#c8c8c8'}"></i><div><b>${esc(DECISIONS[id].title)}</b> <small>(${c === 'keep' ? 'behalten' : 'losgelassen'})</small><br>${esc(c === 'keep' ? DECISIONS[id].scene : 'Ausradiert. Wo die Erinnerung war, ist jetzt ein heller Fleck auf der Karte.')}</div></div>`).join('');
       const tr = Object.entries(TRACES).filter(([id]) => S.traces[id]);
       if (tr.length) body += '<h3>Nachtrand-Spuren</h3>' + tr.map(([, t]) => `<div class="entry"><i class="ic" style="background:#c89a52"></i><div><b>${esc(t.name)}</b><br>${esc(t.text)}</div></div>`).join('');
-      const CON = { r1: ['Die Wäscheklammer', 'Sechs Sterne über dem Leinenhügel.'], r2: ['Der Anker', 'Sieben Sterne über dem Hafen, sichtbar nur, wenn der Regen eine Lücke lässt.'], r3: ['Die Geige', 'Acht Sterne über dem Tanzwald. Der Bogen liegt quer über dem Mammutbaum.'] };
+      const CON = { r1: ['Die Wäscheklammer', 'Sechs Sterne über dem Leinenhügel.'], r2: ['Der Anker', 'Sieben Sterne über dem Hafen, sichtbar nur, wenn der Regen eine Lücke lässt.'], r3: ['Die Geige', 'Acht Sterne über dem Tanzwald. Der Bogen liegt quer über dem Mammutbaum.'], r4: ['Der Zirkel', 'Sieben Sterne über der Papierwüste. Eine Spitze steht immer still, die andere zieht den Kreis.'] };
       const got = Object.keys(CON).filter(k => S.constellations[k]);
       if (got.length) body += '<h3>Sternbilder</h3>' + got.map(k => `<div class="entry"><i class="ic" style="background:#6080c0"></i><div><b>${CON[k][0]}</b><br>${CON[k][1]}</div></div>`).join('');
     }
@@ -178,10 +180,12 @@ export class Menus {
     }
     if (tab === 'funde') {
       const R = g.region;
-      const rf = R && R.id === 'r1' ? R1_FINDS : R && R.id === 'r2' ? R2_FINDS : R && R.id === 'r3' ? R3_FINDS : [];
+      const rf = { r1: R1_FINDS, r2: R2_FINDS, r3: R3_FINDS, r4: R4_FINDS }[R?.id] || [];
       body = rf.length ? `<h3>${R.name}</h3>` + rf.map(f => g.save.region(R.id).finds[f.id] ? `<div class="entry"><i class="ic"></i><div><b>${esc(f.name)}</b><br>${esc(f.text)}</div></div>` : '<div class="entry unknown"><i class="ic"></i><div>Noch nicht gefunden.</div></div>').join('') : '';
       const beach = BEACH_POOL.filter(b => S.beachFound[b.id]);
       body += `<h3>Strandgut der Leuchtturm-Insel</h3>` + (beach.length ? beach.map(b => `<div class="entry"><i class="ic" style="background:#7fb6e0"></i><div><b>${esc(b.name)}</b><br>${esc(b.text)}</div></div>`).join('') : '<p class="hint">Jede Nacht spült das Meer etwas an.</p>');
+      const sh = Object.entries(SHEETS).filter(([id]) => S.sheets?.[id]);
+      body += `<h3>Kartenblätter (${sh.length} / ${Object.keys(SHEETS).length})</h3>` + (sh.length ? sh.map(([, t]) => `<div class="entry"><i class="ic" style="background:#8a80ff"></i><div><b>${esc(t.title)}</b><br>${esc(t.text)}</div></div>`).join('') : '<p class="hint">Druckstellen gibt es auch in früheren Regionen und auf der Leuchtturm-Insel. Dahinter liegen Seiten aus Ilses Atlas.</p>');
       body += `<p class="hint">Schlafsand: ${S.sand}</p>`;
     }
     this.journal.innerHTML = `<div class="paper"><h2>Tagebuch</h2><p class="hint">Tag ${1 + (S.day || 0)} · ${g.region ? g.region.name : ''}</p>
@@ -202,24 +206,49 @@ export class Menus {
   }
   hidePaper() { this.journal.classList.add('hidden'); }
 
-  // Kartentisch im Wärterhäuschen: Archipel-Übersicht und Hinweise
+  // Kartentisch im Wärterhäuschen: Archipel-Übersicht, Hinweise (drei Stufen je Rätsel), Inseln und Ausbauten
   showMapTable(tab = 'archipel') {
     const g = this.game, S = g.save.data;
     let body = '';
+    const RN = { hub: 'Leuchtturm-Insel', r1: 'Wäscheleinen-Weiden', r2: 'Hafenstadt bei Ebbe', r3: 'Tanzwald', r4: 'Papierwüste' };
     if (tab === 'archipel') {
       body = `<canvas id="archCanvas" width="640" height="420" style="width:100%;margin-top:8px"></canvas><p class="hint">Die Leuchtturm-Insel liegt in der Mitte. Bekannte Inseln sind gezeichnet, die anderen noch Nebel.</p>`;
-    } else {
-      const H = Object.values(HINTS).flat().filter(h => h.when(g.quests));
-      body = H.length ? H.map(h => `<h3>${esc(h.title)}</h3>${h.steps.map((st, i) => `<button class="hintBtn" data-h="${h.id}:${i}">${i === 0 ? 'Richtung' : i === 1 ? 'Prinzip' : 'Lösung'} zeigen</button><p class="hidden" id="h_${h.id}_${i}">${esc(st)}</p>`).join('')}`).join('') : '<p class="hint">Gerade gibt es kein Rätsel, an dem du festhängst. Oder du hast es noch nicht gefunden.</p>';
+    } else if (tab === 'hinweise') {
+      const lvl = id => S.hints?.[id] ?? 0;
+      const groups = Object.entries(HINTS).map(([rid, list]) => [rid, list.filter(h => h.when(g.quests))]).filter(([, l]) => l.length);
+      body = groups.length ? '<p class="hint">Jede Stufe verrät mehr: erst die Richtung, dann das Prinzip, zuletzt die Lösung. Aufgedeckte Stufen bleiben offen.</p>' + groups.map(([rid, list]) => `<h3>${RN[rid] || rid}</h3>` + list.map(h => {
+        const n = lvl(h.id);
+        const shown = h.steps.slice(0, n).map((st, i) => `<p class="hintStep"><b>${['Richtung', 'Prinzip', 'Lösung'][i]}:</b> ${esc(st)}</p>`).join('');
+        const next = n < h.steps.length ? `<button class="hintBtn" data-h="${h.id}">${['Richtung', 'Prinzip', 'Lösung'][n]} zeigen</button>` : '';
+        return `<div class="hintBox"><b>${esc(h.title)}</b>${shown}${next}</div>`;
+      }).join('')).join('') : '<p class="hint">Gerade gibt es kein Rätsel, an dem du festhängst. Oder du hast es noch nicht gefunden.</p>';
+    } else if (tab === 'inseln') {
+      if (!S.upgrades.dovecote) body = '<p class="hint">Ohne Brieftauben weißt du nur, was du selbst gesehen hast. Mit einem Taubenschlag (Ausbau) bringen sie dir Nachricht von allen Inseln.</p>';
+      body += ['r1', 'r2', 'r3', 'r4'].filter(id => S.known[id]).map(id => {
+        const R = S.regions[id] || {}, n = o => Object.keys(o || {}).length;
+        const letters = Object.entries(LETTERS).filter(([, l]) => l.region === id), gotL = letters.filter(([k]) => S.letters[k]).length;
+        const fin = n(R.finds), sur = n(R.surveyed), bea = n(R.beacons);
+        const dv = !!S.upgrades.dovecote;
+        const line = (a, b, label) => `${label}: ${a}${dv ? ' / ' + b : ''}`;
+        return `<div class="entry"><i class="ic" style="background:${S.shardsPlaced[id] ? '#ffd890' : '#8a6d45'}"></i><div><b>${RN[id]}</b><br><small>${[line(fin, 12, 'Fundstücke'), line(gotL, 2, 'Briefe'), line(sur, 3, 'Vermessen'), line(bea, 4, 'Leuchtfeuer'), `Erinnerung ${S.memories[id] ? '✓' : dv ? 'fehlt' : '–'}`, `Sternbild ${S.constellations[id] ? '✓' : dv ? 'fehlt' : '–'}`, `Spur ${S.traces[id] ? '✓' : dv ? 'fehlt' : '–'}`, `Kartenblatt ${S.sheets?.[id] ? '✓' : dv ? 'fehlt' : '–'}`].join(' · ')}</small></div></div>`;
+      }).join('');
+    } else if (tab === 'ausbau') {
+      body = `<p class="hint">Schlafsand: <b>${S.sand}</b>. Jeder Ausbau steht danach sichtbar auf der Insel.</p>` + UPGRADES.map(u => {
+        const has = !!S.upgrades[u.id], can = S.sand >= u.cost;
+        return `<div class="entry ${has ? '' : can ? '' : 'unknown'}"><i class="ic" style="background:${has ? '#d0a040' : '#8a6d45'}"></i><div><b>${esc(u.name)}</b> <small>${has ? '(gebaut)' : u.cost + ' Schlafsand'}</small><br>${esc(u.text)}${has ? '' : `<br><button class="hintBtn" data-u="${u.id}" ${can ? '' : 'disabled style="opacity:.5"'}>Bauen</button>`}</div></div>`;
+      }).join('');
     }
+    const tabs = { archipel: 'Archipel', hinweise: 'Hinweise', inseln: 'Inseln', ausbau: 'Ausbauten' };
     this.journal.innerHTML = `<div class="paper"><h2>Kartentisch</h2>
-      <div class="tabs"><button data-t="archipel" class="${tab === 'archipel' ? 'on' : ''}">Archipel</button><button data-t="hinweise" class="${tab === 'hinweise' ? 'on' : ''}">Hinweise</button></div>
+      <div class="tabs">${Object.entries(tabs).map(([k, v]) => `<button data-t="${k}" class="${tab === k ? 'on' : ''}">${v}</button>`).join('')}</div>
       ${body}<div class="btnRow"><button class="btn" data-a="close">Schließen</button></div></div>`;
     this.journal.classList.remove('hidden');
     this.journal.onclick = e => {
-      if (e.target.dataset.t) this.showMapTable(e.target.dataset.t);
-      if (e.target.dataset.h) { const [id, i] = e.target.dataset.h.split(':'); this.journal.querySelector(`#h_${id}_${i}`).classList.remove('hidden'); e.target.remove(); this.game.audio.play('paper'); }
-      if (e.target.dataset.a === 'close') this.game.closePanels();
+      const d = e.target.dataset;
+      if (d.t) this.showMapTable(d.t);
+      if (d.h) { (S.hints ||= {})[d.h] = (S.hints[d.h] || 0) + 1; this.game.audio.play('paper'); this.game.persist(); this.showMapTable('hinweise'); }
+      if (d.u) { if (this.game.buyUpgrade(d.u)) this.showMapTable('ausbau'); }
+      if (d.a === 'close') this.game.closePanels();
     };
     if (tab === 'archipel') this.drawArchipelago(this.journal.querySelector('#archCanvas'), S);
   }

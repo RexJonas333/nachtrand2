@@ -301,7 +301,7 @@ export class Player {
         const n = hf.normal(this.position.x, this.position.z, this.climbN);
         if (n.y < PHYS.slopeLimit) {
           const into = -(n.x * dx + n.z * dz) * mlen;
-          if (into > 0.35 && this.stamina > 8 && n.y > 0.12) { this.mode = 'climb'; this.game.audio.play('grab'); return; }
+          if (into > 0.35 && this.stamina > 8 && n.y > 0.12 && !this.game.region?.noClimb?.(this.position.x, this.position.z)) { this.mode = 'climb'; this.game.audio.play('grab'); return; }
           // Nicht einfach hochlaufen: Anteil gegen den Hang entfernen, dann abrutschen
           const nl = Math.hypot(n.x, n.z) || 1, nx = n.x / nl, nz = n.z / nl;
           const vd = this.vel.x * nx + this.vel.z * nz;

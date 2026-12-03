@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Region, V3 } from './region.js';
 import { R1 } from './layouts.js';
-import { buildPier, buildBeacon, buildSurvey, buildLadder, buildItem, buildSand, buildSecret, buildHouse, updateWindows } from './kit.js';
+import { buildPier, buildBeacon, buildSurvey, buildLadder, buildItem, buildSand, buildSecret, buildHouse, updateWindows, buildPerch } from './kit.js';
 import { SheetField, WINDS } from '../systems/sheets.js';
 import { NPC, humanoid, scarecrowModel, cowModel, henModel, crowModel } from '../actors/npc.js';
 import { makeRockGeo, makeTreeType } from '../world/vegetation.js';
@@ -42,6 +42,7 @@ export class Wascheleinen extends Region {
     this.buildResidents();
     this.buildCollectibles();
     this.buildSecrets();
+    buildPerch(this, { id: 'heuschober', x: -46, z: 136, h: 8, r: 3, mat: this.mats.thatch, dx: 14, label: 'Heu', hint: 'Der höchste Heuschober im Land. Oben liegt etwas Helles. Hinauf kommt man nur mit einer Treppe.' });
     this.buildDoor();
     this.buildFarLighthouse();
     this.updaters.push((dt, t, cam, player) => {

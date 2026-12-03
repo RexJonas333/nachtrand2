@@ -7,7 +7,7 @@ export const HUB = {
   base: { h: 2.5, amp: 4, amp2: 2 },
   cliffRise: 8, cliffRidge: 5, terrace: 0.8,
   hills: [{ x: 0, z: -24, r: 46, h: 9 }],
-  flatten: [{ x: 0, z: -26, r: 11 }, { x: -26, z: 6, r: 9 }, { x: -30, z: 32, r: 8 }],
+  flatten: [{ x: 0, z: -26, r: 11 }, { x: -26, z: 6, r: 9 }, { x: -30, z: 32, r: 8 }, { x: -46, z: -30, r: 12 }],
   meadows: [{ x: -30, z: 30, r: 30 }],
   forests: [{ x: 50, z: -40, r: 30, density: 0.6, mix: [0.3, 0.2, 0.5] }],
   trees: { groves: 0.25 },
@@ -18,7 +18,7 @@ export const HUB = {
     [[5, 76], [34, 66], [62, 50]],
     [[-14, 26], [-28, 30]],
   ],
-  keepClear: [[6, 96, 12], [0, -26, 13], [-26, 6, 11], [-30, 32, 10], [62, 50, 26]],
+  keepClear: [[6, 96, 12], [0, -26, 13], [-26, 6, 11], [-30, 32, 10], [62, 50, 26], [-46, -30, 14], [-16, 12, 4], [12, 90, 5], [-40, 18, 4]],
   pier: { x: 6, angle: Math.PI / 2 },            // zeigt nach Süden (+z)
   tower: { x: 0, z: -26, r: 6.2, floors: 8, floorH: 3.2 },
   noGrass: [[0, -26, 7.6], [-26, 6, 4.4]],
@@ -57,7 +57,7 @@ export const R1 = {
   ],
   keepClear: [
     [-14, 176, 12], [-12, 22, 10], [-6, 0, 10], [26, 58, 13], [52, 44, 10], [-92, 40, 16], [26, -104, 18], [-26, 82, 18],
-    [-60, 110, 6], [150, -110, 12], [70, -48, 8], [20, -78, 10], [10, -150, 10], [-150, -100, 8], [0, 150, 6],
+    [-60, 110, 6], [150, -110, 12], [70, -48, 8], [20, -78, 10], [10, -150, 10], [-150, -100, 8], [0, 150, 6], [-40, 136, 12],
   ],
   flatten: [{ x: 26, z: 58, r: 8 }, { x: 26, z: -104, r: 15 }, { x: -26, z: 82, r: 12 }, { x: -60, z: 110, r: 4 }, { x: 20, z: -78, r: 7 }],
   pier: { x: -14, angle: Math.PI / 2 },
@@ -198,5 +198,59 @@ export const R3 = {
   labels: [
     { x: 0, z: 70, name: 'Kronleuchter-Lichtung' }, { x: -112, z: 52, name: 'Seerosen-Moor' }, { x: 104, z: 10, name: 'Mammutbaum' },
     { x: 0, z: -146, name: 'Pavillon im See' }, { x: -44, z: 62, name: 'Spieluhrturm' }, { x: 8, z: 150, name: 'Allee' },
+  ],
+};
+
+// Region 4: Die Papierwüste. Dünen aus gefalteten Bögen, Sand aus Konfetti, Hitzeflimmern.
+// Süden: Steg, Dünenmeer mit dem Lager des Landvermessers und dem Atlas-Turm. Quer über die Insel: der Atlas-Canyon.
+// Nordwesten: Nadelfeld mit der Karawanserei. Nordosten: Tintenoase auf einem Tafelberg, rundum Konfetti-Treibsand.
+// Planquadrate: Buchstaben A–H von Westen nach Osten (je 50 m ab x = -200), Zahlen 1–8 von Norden nach Süden (je 50 m ab z = -200).
+export const R4 = {
+  id: 'r4', name: 'Papierwüste', seed: 4401, radius: 206, desert: true,
+  coast: { steep: 20, gentle: 44, steepAngle: -Math.PI / 2, warp: 18, lobes: 4 },
+  base: { h: 6.2, amp: 2.6, amp2: 1.0, freq: 0.005 },
+  cliffRise: 5, cliffRidge: 2, terrace: 0.15,
+  dunes: [
+    { x: 10, z: 112, r: 120, amp: 5.5, freq: 0.05, dir: 0.5 },
+    { x: -120, z: -40, r: 80, amp: 2.4, freq: 0.07, dir: 1.0 },
+    { x: 10, z: -110, r: 60, amp: 3.0, freq: 0.06, dir: 0.2 },
+  ],
+  basins: [{ x: 110, z: -80, r: 76, h: 3.4, inner: { r: 45, h: 7.6 } }],
+  ponds: [{ x: 118, z: -88, r: 8, level: 7.0, depth: 2.2 }],
+  canyons: [{ pts: [[-240, 44], [-150, 40], [-70, 36], [0, 34], [70, 30], [150, 34], [240, 30]], width: 26, floor: 1.6, wall: 1.6 }],
+  forests: [], trees: { groves: 0, scale: 1 }, flowers: 0, rockiness: 0.12,
+  paths: [
+    [[0, 186], [4, 168], [8, 150], [0, 128], [-14, 106], [-20, 90]],          // Steg -> Lager -> Atlas-Turm
+    [[8, 150], [20, 128], [24, 96], [22, 70]],                                 // Lager -> Druckstelle E6 am Canyon
+    [[22, 8], [0, -10], [-40, -30], [-74, -50]],                               // Canyon Nord -> Nadelfeld / Karawanserei
+  ],
+  flatten: [
+    { x: 6, z: 150, r: 14 }, { x: -26, z: 86, r: 26 }, { x: 52, z: 104, r: 24 }, { x: -78, z: -56, r: 14 },
+    { x: -124, z: -88, r: 9 }, { x: 96, z: -98, r: 12, h: 7.6 }, { x: 134, z: -92, r: 5, h: 7.6 },
+  ],
+  keepClear: [[0, 186, 14], [6, 150, 16], [-34, 86, 18]],
+  noGrass: [],
+  pier: { x: 0, angle: Math.PI / 2 },
+
+  // ---- Orte für Bauten und Logik ----
+  camp: { x: 6, z: 150 },                     // Lager des Landvermesser-Geists
+  tower: { x: -34, z: 86, ledge: { x: -15, z: 86 } },   // Atlas-Turm und Bücherstapel mit Druckstelle
+  windField: { x: 52, z: 104, r: 22 },        // hier schreibt der Wind die Koordinaten in den Sand
+  canyonSpots: [{ x: -130 }, { x: -70, stairs: true }, { x: 22, right: true }, { x: 76 }],
+  needles: { p0: [-130, -30], dir: [0.879, -0.476], ts: [0, 10, 21, 29, 40], gateT: 54 },
+  serai: { x: -76, z: -56 },                  // Karawanserei (Tor im Sand)
+  route: [[-70, -56], [-40, -62], [0, -70], [38, -78], [84, -80]],
+  oasis: { x: 110, z: -80, r: 45, quick: [44, 76] },
+  press: { x: 96, z: -98 },
+  waterTower: { x: 134, z: -92 },
+  bigNeedle: { x: -124, z: -88 },
+  shortcut: { from: [110, -42], to: [110, -2] },
+  lady: { x: -20, z: 4 },
+  camel: { x: 44, z: 0 },
+  devil: { x: 20, z: 176 },
+  starStone: { x: 64, z: 158 },
+  labels: [
+    { x: 30, z: 120, name: 'Dünenmeer' }, { x: -10, z: 34, name: 'Atlas-Canyon' }, { x: -110, z: -60, name: 'Nadelfeld' },
+    { x: 110, z: -130, name: 'Tintenoase' }, { x: 40, z: -50, name: 'Konfetti-Treibsand' },
   ],
 };

@@ -259,6 +259,48 @@ Ziel waren 400 Draw-Calls. Nicht erreicht: Jede tanzende Planke, Seerose und jed
 - Draw-Calls im Tanzwald über dem Ziel (siehe oben). Abhilfe für später: tanzende Teile als InstancedMesh pro Gruppe.
 - Takträtsel sind in der Simulation geprüft, nicht mit echter Tastatur und echter Bildrate. Bei Ruckeln (unter 20 Bildern pro Sekunde) kann der Walzer schwer werden. Dafür gibt es „Takt langsamer“.
 
+## Phase 4 – Region 4 „Die Papierwüste“ (erledigt, 03.12.2026)
+
+### Neu
+
+- **Stempelsatz** (`src/systems/stamp.js`): Werkzeug für die F-Taste. Druckstellen sind Rahmen aus Tinte im Boden mit Planquadrat. Je Druckstelle ist festgelegt, welche Form dort hält (Brücke mit Ziel, Treppe mit Ziel, Laterne mit Lichtradius). Alles andere zerfällt zu Konfetti, der Tropfen ist weg. Tinte: 3 Tropfen (+1 Tintenbrunnen, +1 Tintenzisterne), Nachfüllen an Tintenquellen, an jedem entzündeten Leuchtfeuer und mit Zisterne auch am Muschelhorn. Abdrücke werden gespeichert und beim Laden wieder aufgebaut. Abwaschen gibt den Tropfen zurück. Treppen haben oben einen Absatz, damit man sicher auf die Kante tritt.
+- **Region 4** (`src/regions/r4.js`, Layout `R4`): Dünen, Atlas-Canyon mit senkrechten Wänden, Treibsand-Senke um einen Tafelberg (Generator: `dunes`, `canyons`, `basins`, `desert`). Papier ist zu glatt zum Klettern (`noClimb`). Eigene Geländetexturen (Papiersand, Atlanten-Schichten, Packpapierwege), Hitzeflimmern im Nachbearbeitungsschritt, Schreibmaschinen-Musik.
+- Hauptweg mit fünf Rätseln: Übungslaterne beim Geist, Treppe auf den Atlas-Turm und vermessen (der Wind schreibt „E 6“ in den Sand), Brücke an E6 (B6, C6, F5 tragen keine Brücke), Nadelfeld (fünf Nadeln auf einer Linie zeigen auf die Figur; nur am Ende der Linie zeigen alle gleich), Karawane einholen (Glocke in der Karawanserei, Tische auf Beinen, langsamer als Rennen), Laterne auf die Seekarte in der Druckerei.
+- Nebenaufgaben: fünf Druckfehler (Fehlerteufel), Kamel aus Karten (löst sich in der Sonne auf, erholt sich im Schatten von Schirmen und Palmen), alte Dame.
+- **Druckstellen in früheren Regionen**: Möwenfels (Leuchtturm-Insel, Treppe), Heuschober (Region 1, Treppe), Kai-Inselchen (Region 2, Brücke), Inselchen mit Bank (Region 3, Brücke). Lohn: je ein Kartenblatt und 10 Schlafsand. Die alten Geheimnis-Schilder „Kai-Inselchen“ und „Inselchen mit Bank“ sind durch diese Druckstellen ersetzt.
+- **Insel-Ausbauten** (`UPGRADES` in `texts.js`, Bau in `hub.js`): zwölf Ausbauten von 20 bis 60 Schlafsand, zusammen 475. Wirkungen: Strandlaternen (Strandgut im Kompass), Treibgut-Rechen, Tintenbrunnen, Resonanzkasten (+2 s Stimmgabel), Bootswerkstatt (+25 % Boot), Linsenschleiferei (halbes Schwanken beim Vermessen), Taubenschlag (Stand aller Inseln), Kartenschrank (Werkzeugzeichen der Geheimnisse auf der Karte), Tintenzisterne, Gewächshaus (Schlafsand je kartierter Region pro Nacht), Glockenspiel (Lieder der Sternbilder, jedes neue Lied 6 Schlafsand), Signalmast (Fährmann fährt direkt zu Leuchtfeuern).
+- **Hinweissystem**: Kartentisch mit Reitern Archipel, Hinweise, Inseln, Ausbauten. Hinweise nach Region gruppiert, drei Stufen, aufgedeckte Stufen bleiben gespeichert (`save.hints`). Neue Hinweise für Nebenaufgaben in den Regionen 1 bis 3. Nach acht Minuten am selben Schritt erscheint einmal die Richtung als Gedanke.
+- Karte: Druckstellen als Rahmen, Planquadrat-Gitter in Region 4.
+- Hub: Horizont mit Papierdünen und Riesennadel, Vitrine mit Druckpresse und leuchtender Inselkarte.
+- Kollision: Colliders mit `noPush` tragen nur und schieben nicht (kniende Tische der Karawane).
+
+### Fehler gefunden und behoben
+
+- Der Treibsand lag zuerst nicht tief genug, weil der Klippenanstieg im Norden danach noch Höhe dazugab. Senken werden jetzt ganz am Schluss gezogen, der Tafelberg der Oase steckt in der Senke.
+- Treppen endeten in der Canyonwand, weil das Gelände dort steiler ansteigt als eine gerade Treppe. Lösung: Atlantenpfeiler in Randhöhe an den Treppenstellen.
+- Rampen, die in einen Sockel hineinlaufen, wurden vom Sockel weggeschoben. Treppen enden jetzt vor dem Hindernis, ein Absatz führt hinauf.
+- Die Karawane fing nur in Echtzeit an zu laufen (Zeitgeber außerhalb des Spieltakts). Start jetzt über die Spielzeit.
+- Auf dem Hang der Oase blockierten die angekommenen Tische den Weg. Sie knien jetzt und schieben nicht.
+
+### Tests
+
+- `tools/phase4_bot.py`: spielt die Papierwüste vom Steg bis zur Lichtscherbe, prüft Fehldrucke, Abwaschen, Treibsand, Kamel, Druckfehler, alle Vermessungen, Sammeln, Hinweisstufen, Ausbauten, Glockenspiel und die Druckstellen auf der Leuchtturm-Insel und in den Regionen 1 bis 3.
+- `tools/sackgassen.py`: 7 weitere Orte in der Papierwüste.
+- Stand 03.12.2026: phase4_bot 73 von 73 Prüfungen bestanden, Sackgassen-Test bestanden, phase3_bot, phase2_bot und phase1_bot ohne Fehler, Syntaxprüfung ok.
+- `tools/r4_shots.py`: Bilder der Papierwüste für die README.
+
+### Leistung (Qualität hoch, Ankunft am Steg)
+
+| Ort | Draw-Calls | Dreiecke (alle Durchgänge) |
+|---|---|---|
+| Steg Papierwüste | 549 | 2,1 Mio. |
+
+### Risiken
+
+- Draw-Calls über dem Ziel von 400 (wie im Tanzwald).
+- Die Karawane und das Kamel sind in der Simulation geprüft. Mit echter Tastatur kann das Aufspringen auf die fahrenden Tische knifflig sein. Wer direkt nach dem Läuten aufsteigt, kommt noch ohne Sprung hinauf, weil die Tische erst langsam aufstehen.
+- Der Canyongrund hat als Ausweg die Mündungen zum Strand und eine Treppen-Druckstelle. Ohne Tinte bleibt nur der Weg zur Mündung oder das Muschelhorn.
+
 ## Nächste Phase
 
-Phase 4 laut Masterplan – Region 4: Stempelsatz mit Druckstellen in allen bisherigen Regionen, Insel-Ausbauten gegen Schlafsand, Hinweissystem am Kartentisch.
+Phase 5 laut Masterplan – Region 5: Jahreszeiten-System mit vier vollständigen Licht- und Wetterprofilen, Kartensegel, Wendung 1.

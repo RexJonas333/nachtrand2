@@ -74,7 +74,8 @@ export class Cartography {
     s.sp.landmarks.forEach((l, i) => {
       const f = this.flags[i];
       const a = s.t * (0.7 + i * 0.13);
-      f.position.copy(l._base).add(V3(Math.sin(a) * 2.2, Math.sin(a * 1.7) * 1.2, Math.cos(a * 0.8) * 2.2));
+      const w = g.save.data.upgrades.lens ? 0.5 : 1;   // Linsenschleiferei: ruhigeres Fadenkreuz
+      f.position.copy(l._base).add(V3(Math.sin(a) * 2.2 * w, Math.sin(a * 1.7) * 1.2 * w, Math.cos(a * 0.8) * 2.2 * w));
       f.material.opacity = s.done ? 0.3 : i < s.idx ? 0.25 : i === s.idx ? 0.95 : 0.5;
       f.material.color.set(i < s.idx ? 0x80ff90 : 0xff6040);
     });

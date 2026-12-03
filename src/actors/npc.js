@@ -433,3 +433,63 @@ export function candleModel() {
   root.scale.setScalar(2.2);
   return { root, body, head, flame };
 }
+
+// ---- Region 4: Papierwüste ----
+// Der Geist eines Landvermessers: durchscheinend, Mütze mit Schirm, Messlatte über der Schulter
+export function surveyorGhostModel() {
+  const m = humanoid({ coat: 0xbcd0e0, legs: 0xa8bccc, skin: 0xd8e4ee, hunch: 0.08 });
+  const ghost = new THREE.MeshStandardMaterial({ color: 0xcfe0f0, emissive: 0x6a90c0, emissiveIntensity: 0.45, transparent: true, opacity: 0.55, roughness: 0.6, depthWrite: false });
+  m.root.traverse(o => { if (o.isMesh) { o.material = ghost; o.castShadow = false; } });
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.08, 14), ghost); cap.position.y = 0.13; m.head.add(cap);
+  const brim = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.012, 0.1), ghost); brim.position.set(0, 0.1, 0.12); m.head.add(brim);
+  const rod = new THREE.Mesh(new THREE.BoxGeometry(0.04, 2.2, 0.04), new THREE.MeshStandardMaterial({ color: 0xd84a3a, emissive: 0x803020, emissiveIntensity: 0.4, transparent: true, opacity: 0.7 }));
+  rod.position.set(0, -0.3, 0.05); rod.rotation.z = 0.15; m.arms[1].sh.add(rod);
+  for (let k = 0; k < 5; k++) { const w = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.2, 0.045), new THREE.MeshStandardMaterial({ color: 0xf0f0f0, transparent: true, opacity: 0.7 })); w.position.y = -1.2 + k * 0.44; rod.add(w); }
+  m.ghost = ghost;
+  return m;
+}
+
+// Der Fehlerteufel: klein, rot, mit Bleistift-Schwanz und Radiergummi-Hörnchen
+export function devilModel() {
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  const red = M(0xb83a2a, 0.6), dark = M(0x2a1a1a, 0.5);
+  const torso = new THREE.Mesh(new THREE.SphereGeometry(0.22, 14, 12), red); torso.scale.set(1, 1.2, 0.9); torso.position.y = 0.45; torso.castShadow = true; body.add(torso);
+  const head = new THREE.Group(); head.position.y = 0.82; body.add(head);
+  const sk = new THREE.Mesh(new THREE.SphereGeometry(0.17, 14, 12), red); sk.castShadow = true; head.add(sk);
+  for (const s of [-1, 1]) {
+    const horn = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.14, 8), M(0xe88a9a, 0.8)); horn.position.set(s * 0.09, 0.15, 0); horn.rotation.z = -s * 0.35; head.add(horn);
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 6), M(0xfff0c0, 0.3, { emissive: 0xffe080, emissiveIntensity: 0.8 })); eye.position.set(s * 0.06, 0.03, 0.14); head.add(eye);
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.03, 0.3, 6), dark); leg.position.set(s * 0.09, 0.15, 0); body.add(leg);
+    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.025, 0.28, 6), red); arm.position.set(s * 0.24, 0.5, 0.02); arm.rotation.z = s * 0.7; body.add(arm);
+  }
+  const grin = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.01, 4, 10, Math.PI), dark); grin.position.set(0, -0.04, 0.15); grin.rotation.z = Math.PI; head.add(grin);
+  const tail = new THREE.Group(); tail.position.set(0, 0.35, -0.18); body.add(tail);
+  const pencil = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.5, 6), M(0xe0b040, 0.6)); pencil.rotation.x = -1.0; pencil.position.set(0, 0.1, -0.2); tail.add(pencil);
+  const tip = new THREE.Mesh(new THREE.ConeGeometry(0.025, 0.08, 6), dark); tip.position.set(0, 0.25, -0.38); tip.rotation.x = -1.0 + Math.PI; tail.add(tip);
+  root.scale.setScalar(1.1);
+  return { root, body, head, tail };
+}
+
+// Die Druckerin: Schürze voller Druckerschwärze, Augenschirm, Ärmelschoner
+export function printerModel() {
+  const m = humanoid({ coat: 0x4a5a6a, legs: 0x2a2a30, skin: 0xd8b898, hair: 0x3a2a20, dress: true, dressColor: 0x2a2a34 });
+  const apron = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.6, 0.02), M(0x1a1a22, 0.9)); apron.position.set(0, -0.05, 0.17); m.spine.add(apron);
+  const visor = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.03, 16, 1, true, -1.2, 2.4), M(0x2a7a5a, 0.4, { side: THREE.DoubleSide, transparent: true, opacity: 0.85 })); visor.position.y = 0.06; visor.rotation.x = 0.25; m.head.add(visor);
+  for (const s of [-1, 1]) { const sl = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.18, 8), M(0x1a1a22)); sl.position.y = -0.48; m.arms[s > 0 ? 1 : 0].sh.add(sl); }
+  return m;
+}
+
+// Das Kamel aus gefalteten Karten: kantig, mit Höhenlinien bemalt; fold 1 = ganz, 0 = aufgelöst
+export function camelModel() {
+  const paper = new THREE.MeshStandardMaterial({ color: 0xe8dcbc, roughness: 0.95, flatShading: true, transparent: true, opacity: 1 });
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  const add = (geo, x, y, z, rx = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(geo, paper); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); m.castShadow = true; body.add(m); return m; };
+  add(new THREE.OctahedronGeometry(0.6, 0).scale(1, 0.55, 1.5), 0, 1.45, 0);
+  add(new THREE.ConeGeometry(0.32, 0.5, 4), 0, 1.95, -0.25, 0, 0.78);
+  add(new THREE.ConeGeometry(0.3, 0.45, 4), 0, 1.92, 0.35, 0, 0.78);
+  const neck = add(new THREE.BoxGeometry(0.2, 0.9, 0.22), 0, 1.85, 0.85, 0.55);
+  const head = add(new THREE.OctahedronGeometry(0.2, 0).scale(0.8, 0.7, 1.6), 0, 2.3, 1.15);
+  const legs = [];
+  for (const [x, z] of [[-0.25, -0.55], [0.25, -0.55], [-0.25, 0.55], [0.25, 0.55]]) legs.push(add(new THREE.BoxGeometry(0.12, 1.2, 0.12).translate(0, -0.6, 0), x, 1.25, z));
+  return { root, body, head, neck, legs, paper };
+}

@@ -200,3 +200,7 @@ body.reduce-motion * { transition: none !important; animation: none !important; 
 #starsUI { position: absolute; inset: 0; z-index: 15; }
 #starsUI canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; }
 #starsUI .hint { position: absolute; left: 50%; bottom: 8vh; transform: translateX(-50%); color: var(--paper); text-shadow: 0 1px 6px #000; }
+
+#tool .ink { color: #b8b0ff; letter-spacing: .12em; margin-left: 6px; }
+.hintBox { margin: 8px 0 12px; padding: 8px 10px; border-left: 3px solid #8a6d4566; }
+.hintBox .hintStep { margin: 6px 0; }

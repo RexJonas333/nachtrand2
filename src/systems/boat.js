@@ -163,7 +163,7 @@ export class Boat {
       const goal = Math.atan2(-dz, dx);                                   // Bootskonvention: vorne = (cos, −sin)
       this.yaw = dampAngle(this.yaw, goal, 2.2, dt);
       const diff = Math.abs(((goal - this.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
-      want = mag * (inp.run ? 7.2 : 5.0) * clamp(1.2 - diff, 0, 1);
+      want = mag * (inp.run ? 7.2 : 5.0) * clamp(1.2 - diff, 0, 1) * (g.save.data.upgrades.boatyard ? 1.25 : 1);
     }
     this.speed = damp(this.speed, want, want > this.speed ? 1.6 : 2.4, dt);
     const nx = this.pos.x + Math.cos(this.yaw) * this.speed * dt, nz = this.pos.z - Math.sin(this.yaw) * this.speed * dt;

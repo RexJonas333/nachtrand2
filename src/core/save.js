@@ -4,7 +4,7 @@ import { STORAGE } from './config.js';
 const SAVE_VERSION = 2;
 
 export function freshRegion() {
-  return { visited: false, reveal: null, ink: null, beacons: {}, surveyed: {}, finds: {}, stamps: [], seal: false, secretsSeen: {}, sand: {}, wind: 0, crows: {}, pins: {}, hands: {}, pos: null, pencils: {}, bottles: {}, drawers: {}, crane: 0, band: {}, clues: {}, candle: null, waltz: false, secretsOpened: {} };
+  return { visited: false, reveal: null, ink: null, beacons: {}, surveyed: {}, finds: {}, stamps: [], seal: false, secretsSeen: {}, sand: {}, wind: 0, crows: {}, pins: {}, hands: {}, pos: null, pencils: {}, bottles: {}, drawers: {}, crane: 0, band: {}, clues: {}, candle: null, waltz: false, secretsOpened: {}, prints: {}, errata: {}, camel: null, caravan: 0, hintsShown: {} };
 }
 
 export function freshSave() {
@@ -33,7 +33,10 @@ export function freshSave() {
     beach: { night: 0, items: [], sand: [] },
     beachFound: {},
     decisions: {},          // Erinnerungs-Entscheidungen: Region -> 'keep' | 'release'
-    upgrades: {},           // Werkzeug-Verbesserungen (z. B. glide)
+    upgrades: {},           // Werkzeug-Verbesserungen (z. B. glide) und Insel-Ausbauten
+    ink: null,              // Tinte im Stempelsatz (Tropfen)
+    hints: {},              // aufgedeckte Hinweisstufen am Kartentisch: id -> Stufe
+    sheets: {},             // Kartenblätter aus den Druckstellen früherer Regionen
     boat: { state: 'pocket' },
     regions: {},
   };

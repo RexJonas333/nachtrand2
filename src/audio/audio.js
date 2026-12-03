@@ -144,6 +144,10 @@ export class Audio {
       case 'waltzMiss': this.tone({ f: 196, type: 'triangle', dur: 0.4, gain: 0.05, slide: 0.8 }); break;
       case 'laugh': for (let i = 0; i < 6; i++) this.tone({ f: 330 + (i % 2) * 60 - i * 8, type: 'triangle', dur: 0.12, gain: 0.035, delay: 0.15 + i * 0.13, attack: 0.02, rev: 0.4 }); break;
       case 'tick': this.tone({ f: 1320, dur: 0.05, gain: 0.04, type: 'triangle' }); break;
+      case 'print': this.tone({ f: 70, type: 'triangle', dur: 0.3, gain: 0.3, slide: 0.6 }); this.burst({ type: 'lowpass', f: 500, dur: 0.25, gain: 0.25 }); for (let i = 0; i < 5; i++) this.burst({ type: 'bandpass', f: 2600 + r() * 900, q: 6, dur: 0.04, gain: 0.07, delay: 0.25 + i * 0.07 }); this.tone({ f: 1760, dur: 0.6, gain: 0.03, delay: 0.65, rev: 0.6 }); break;
+      case 'inkFill': for (let i = 0; i < 4; i++) this.tone({ f: 220 + i * 60, dur: 0.25, gain: 0.05, delay: i * 0.08, slide: 1.5 }); this.burst({ type: 'lowpass', f: 400, dur: 0.5, gain: 0.12 }); break;
+      case 'typeRun': for (let i = 0; i < 14; i++) this.burst({ type: 'bandpass', f: 2200 + r() * 1200, q: 5, dur: 0.035, gain: 0.06, delay: i * 0.09 + r() * 0.03 }); this.tone({ f: 1975, dur: 0.8, gain: 0.03, delay: 1.35, rev: 0.6 }); break;
+      case 'chime': { const sc = [72, 74, 76, 79, 81, 84, 86, 88]; this.tone({ f: 440 * Math.pow(2, (sc[(o.n || 0) % 8] - 69) / 12), dur: 2.2, gain: 0.06, bus: 'music', rev: 1 }); break; }
       case 'quill': for (let i = 0; i < 12; i++) this.burst({ type: 'highpass', f: 3000 + r() * 2000, dur: 0.08, gain: 0.03, delay: i * 0.12 }); break;
     }
   }
@@ -189,6 +193,15 @@ export class Audio {
       if (t > (this.nextHarbor || 0)) { this.play(this.r() < 0.7 ? 'bell' : 'foghorn', { f: 150 + this.r() * 120 }); this.nextHarbor = t + 14 + this.r() * 18; }
       this.rainG && this.rainG.gain.setTargetAtTime(st.rain ? 0.11 : 0, t, 1.2);
     } else if (this.rainG) this.rainG.gain.setTargetAtTime(0, t, 0.8);
+    // Region 4: Schreibmaschinen-Rhythmus, Wagenrücklauf-Glocke, heller Ton
+    if (this.theme === 'r4' && t > (this.nextType || 0)) {
+      const pat = [1, 0, 1, 1, 0, 1, 0, 1, 1, 1, 0, 1];
+      const k = (this.typeIdx = (this.typeIdx || 0) + 1);
+      if (pat[k % 12]) this.burst({ type: 'bandpass', f: 2400 + this.r() * 900, q: 5, dur: 0.035, gain: 0.03, bus: 'music' });
+      if (k % 48 === 47) this.tone({ f: 1975, dur: 1.0, gain: 0.025, bus: 'music', rev: 0.7 });
+      if (k % 12 === 0) { const m = [74, 77, 79, 81, 84, 81, 79, 77][Math.floor(k / 12) % 8]; this.tone({ f: 440 * Math.pow(2, (m - 69) / 12), type: 'triangle', dur: 1.4, gain: 0.035, bus: 'music', rev: 0.7 }); }
+      this.nextType = t + 0.16;
+    }
     if (this.theme !== 'r3' && t > this.nextChord) {
       const chords = [[50, 57, 62, 65], [48, 55, 60, 64], [53, 57, 60, 65], [45, 52, 57, 60], [50, 53, 57, 64]];
       const ch = chords[this.chordIdx++ % chords.length];

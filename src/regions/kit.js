@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { rng } from '../core/math.js';
 import { skyUniforms } from '../world/sky.js';
+import { buildPrintSpot } from '../systems/stamp.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 
@@ -343,4 +344,26 @@ export function buildHouse(R, { x, z, w, d, h = 3, yaw = 0, door = 'south', door
 // Fenster-Leuchten global nach Nacht steuern
 export function updateWindows(mats) {
   mats.windowLit.emissiveIntensity = 0.15 + skyUniforms.uNight.value * 2.2 + skyUniforms.uTwilight.value * 0.6;
+}
+
+// Kartenblatt als Lohn für eine Druckstelle in einer früheren Region (je eines pro Region und auf der Leuchtturm-Insel)
+export function buildSheet(R, { x, z, y }) {
+  const rid = R.id;
+  return buildItem(R, { id: 'sheet_' + rid, x, z, y, shape: 'drawing', glow: 0xb8b0ff, label: 'Kartenblatt aufheben', kind: 'quest', taken: () => !!R.G.sheets?.[rid], onTake: g => g.takeSheet(rid) });
+}
+
+// Hoher Ort mit Druckstelle am Fuß: eine Treppe führt hinauf, oben liegt ein Kartenblatt
+export function buildPerch(R, { id, x, z, h, r = 3, mat, dx = 15, label, hint, top }) {
+  const gy = R.ground(x, z);
+  const pil = R.mesh(new THREE.CylinderGeometry(r, r + 0.6, h + 2, 10), mat || R.mats.stone); pil.position.set(x, gy + h / 2 - 1, z);
+  R.cyl(x, z, r + 0.4, gy - 2, gy + h, 'stone', true);
+  if (top) top(gy + h);
+  const sx = x + dx, sy = R.ground(sx, z);
+  const spot = buildPrintSpot(R, {
+    id, x: sx, z, y: sy, label, yaw: -Math.PI / 2, hint,
+    allow: { stairs: { to: [x + r + 0.6, gy + h, z], width: 1.8 }, lantern: { radius: 8 } },
+    fail: { bridge: 'Eine Brücke braucht zwei Ufer auf gleicher Höhe. Die eine Seite ist hier viel höher. Sie zerfällt zu Konfetti.' },
+  });
+  buildSheet(R, { x: x - 0.8, z: z + 0.6, y: gy + h });
+  return { spot, top: gy + h };
 }

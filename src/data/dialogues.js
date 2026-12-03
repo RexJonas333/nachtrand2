@@ -417,4 +417,112 @@ export const DIALOGUES = {
     q.start('r3_lady');
     npc.follow = true; npc.trail = [];
   },
+
+  // ------------------------------------------------ Region 4: Die Papierwüste
+  async faehrmann_r4_arrive(d, g) {
+    await d.say('Fährmann', 'Die Papierwüste. Pass auf, wo du hintrittst. Hier ist alles schon einmal gezeichnet worden.', { voice: 'low' });
+    await d.say('Fährmann', 'Die Wüste ist eine Karte. Wer hier etwas stempelt, dem glaubt sie es.', { voice: 'low' });
+    const c = await d.choose(['Wer hat sie gezeichnet?', 'Warum ist es so hell?', 'Was soll ich hier?']);
+    if (c === 0) await d.say('Fährmann', 'Jemand, der ihr ganzes Arbeitsleben lang Küsten nachgezogen hat. Mit einer sehr ruhigen Hand.', { voice: 'low' });
+    if (c === 1) await d.say('Fährmann', 'Papier wirft das Licht zurück. Und es ist Mittag. Hier ist immer Mittag. Mittagspause gab es nie.', { voice: 'low' });
+    if (c === 2) await d.say('Fährmann', 'Am Lager hinter den Dünen wartet ein Landvermesser. Er wartet schon lange. Er wartet gern.', { voice: 'low' });
+    g.quests.start('r4_main', true);
+  },
+  async geist(d, g, R) {
+    const q = g.quests;
+    if (q.at('r4_main', 'arrive') || !g.save.data.tools.stamp) {
+      await d.say('Landvermesser', '(Ein Mann aus Nebel und Messing. Er hält eine rot-weiße Messlatte und zählt leise. Als er dich sieht, hört er bei 213 auf.)', { voice: 'low' });
+      await d.say('Landvermesser', 'Ah. Die Kartografin. Ich habe die Wüste fertig vermessen, aber keiner hat sie gezeichnet. Also hat sie sich selbst gezeichnet. Schlampig.', { voice: 'low' });
+      const c = await d.choose(['Wer bist du?', 'Was ist hier passiert?', 'Kann ich helfen?']);
+      if (c === 0) await d.say('Landvermesser', 'Einer, der Linien gezogen hat, bis er selbst eine wurde. Man nennt mich nicht mehr. Man vermisst mich.', { voice: 'low' });
+      if (c === 1) await d.say('Landvermesser', 'Die Karte ist hier wörtlich genommen worden. Was auf ihr steht, steht auch hier. Was fehlt, fehlt.', { voice: 'low' });
+      if (c === 2) await d.say('Landvermesser', 'Deshalb bist du hier. Ich kann nur messen. Du kannst drucken.', { voice: 'low' });
+      await d.say('Landvermesser', 'Nimm meinen Stempelsatz. Brücke, Treppe, Laterne. Wo ein Rahmen aus Tinte im Boden ist, entsteht, was du stempelst.', { voice: 'low' });
+      g.giveTool('stamp');
+      q.set('r4_main', 'geist', true);
+      await d.say('Landvermesser', 'Mein Zelt ist dunkel. Vor dem Eingang liegt eine Druckstelle. Zeig mir, dass du es kannst. Tab für den Stempelsatz, dann F.', { voice: 'low' });
+      return;
+    }
+    if (q.at('r4_main', 'geist')) { await d.say('Landvermesser', 'Die Druckstelle vor dem Zelt. Eine Laterne, bitte. Ich sehe so schlecht, seit ich durchsichtig bin.', { voice: 'low' }); return; }
+    if (q.at('r4_main', 'tower') || q.at('r4_main', 'read')) { await d.say('Landvermesser', 'Der Atlas-Turm, westlich. Auf den Bücherstapel daneben kommst du über die Stufen. Von dort fehlt nur eine Treppe. Oben liest man den Wind.', { voice: 'low' }); return; }
+    if (q.at('r4_main', 'bridge')) {
+      await d.say('Landvermesser', 'Die Wüste ist eine Karte. Buchstaben von West nach Ost, A bis H. Zahlen von Nord nach Süd, eins bis acht. Je fünfzig Schritte.', { voice: 'low' });
+      await d.say('Landvermesser', 'Der Wind diktiert die Stelle in den Sand. Wer falsch stempelt, bekommt Konfetti. Tinte gibt es bei mir im Fass und an jedem Feuer.', { voice: 'low' });
+      return;
+    }
+    const lines = ['Zweihundertvierzehn. Zweihundertfünfzehn. Entschuldige. Ich zähle, damit ich nicht verschwinde.', 'Eine gute Karte lügt nur an einer Stelle. Und zwar mit Absicht.', 'Wenn du Tinte brauchst: das Fass. Es wird nie leer. Ich habe es so eingezeichnet.'];
+    await d.say('Landvermesser', lines[(g.save.data.flags.geistIdx = ((g.save.data.flags.geistIdx || 0) + 1)) % lines.length], { voice: 'low' });
+  },
+  async geist_lantern(d, g) {
+    await d.say('Landvermesser', '(Die Laterne leuchtet ins Zelt. Der Geist wird einen Moment lang fast fest.)', { voice: 'low' });
+    await d.say('Landvermesser', 'Sauber gedruckt. Im Zelt liegt mein Feldbuch, falls du es willst. Ich brauche es nicht mehr, ich bin es.', { voice: 'low' });
+    await d.say('Landvermesser', 'Jetzt der Wind. Er schreibt dir, wo die Brücke über den Canyon hingehört. Aber lesen kann man ihn nur von oben. Geh auf den Atlas-Turm, westlich von hier.', { voice: 'low' });
+    await d.say('Landvermesser', 'Jeder Abdruck kostet einen Tropfen. Das Fass hier füllt dich auf, und jedes Feuer auch. Abwaschen gibt die Tinte zurück.', { voice: 'low' });
+    g.quests.set('r4_main', 'tower', true);
+  },
+  async fehlerteufel(d, g, R) {
+    const q = g.quests, n = Object.keys(R.save.errata || {}).length;
+    if (q.done('r4_errata')) { await d.say('Fehlerteufel', 'Ich habe einen neuen Fehler gemacht. Aber ich verrate nicht, wo. (Er hat ihn auf seinen eigenen Arm geschrieben.)', { voice: 'high' }); return; }
+    if (n >= 5) {
+      await d.say('Fehlerteufel', 'Alle fünf?! Sogar den Schatten? Den hat noch nie jemand gefunden. Die meisten schauen nur auf ihre Füße.', { voice: 'high' });
+      await d.say('Fehlerteufel', 'Na gut. Gewettet ist gewettet. Hier, das lag in meinem Setzkasten. Ein Brief. Ohne einen einzigen Fehler. Langweilig.', { voice: 'high' });
+      q.finish('r4_errata', true);
+      g.save.data.sand += 12;
+      g.toast('Erledigt: Fünf Druckfehler', 'Schlafsand +12', 5);
+      g.takeLetter('r4l2');
+      return;
+    }
+    if (q.active('r4_errata')) { await d.say('Fehlerteufel', n ? `${n} von fünf. Hihi. Die anderen sind viel besser versteckt. Einer ist so groß, dass ihn keiner sieht.` : 'Noch keinen? Einer steht direkt an deinem Weg. Mit Buchstaben drauf. Hihi.', { voice: 'high' }); return; }
+    await d.say('Fehlerteufel', '(Ein kleiner roter Teufel sitzt in einem Setzkasten zwischen den Bleilettern. Sein Schwanz ist ein Bleistift.)', { voice: 'high' });
+    await d.say('Fehlerteufel', 'Ich bin der Fehlerteufel. Ich wohne in jedem Buch und in jeder Karte. Wenn jemand korrekturliest, verstecke ich mich im Komma.', { voice: 'high' });
+    const c = await d.choose(['Du machst die Fehler?', 'Wetten, dass ich sie finde?', 'Fehler sind nicht schlimm.']);
+    if (c === 0) await d.say('Fehlerteufel', 'Nicht alle. Manche macht man selbst. Die schönsten sogar.', { voice: 'high' });
+    if (c === 2) await d.say('Fehlerteufel', 'Das sagt ihr immer. Und dann sucht ihr sie doch. Hihi.', { voice: 'high' });
+    await d.say('Fehlerteufel', 'Fünf Fehler habe ich in die Wüste gesetzt. Findest du alle, kriegst du was. Findest du sie nicht, gehört mir dein Komma.', { voice: 'high' });
+    q.start('r4_errata');
+  },
+  async druckerin(d, g, R) {
+    const q = g.quests;
+    if (R.save.chart) { await d.say('Druckerin', 'Die Auflage ist raus. Mit Insel. Im Amt wird es keiner merken. Und der, für den sie ist, merkt es sofort.', { voice: 'mid' }); return; }
+    if (g.save.data.met.druckerin) { await d.say('Druckerin', 'Die leere Stelle auf dem Meer. Stempel hinein, was dort hingehört. Etwas, das man nachts von See aus sieht.', { voice: 'mid' }); return; }
+    await d.say('Druckerin', '(Eine Frau mit Augenschirm und schwarzen Händen schaut von der Presse auf. Auf dem Boden liegt eine riesige Seekarte im Druckbett.)', { voice: 'mid' });
+    await d.say('Druckerin', 'Ilses erste Seekarte. Elbmündung, Wattenmeer, alle Tiefen eingetragen. Wir drucken sie seit Jahren. Und jedes Mal fehlt etwas.', { voice: 'mid' });
+    const c = await d.choose(['Was fehlt?', 'Wer ist Ilse?', 'Kann ich helfen?']);
+    if (c === 0) await d.say('Druckerin', 'Eine Insel. Vor Cuxhaven. Im Original war sie da. Winzig. Mit etwas darauf, das leuchtet.', { voice: 'mid' });
+    if (c === 1) await d.say('Druckerin', 'Die Kartografin vom Seekartenamt. Sie hat jede Küste so gezeichnet, wie sie ist. Bis auf eine Stelle.', { voice: 'mid' });
+    if (c === 2) await d.say('Druckerin', 'Du hast einen Stempelsatz. Dann weißt du ja, wie man etwas auf eine Karte bringt, das es nicht gibt.', { voice: 'mid' });
+    await d.say('Druckerin', 'Auf dem Meer der Karte ist ein Rahmen. Brücke und Treppe gehen da nicht. Stempel, was eine Insel braucht, damit man sie im Dunkeln findet.', { voice: 'mid' });
+  },
+  async kamel(d, g, R, npc) {
+    const q = g.quests;
+    if (R.save.camel === 'home') { await d.say('', '(Das Kamel trinkt Tinte. Auf seinem Rücken sind die Höhenlinien wieder ganz dunkel.)', { voice: 'low' }); return; }
+    if (npc.follow) { await d.say('', '(Das Kamel raschelt. Es wird dünn. Schatten wäre gut.)', { voice: 'low' }); return; }
+    if (q.active('r4_camel')) {
+      if (R.save.prints?.abkuerzung !== 'bridge') { await d.say('', '(Das Kamel schaut zum Treibsand. Ohne Brücke geht es nicht los. Die Oase muss man erst anders erreichen.)', { voice: 'low' }); return; }
+      await d.say('', '(Das Kamel hat sich wieder zusammengefaltet. Es stupst dich an. Noch einmal?)', { voice: 'low' });
+      npc.follow = true; npc.trail = []; R.camelState.fold = Math.max(R.camelState.fold, 0.8);
+      return;
+    }
+    await d.say('', '(Ein Kamel aus gefalteten Landkarten. Auf seinem Höcker ist ein Gebirge eingezeichnet, auf seinem Hals ein Fluss.)', { voice: 'low' });
+    await d.say('', '(Es sieht nach Nordosten, wo hinter dem Treibsand Palmen stehen. Dann schaut es dich an. Die Ränder seiner Ohren sind schon ganz blass.)', { voice: 'low' });
+    const c = await d.choose(['Willst du zur Oase?', 'Du verblasst ja.', 'Komm mit.']);
+    if (c === 0) await d.say('', '(Es nickt so heftig, dass ein Kartenblatt am Hals knistert.)', { voice: 'low' });
+    if (c === 1) await d.say('', '(Es stellt sich in deinen Schatten. Das hilft ein bisschen.)', { voice: 'low' });
+    await d.say('', '(Über den Treibsand kommt es nicht ohne Brücke. Und in der Sonne hält es nicht lange. Schatten gibt es unter den Papierschirmen am Canyon und unter den Palmen.)', { voice: 'low' });
+    q.start('r4_camel');
+    if (g.save.data.regions.r4?.prints?.abkuerzung === 'bridge') { npc.follow = true; npc.trail = []; }
+    else await d.say('', '(Es legt sich wieder hin. Erst wenn es eine Brücke über den Treibsand gibt, geht es los.)', { voice: 'low' });
+  },
+  async dame_r4(d, g, R, npc) {
+    const q = g.quests;
+    if (q.active('r4_lady')) { await d.say('Alte Dame', 'Die Post macht um sechs zu. Oder war das früher? Früher war alles früher.', { voice: 'high' }); return; }
+    if (q.done('r4_lady')) return;
+    await d.say('Alte Dame', 'Ach, Sie schickt der Himmel. Ich muss einen Brief zur Post bringen. Die Post ist am Steg. Glaube ich.', { voice: 'high' });
+    const c = await d.choose(['An wen ist der Brief?', 'Hier gibt es keine Post.', 'Ich bringe Sie hin.']);
+    if (c === 0) await d.say('Alte Dame', 'An einen Seemann. Die Adresse ist ein Schiff, das ist das Schwierige. Schiffe ziehen immer um.', { voice: 'high' });
+    if (c === 1) await d.say('Alte Dame', 'Dann eben zum Fährmann. Der nimmt alles mit. Sogar mich.', { voice: 'high' });
+    await d.say('Alte Dame', 'Über die Brücke? Gut. Ich gehe nicht gern über Brücken, die gestern noch nicht da waren. Aber heute schon.', { voice: 'high' });
+    q.start('r4_lady');
+    npc.follow = true; npc.trail = [];
+  },
 };

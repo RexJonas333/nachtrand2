@@ -4,8 +4,9 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Region, V3 } from './region.js';
 import { HUB } from './layouts.js';
-import { buildPier, buildHouse, buildItem, buildSand, updateWindows, buildBeacon } from './kit.js';
-import { BEACH_POOL } from '../data/texts.js';
+import { buildPier, buildHouse, buildItem, buildSand, updateWindows, buildBeacon, buildPerch } from './kit.js';
+import { BEACH_POOL, UPGRADES } from '../data/texts.js';
+import { PATTERNS } from '../ui/stars.js';
 import { rng } from '../core/math.js';
 import { skyUniforms } from '../world/sky.js';
 
@@ -28,6 +29,9 @@ export class Hub extends Region {
     this.buildBeach();
     this.buildHorizon();
     buildBeacon(this, { id: 'hubfeuer', name: 'Gartenfeuer', x: -40, z: 46 });
+    buildPerch(this, { id: 'moewenfels', x: -54, z: -30, h: 9, r: 3.2, dx: 15, label: 'Fels', hint: 'Ein Fels, auf dem nie eine Möwe sitzt. Oben liegt ein Blatt Papier und flattert nicht.',
+      top: y => { const b = this.mesh(new THREE.BoxGeometry(1.4, 0.1, 0.45), this.mats.wood); b.position.set(-54.6, y + 0.45, -31.2); } });
+    this.buildUpgrades();
     this.marker({ id: 'tower', x: L.tower.x, z: L.tower.z, color: '#ffe6a0', name: 'Leuchtturm' });
     this.marker({ id: 'cottage', x: L.cottage.x, z: L.cottage.z, color: '#e9dcc0', name: 'Wärterhäuschen' });
     this.updaters.push(() => updateWindows(this.mats));
@@ -215,6 +219,18 @@ export class Hub extends Region {
       const ch = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.006, 6, 16), M(0xffc070, 2)); ch.rotation.x = Math.PI / 2; ch.position.set(0.2, 0.3, -0.1); c.add(ch);
       this.updaters.push((dt, t) => { pair.rotation.y = t * 1.3; pair.position.x = Math.sin(t * 0.43) * 0.03; ch.position.y = 0.3 + Math.sin(t * 1.1) * 0.01; });
     }
+    if (v.id === 'r4') {
+      // Diorama: Druckpresse, davor die Seekarte, darauf eine winzige Insel mit Leuchtturm, der leuchtet
+      const c = v.content, M = (col, e = 0) => new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: e, roughness: 0.6 });
+      const base = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.02, 0.44), M(0xe8dcbc)); c.add(base);
+      const sea = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.005, 0.3), M(0x6a8aa8)); sea.position.set(0, 0.014, 0.04); c.add(sea);
+      const isl = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 0.02, 10), M(0xc8b888)); isl.position.set(0.08, 0.025, 0.06); c.add(isl);
+      const tw = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.009, 0.06, 6), M(0xf0f0f0)); tw.position.set(0.08, 0.065, 0.06); c.add(tw);
+      const lt = new THREE.Mesh(new THREE.SphereGeometry(0.008, 6, 4), M(0xffd890, 4)); lt.position.set(0.08, 0.1, 0.06); c.add(lt);
+      const press = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.16, 0.08), M(0x2a2624)); press.position.set(0, 0.1, -0.16); c.add(press);
+      const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.006, 4, 14), M(0xc89a52)); wheel.position.set(0.17, 0.11, -0.16); wheel.rotation.y = Math.PI / 2; c.add(wheel);
+      this.updaters.push((dt, t) => { wheel.rotation.x = t * 0.8; lt.material.emissiveIntensity = 2 + Math.sin(t * 3) * 1.5; });
+    }
     if (animate) v.content.scale.setScalar(0.01);
     if (animate) this.updaters.push(dt => { if (v.content.scale.x < 1) v.content.scale.setScalar(Math.min(1, v.content.scale.x + dt * 0.4)); });
   }
@@ -258,7 +274,58 @@ export class Hub extends Region {
     // Lampe über dem Tisch
     this.light(L(0, -0.6, 2.6), 0xffd8a0, () => 3.5, 9);
     this.cottageCenter = L(0, 0, 0);
+    this.cottageLocal = L;
     void g;
+  }
+
+  // ---------------- Insel-Ausbauten (gegen Schlafsand am Kartentisch) ----------------
+  buildUpgrades() {
+    this.upg = {};
+    for (const u of UPGRADES) if (this.G.upgrades[u.id]) this.buildUpgrade(u.id, false);
+  }
+  buildUpgrade(id, animate) {
+    if (this.upg[id]) return;
+    const grp = this.dyn(new THREE.Group()); this.add(grp);
+    const M = this.mats, gy = (x, z) => this.ground(x, z);
+    const box = (w, h, d, mat, x, y, z, ry = 0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); m.rotation.y = ry; m.castShadow = m.receiveShadow = true; grp.add(m); return m; };
+    const cyl = (r0, r1, h, mat, x, y, z, seg = 10) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, h, seg), mat); m.position.set(x, y, z); m.castShadow = true; grp.add(m); return m; };
+    const lights = [];
+    if (id === 'lanterns') {
+      const B = HUB.beach;
+      for (let k = 0; k < 6; k++) { const a = -0.9 + k * 0.42, x = B.x + Math.cos(a) * 18 - 8, z = B.z + Math.sin(a) * 14 - 4, y = gy(x, z); cyl(0.06, 0.08, 2.6, M.iron, x, y + 1.3, z, 6); cyl(0.16, 0.16, 0.3, M.glowWarm, x, y + 2.7, z, 8); this.glowLate(V3(x, y + 2.7, z), 1.6, 0xffc070, 0.8, grp); }
+    }
+    if (id === 'rake') { const x = 70, z = 38, y = gy(x, z); const h = box(0.07, 3, 0.07, M.woodDark, x, y + 1.4, z); h.rotation.z = 0.35; const hd = box(1.4, 0.08, 0.1, M.woodDark, x - 0.5, y + 0.1, z); void hd; for (let k = 0; k < 8; k++) box(0.03, 0.2, 0.03, M.woodDark, x - 1.1 + k * 0.17, y + 0.05, z + 0.06); }
+    if (id === 'inkwell') { const x = -16, z = 12, y = gy(x, z); cyl(0.9, 1.1, 0.8, M.stone, x, y + 0.4, z, 14); const ink = cyl(0.8, 0.8, 0.05, new THREE.MeshStandardMaterial({ color: 0x15132a, roughness: 0.1, emissive: 0x201c40, emissiveIntensity: 0.5 }), x, y + 0.78, z, 14); void ink; this.interactLate({ id: 'inkwell', pos: V3(x, y + 1, z), radius: 2.2, label: () => this.G.tools.stamp ? 'Tinte nachfüllen' : 'Ein Brunnen voller Tinte', action: g => { if (!g.stamps.refill('Tintenbrunnen')) g.toast('Tintenbrunnen', g.save.data.tools.stamp ? 'Der Stempelsatz ist voll.' : 'Eines Tages brauchst du das.', 3); } }); }
+    if (id === 'resonator') { const x = 5, z = -16, y = gy(x, z); box(1.2, 0.8, 0.6, M.wood, x, y + 0.4, z, 0.3); for (let k = 0; k < 4; k++) cyl(0.01, 0.01, 1.0, M.brass, x - 0.3 + k * 0.2, y + 0.81, z, 4).rotation.z = Math.PI / 2; }
+    if (id === 'boatyard') { const x = 14, z = 88, y = gy(x, z); box(2.4, 0.1, 0.9, M.wood, x, y + 0.9, z); for (const [dx, dz] of [[-1.1, -0.4], [1.1, -0.4], [-1.1, 0.4], [1.1, 0.4]]) box(0.08, 0.9, 0.08, M.woodDark, x + dx, y + 0.45, z + dz); const hull = new THREE.Mesh(new THREE.ConeGeometry(0.5, 2.2, 4), M.paper); hull.rotation.z = Math.PI / 2; hull.scale.set(1, 1, 0.5); hull.position.set(x, y + 1.2, z); grp.add(hull); }
+    if (id === 'lens') { const x = -7, z = -17, y = gy(x, z); cyl(0.6, 0.6, 0.15, M.stone, x, y + 0.9, z, 16).rotation.x = Math.PI / 2; box(0.8, 0.8, 0.5, M.wood, x, y + 0.4, z); cyl(0.12, 0.12, 0.4, M.brass, x + 0.5, y + 1.0, z, 8); }
+    if (id === 'dovecote') { const x = -40, z = 18, y = gy(x, z); cyl(0.1, 0.12, 4, M.woodDark, x, y + 2, z, 6); box(1.4, 1.0, 1.2, M.plaster, x, y + 4.5, z); const rf = new THREE.Mesh(new THREE.ConeGeometry(1.1, 0.8, 4), M.roof); rf.rotation.y = Math.PI / 4; rf.position.set(x, y + 5.4, z); grp.add(rf); for (let k = 0; k < 3; k++) { const d = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), new THREE.MeshStandardMaterial({ color: 0xe8e8ec })); d.position.set(x - 0.5 + k * 0.5, y + 5.05, z + 0.7); grp.add(d); } }
+    if (id === 'cabinet') { const L = this.cottageLocal; const p = L(2.4, -2.7, 0); box(1.6, 1.0, 0.9, M.woodDark, p.x, p.y + 0.5, p.z, HUB.cottage.yaw); for (let k = 0; k < 5; k++) box(1.5, 0.02, 0.02, M.brass, p.x, p.y + 0.15 + k * 0.18, p.z + 0.46, HUB.cottage.yaw); }
+    if (id === 'cistern') { const x = 1, z = 84, y = gy(x, z); cyl(1.2, 1.2, 0.3, M.stone, x, y + 0.15, z, 16); cyl(0.08, 0.1, 1.2, M.iron, x + 0.9, y + 0.6, z, 6); box(0.5, 0.06, 0.06, M.iron, x + 1.1, y + 1.2, z); }
+    if (id === 'greenhouse') { const G = HUB.garden, y = gy(G.x, G.z); for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI; const arc = new THREE.Mesh(new THREE.TorusGeometry(5.2, 0.06, 6, 24, Math.PI), M.iron); arc.position.set(G.x, y, G.z); arc.rotation.y = a; grp.add(arc); } const dome = new THREE.Mesh(new THREE.SphereGeometry(5.2, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), M.glass); dome.position.set(G.x, y, G.z); grp.add(dome); }
+    if (id === 'chimes') { const x = 8, z = -14, y = gy(x, z); box(0.1, 2.4, 0.1, M.woodDark, x - 1, y + 1.2, z); box(0.1, 2.4, 0.1, M.woodDark, x + 1, y + 1.2, z); box(2.2, 0.1, 0.1, M.woodDark, x, y + 2.4, z); for (let k = 0; k < 8; k++) cyl(0.04, 0.04, 1.4 - k * 0.12, M.brass, x - 0.85 + k * 0.24, y + 2.35 - (1.4 - k * 0.12) / 2, z, 6); this.interactLate({ id: 'chimes', pos: V3(x, y + 1.2, z), radius: 2.4, label: () => 'Glockenspiel spielen', action: g => this.playChimes() }); }
+    if (id === 'signal') { const x = 13, z = 94, y = gy(x, z); cyl(0.12, 0.16, 8, M.woodDark, x, y + 4, z, 6); for (let k = 0; k < 4; k++) { const f = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.6), new THREE.MeshStandardMaterial({ color: [0xc03030, 0xf0e0a0, 0x3050a0, 0xf0f0f0][k], side: THREE.DoubleSide })); f.position.set(x + 0.5, y + 7.4 - k * 0.7, z); grp.add(f); } }
+    void lights;
+    this.upg[id] = grp;
+    if (animate) { grp.scale.setScalar(0.01); const t0 = this.game.time; const grow = () => { const k = Math.min(1, (this.game.time - t0) / 1.2); grp.scale.setScalar(Math.max(0.01, 1 - Math.pow(1 - k, 3))); if (k >= 1) { const i = this.updaters.indexOf(grow); if (i >= 0) this.updaters.splice(i, 1); } }; this.updaters.push(grow); }
+  }
+  // Leuchtpunkte und Interaktionen, die nach dem Aufbau dazukommen (gebündelte Glows gibt es dann schon)
+  glowLate(pos, size, color, op, grp) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glowTex, color, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false })); s.position.copy(pos); s.scale.setScalar(size); grp.add(s); }
+  interactLate(def) { if (!this.interactables.some(i => i.id === def.id)) this.interact(def); }
+  playChimes() {
+    const g = this.game, S = g.save.data, found = Object.keys(S.constellations || {});
+    if (!found.length) { g.audio.play('bell', { f: 523 }); g.toast('Das Glockenspiel klingt.', 'Es kennt noch kein Lied. Jedes Sternbild, das du nachts verbindest, bringt ihm eines bei.', 5); return; }
+    const songs = (S.flags.songs ||= {});
+    let i = 0, fresh = 0;
+    for (const rid of found) {
+      const P = PATTERNS[rid]; if (!P) continue;
+      P.stars.forEach((st, k) => setTimeout(() => g.audio.play('chime', { n: (k * 3 + rid.charCodeAt(1)) % 8 }), (i++) * 260));
+      i += 2;
+      if (!songs[rid]) { songs[rid] = true; fresh++; }
+    }
+    if (fresh) { S.sand += 6 * fresh; setTimeout(() => g.toast('Ein Schwarm Glühfalter', `Er kreist um den Turm und lässt Schlafsand fallen (+${6 * fresh}).`, 6), i * 260); }
+    else g.toast('Das Glockenspiel spielt.', `${found.length} ${found.length === 1 ? 'Lied' : 'Lieder'} aus den Sternbildern.`, 4);
+    g.persist();
   }
 
   // ---------------- Garten ----------------
@@ -313,8 +380,9 @@ export class Hub extends Region {
       this.beachBuilt.add('i' + it.n);
       const def = BEACH_POOL.find(b => b.id === it.id); if (!def) continue;
       buildItem(this, { id: 'beach_' + it.n, x: it.x, z: it.z, shape: def.shape, label: 'Aufheben: ' + def.name, taken: () => !!it.taken, onTake: g => g.takeBeachItem(it, def) });
+      this.marker({ id: 'beach_' + it.n, x: it.x, z: it.z, color: '#f0e6c8', name: def.name, when: () => !!this.G.upgrades.lanterns && !it.taken });
     }
-    for (const sd of S.sand || []) { if (this.beachBuilt.has(sd.id)) continue; this.beachBuilt.add(sd.id); buildSand(this, { id: sd.id, x: sd.x, z: sd.z, amount: 2 }); }
+    for (const sd of S.sand || []) { if (this.beachBuilt.has(sd.id)) continue; this.beachBuilt.add(sd.id); buildSand(this, { id: sd.id, x: sd.x, z: sd.z, amount: this.G.upgrades.rake ? 4 : 2 }); this.marker({ id: 'bs_' + sd.id, x: sd.x, z: sd.z, color: '#b0a0ff', name: 'Schlafsand', when: () => !!this.G.upgrades.lanterns && !this.save.sand?.[sd.id] }); }
   }
 
   // ---------------- Horizont: die acht Regionen als ferne Inseln ----------------
@@ -340,6 +408,13 @@ export class Hub extends Region {
         const jib = new THREE.Mesh(new THREE.BoxGeometry(46, 2, 2), dark); jib.position.set(x + 12, 60, z + 6); jib.rotation.z = 0.18; this.add(jib);
         this.sprite(V3(x + 30, 62, z + 6), 8, 0xffa040, 0.7);
       }
+      if (rg.id === 'r4') {
+        // Papierdünen und eine riesige Kompassnadel, weiß im Gegenlicht
+        const pap = new THREE.MeshStandardMaterial({ color: 0x9a948a, roughness: 1, flatShading: true });
+        for (let k = 0; k < 6; k++) { const d = new THREE.Mesh(new THREE.ConeGeometry(28 + (k % 3) * 8, 14 + (k % 2) * 6, 4), pap); d.position.set(x - 60 + k * 24, 10, z + (k % 2) * 10); d.rotation.y = k * 0.4; this.add(d); }
+        const nd = new THREE.Mesh(new THREE.OctahedronGeometry(1, 0).scale(3, 1.4, 30), new THREE.MeshStandardMaterial({ color: 0x8a3a2a, roughness: 0.6 })); nd.position.set(x + 20, 36, z); nd.rotation.y = 0.6; this.add(nd);
+        const ped = new THREE.Mesh(new THREE.CylinderGeometry(3, 5, 30, 8), pap); ped.position.set(x + 20, 18, z); this.add(ped);
+      }
       if (rg.id === 'r3') {
         // ein riesiger Baum, darunter warme Lichtpunkte von Kronleuchtern
         const dark = new THREE.MeshStandardMaterial({ color: 0x2c3a34 });
@@ -359,13 +434,14 @@ export class Hub extends Region {
     const r = rng(1000 + nightIndex);
     const free = BEACH_POOL.filter(b => !this.G.beachFound[b.id]);
     S.items = S.items.filter(i => !i.taken);
-    const n = Math.min(free.length, 2 + (nightIndex % 2));
+    const n = Math.min(free.length, 2 + (nightIndex % 2) + (this.G.upgrades.rake ? 1 : 0));
     for (let k = 0; k < n && S.items.length < 4; k++) {
       const def = free.splice(Math.floor(r() * free.length), 1)[0];
       const [x, z] = this.beachSpots[(nightIndex + k) % this.beachSpots.length];
       S.items.push({ id: def.id, n: nightIndex * 10 + k, x: x + r.range(-1, 1), z: z + r.range(-1, 1) });
     }
     S.sand = [{ id: 'hs' + nightIndex, x: this.beachSpots[2][0] + 3, z: this.beachSpots[2][1] - 2 }];
+    if (this.G.upgrades.greenhouse) { const plants = Object.values(this.G.regions).filter(r => r.seal).length; if (plants) { this.G.sand += plants * 3; this.greenToast = plants * 3; } }
     if (this.beachSpots && this.beachBuilt) this.refreshBeach();
     return true;
   }

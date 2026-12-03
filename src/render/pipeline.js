@@ -21,11 +21,12 @@ const FinishShader = {
     uHighTint: { value: new THREE.Color(1.05, 1.0, 0.93) },
     uFade: { value: 0 },
     uInk: { value: 0 },
+    uHeat: { value: 0 },
   },
   vertexShader: /* glsl */`varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
   fragmentShader: /* glsl */`
     uniform sampler2D tDiffuse;
-    uniform float uTime, uGrain, uVignette, uAberr, uSat, uFade, uInk;
+    uniform float uTime, uGrain, uVignette, uAberr, uSat, uFade, uInk, uHeat;
     uniform vec3 uShadowTint, uHighTint;
     varying vec2 vUv;
     float h(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
@@ -35,10 +36,13 @@ const FinishShader = {
       vec2 c = vUv - 0.5;
       float r2 = dot(c, c);
       vec2 off = c * uAberr * r2 * 4.0;
+      // Hitzeflimmern über dem Horizont (Papierwüste)
+      vec2 uv = vUv;
+      if (uHeat > 0.0) { float band = smoothstep(0.30, 0.48, vUv.y) * smoothstep(0.68, 0.5, vUv.y); uv.x += sin(vUv.y * 140.0 + uTime * 5.0) * 0.0016 * uHeat * band; uv.y += sin(vUv.x * 90.0 + uTime * 3.7) * 0.0009 * uHeat * band; }
       vec3 col;
-      col.r = texture2D(tDiffuse, vUv + off).r;
-      col.g = texture2D(tDiffuse, vUv).g;
-      col.b = texture2D(tDiffuse, vUv - off).b;
+      col.r = texture2D(tDiffuse, uv + off).r;
+      col.g = texture2D(tDiffuse, uv).g;
+      col.b = texture2D(tDiffuse, uv - off).b;
       float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
       col = mix(vec3(l), col, uSat);
       col *= mix(uShadowTint, uHighTint, smoothstep(0.1, 0.75, l));

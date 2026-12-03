@@ -396,3 +396,51 @@ export function makeParquetTextures(seed = 307) {
   const roughMap = toTexture(S, (x, y, k, c) => { c[0] = c[1] = c[2] = rough[k]; }, { srgb: false });
   return { map, normal: heightToNormal(S, h, 2), rough: roughMap };
 }
+
+// ---------------- Region 4: Papierwüste ----------------
+// Sand aus Papier: helle Bögen mit Falzkanten, Konfetti-Körnung, leichte Schriftschatten
+export function makePaperDesertTextures(seed = 401) {
+  const S = 512;
+  const n1 = periodicFbm(S, 4, 5, seed), n2 = periodicFbm(S, 64, 3, seed + 3), cells = periodicCells(S, 3, seed + 5), conf = periodicCells(S, 90, seed + 7);
+  const sand = toTexture(S, (x, y, k, c) => {
+    // Bögen: Zellen als übereinanderliegende Blätter, Kanten als feine Schattenlinie
+    let col = mixC([170, 150, 116], [204, 186, 152], 0.35 + 0.65 * cells.id[k] * 0.6 + n1[k] * 0.3);
+    const edge = smoothstep(0.035, 0.0, cells.f2[k] - cells.f1[k]);
+    col = mixC(col, [138, 122, 98], edge * 0.32);
+    // Falz: diagonale Knicklinien
+    const fold = Math.abs(((x + y * 0.6) / S * 5 + n1[k] * 0.4) % 1 - 0.5);
+    col = mixC(col, [150, 136, 112], smoothstep(0.03, 0.0, Math.abs(fold - 0.25)) * 0.4);
+    // Konfetti
+    const dot = smoothstep(0.22, 0.12, conf.f1[k]) * (conf.id[k] > 0.72 ? 1 : 0);
+    const pal = [[214, 96, 96], [96, 140, 200], [222, 186, 72], [110, 170, 120]][Math.floor(conf.id[k] * 97) % 4];
+    col = mixC(col, pal, dot * 0.8);
+    // Schriftzeilen, kaum sichtbar
+    const line = (Math.floor(y / 9) % 3 === 0 && (Math.sin(x * 0.7 + Math.floor(y / 9) * 13) > -0.2)) ? 1 : 0;
+    col = mixC(col, [150, 140, 128], line * 0.06 * (y % 9 < 2 ? 1 : 0));
+    const g = (n2[k] - 0.5) * 18;
+    c[0] = col[0] + g; c[1] = col[1] + g; c[2] = col[2] + g;
+  });
+  // Atlanten im Fels: waagerechte Schichten aus Buchseiten und farbigen Einbänden
+  const r1 = periodicFbm(S, 8, 4, seed + 11), r2 = periodicFbm(S, 32, 3, seed + 13);
+  const rock = toTexture(S, (x, y, k, c) => {
+    const band = Math.floor((y + r1[k] * 18) / 22);
+    const r = rng(band * 7 + 3);
+    const cover = r() < 0.33;
+    const covers = [[120, 52, 44], [44, 70, 104], [58, 92, 60], [138, 102, 52], [82, 46, 70]];
+    let col = cover ? covers[Math.floor(r() * covers.length)] : mixC([226, 216, 196], [204, 192, 168], r());
+    if (!cover) { const page = Math.sin(y * 3.1 + r2[k] * 4) * 0.5 + 0.5; col = mixC(col, [176, 164, 140], page * 0.25); }
+    else { const gold = smoothstep(0.92, 1.0, Math.sin(x * 0.08 + band) * 0.5 + 0.5); col = mixC(col, [214, 178, 96], gold * 0.6); }
+    const gap = (y + r1[k] * 18) % 22; col = mixC(col, [60, 50, 40], smoothstep(1.6, 0, gap) * 0.6);
+    const sh = 0.9 + 0.18 * r2[k];
+    c[0] = col[0] * sh; c[1] = col[1] * sh; c[2] = col[2] * sh;
+  });
+  // Wege: festgetretenes Packpapier
+  const p1 = periodicFbm(S, 8, 5, seed + 31);
+  const path = toTexture(S, (x, y, k, c) => {
+    let col = mixC([170, 146, 110], [196, 174, 136], p1[k]);
+    const fiber = Math.sin(x * 0.9 + p1[k] * 30) * Math.sin(y * 0.13) * 0.5 + 0.5;
+    col = mixC(col, [150, 124, 92], fiber * 0.15);
+    c[0] = col[0]; c[1] = col[1]; c[2] = col[2];
+  });
+  return { sand, rock, path };
+}

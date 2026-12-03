@@ -10,6 +10,7 @@ import { Collision } from '../world/collision.js';
 import { generateIsland } from '../worker/islandGen.js';
 import { makeMaterials, glowTexture } from './kit.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { restorePrints } from '../systems/stamp.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 let SHARED = null;
@@ -33,6 +34,7 @@ export class Region {
     this.secrets = [];          // Geheimnisse für spätere Werkzeuge
     this.surveyPoints = [];
     this.beacons = [];
+    this.printSpots = [];       // Druckstellen für den Stempelsatz
     this.drifters = [];
     this.disposables = [];
   }
@@ -50,7 +52,7 @@ export class Region {
     this.hf = new Heightfield(data);
     g.hfUniforms.uHeightTex.value = this.hf.texture;
     progress(0.55, 'Gelände wird modelliert …');
-    this.terrain = new Terrain(g.scene, this.hf, g.tex);
+    this.terrain = new Terrain(g.scene, this.hf, this.terrainTex ? this.terrainTex() : g.tex);
     let k = 0;
     for (const _ of this.terrain.buildAll()) { if (++k % 4 === 0) { progress(0.55 + 0.2 * k / this.terrain.chunks.length); await frame(); } }
     progress(0.78, 'Wald wächst …');
@@ -74,6 +76,7 @@ export class Region {
     progress(0.86, 'Bauten werden errichtet …');
     await frame();
     this.populate();
+    restorePrints(this);
     this.buildGlows();
     this.mergeStatic();
     this.collision.add(this.vegetation.colliders);

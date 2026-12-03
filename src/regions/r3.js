@@ -7,7 +7,8 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Region, V3 } from './region.js';
 import { R3 } from './layouts.js';
-import { buildPier, buildBeacon, buildSurvey, buildLadder, buildItem, buildSand, buildSecret, updateWindows } from './kit.js';
+import { buildPier, buildBeacon, buildSurvey, buildLadder, buildItem, buildSand, buildSecret, buildSheet, updateWindows } from './kit.js';
+import { buildPrintSpot } from '../systems/stamp.js';
 import { NPC, humanoid, owlModel, woodpeckerModel, cricketModel, wallflowerModel, shoesModel, candleModel } from '../actors/npc.js';
 import { R3_FINDS, R3_CLUES, MEMORIES } from '../data/texts.js';
 import { rng, clamp, damp, lerp, smoothstep } from '../core/math.js';
@@ -891,10 +892,15 @@ export class Tanzwald extends Region {
     const Lk = R3.lake;
     // kleines Inselchen im See mit einer Bank (Stempel: Brücke)
     const ix = Lk.x - 22, iz = Lk.z - 8, L = R3.ponds[1].level;
-    const isl = this.mesh(new THREE.CylinderGeometry(3, 3.6, 4, 16), this.M3.turf); isl.position.set(ix, L - 1.4, iz);
-    const bench = this.mesh(new THREE.BoxGeometry(1.6, 0.1, 0.5), this.mats.wood); bench.position.set(ix, L + 1.1, iz);
-    const sx = Lk.x - 14, sz = Lk.z + Lk.r - 4;
-    buildSecret(this, { id: 'seeinsel', x: sx, z: sz + 8, tool: 'stamp', name: 'Inselchen mit Bank', text: 'Draußen im See steht eine Bank auf einem Inselchen. Jemand hat dort gesessen und gewartet. Eine Brücke müsste man drucken.' });
+    const top = L + 1.2;
+    const isl = this.mesh(new THREE.CylinderGeometry(3, 3.6, 6, 16), this.M3.turf); isl.position.set(ix, top - 3, iz);
+    this.cyl(ix, iz, 3.6, L - 6, top, 'stone', true);
+    const bench = this.mesh(new THREE.BoxGeometry(1.6, 0.1, 0.5), this.mats.wood); bench.position.set(ix, top + 0.45, iz - 1);
+    buildSheet(this, { x: ix + 0.8, z: iz + 0.8, y: top });
+    const sx = Lk.x - Lk.r - 9, sz = iz + 2;
+    buildPrintSpot(this, { id: 'seeinsel', x: sx, z: sz, label: 'See', yaw: -Math.PI / 2,
+      hint: 'Draußen im See steht eine Bank auf einem Inselchen. Jemand hat dort gesessen und gewartet. Eine Brücke müsste man drucken.',
+      allow: { bridge: { to: [ix - 3.0, top, iz + 0.5], width: 2.0 }, lantern: { radius: 8 } } });
     // Hohle Eiche (Laterne)
     const hx = -100, hz = -60, hy = this.ground(hx, hz);
     const tr = this.mesh(new THREE.CylinderGeometry(2.2, 2.8, 9, 14, 1, true), this.M3.bark); tr.position.set(hx, hy + 4.5, hz);

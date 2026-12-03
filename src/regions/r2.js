@@ -6,7 +6,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Region, V3 } from './region.js';
 import { R2 } from './layouts.js';
 import { City, LV, TIDE } from './city.js';
-import { buildPier, buildBeacon, buildSurvey, buildLadder, buildItem, buildSand, buildSecret } from './kit.js';
+import { buildPier, buildBeacon, buildSurvey, buildLadder, buildItem, buildSand, buildSecret, buildSheet } from './kit.js';
+import { buildPrintSpot } from '../systems/stamp.js';
 import { NPC, humanoid, mothModel, fishModel, paperManModel, girlModel, pencilLadyModel } from '../actors/npc.js';
 import { R2_FINDS, R2_BOTTLES, DECISIONS, MEMORIES } from '../data/texts.js';
 import { rng, clamp, damp, lerp } from '../core/math.js';
@@ -801,11 +802,22 @@ export class Hafenstadt extends Region {
     const s = [
       { id: 'flaschenschiff', ...this.P(13, 14), tool: 'fork', name: 'Ein Flaschenschiff, so groß wie ein Haus', text: 'Hinter dem Glas segelt ein Schiff, das nie ankommt. Das Glas summt leise. Ein bestimmter Ton könnte es zum Klingen bringen.',
         open: g => { g.audio.play('shatter'); g.save.data.sand += 10; g.toast('Das Glas singt und springt.', 'Das Schiff segelt hinaus ins Becken und ist im Regen verschwunden. Wo es lag, glitzert Schlafsand (+10).', 7); } },
-      { id: 'kaiinsel', ...this.P(26, 20), tool: 'stamp', name: 'Kai-Inselchen', text: 'Mitten im Becken liegt ein Inselchen mit einer Laterne. Eine Brücke ist nicht da, aber man sieht noch, wo sie hingehört.' },
       { id: 'speicherboden', ...this.P(0, 9), tool: 'lantern', name: 'Dunkler Speicherboden', text: 'Eine Ladeluke steht offen. Dahinter ist es so dunkel, dass die Dunkelheit fast tropft.' },
       { id: 'kranseil', ...this.P(14, 17), tool: 'thread', name: 'Zwischen den kleinen Kränen', text: 'Zwischen den beiden roten Kränen hing einmal ein Seil. Man könnte sich hinüberziehen, wenn man einen Faden hätte.' },
     ];
     for (const d of s) { const sec = buildSecret(this, d); if (d.id === 'flaschenschiff') sec.openedText = 'Hier lag ein Flaschenschiff. Jetzt ist es unterwegs.'; }
+    // Kai-Inselchen im Hafenbecken: Druckstelle am Ostkai, eine Brücke führt hinüber
+    const ip = this.P(21.5, 20), H = LV.H;
+    const isl = this.mesh(new THREE.BoxGeometry(7, H + 2, 7), this.mats.stone); isl.position.set(ip.x, H / 2 - 1, ip.z);
+    this.box(ip.x, ip.z, 3.5, 3.5, -2, H, 0, 'stone');
+    const lp = this.mesh(new THREE.CylinderGeometry(0.08, 0.1, 3, 6), this.mats.iron); lp.position.set(ip.x - 2, H + 1.5, ip.z - 2);
+    const lb = this.mesh(new THREE.SphereGeometry(0.2, 8, 6), this.mats.glowWarm); lb.position.set(ip.x - 2, H + 3.1, ip.z - 2);
+    this.light(V3(ip.x - 2, H + 3, ip.z - 2), 0xffc070, () => 5, 12);
+    buildSheet(this, { x: ip.x + 0.5, z: ip.z + 0.5, y: H });
+    const kp = this.P(26, 20);
+    buildPrintSpot(this, { id: 'kaiinsel', x: kp.x, z: kp.z + 2, y: H, label: 'Kai', yaw: Math.PI / 2,
+      hint: 'Mitten im Becken liegt ein Inselchen mit einer Laterne. Eine Brücke ist nicht da, aber man sieht noch, wo sie hingehört.',
+      allow: { bridge: { to: [ip.x + 3.3, H, ip.z + 2], width: 2.2 }, lantern: { radius: 8 } } });
   }
 
   // ---------------- Erinnerungs-Entscheidung und Kernerinnerung ----------------

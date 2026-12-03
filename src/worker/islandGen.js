@@ -36,6 +36,15 @@ export function generateIsland(L, progress = () => {}) {
         const r = Math.hypot(x - hl.x, z - hl.z);
         h += hl.h * Math.exp(-Math.pow(r / hl.r, 2)) * (0.85 + 0.15 * nz.n2(x * 0.03, z * 0.03));
       }
+      // Dünen: lange, gebogene Kämme quer zum Wind (Papierwüste)
+      for (const du of L.dunes || []) {
+        const r = Math.hypot(x - du.x, z - du.z), w = smoothstep(du.r, du.r * 0.55, r);
+        if (w <= 0) continue;
+        const ca = Math.cos(du.dir ?? 0.4), sa = Math.sin(du.dir ?? 0.4);
+        const u = (x * ca + z * sa) * (du.freq ?? 0.045) + 2.2 * nz2.n2(x * 0.012, z * 0.012);
+        const crest = Math.pow(1 - Math.abs(Math.sin(u)), 2.2);
+        h += (du.amp ?? 5) * w * crest * (0.6 + 0.4 * nz3.n2(x * 0.02 + 5, z * 0.02));
+      }
       const rise = smoothstep(0.2, 0.95, facing) * smoothstep(R * 0.2, R * 0.85, d0);
       h += (L.cliffRise ?? 10) * rise + (L.cliffRidge ?? 8) * rise * nz3.ridged(x * 0.015, z * 0.015, 4);
       for (const p of L.plateaus || []) {
@@ -52,6 +61,12 @@ export function generateIsland(L, progress = () => {}) {
       if (rocky > 0.05) {
         const step = 2.6, t = h / step, fl = Math.floor(t), fr2 = t - fl;
         h = lerp(h, (fl + smoothstep(0.35, 0.65, fr2)) * step, clamp(rocky, 0, 0.75));
+      }
+      // Senken (Treibsand): zuletzt auf feste Höhe ziehen, ein Tafelberg in der Mitte bleibt stehen
+      for (const b of L.basins || []) {
+        const r = Math.hypot(x - b.x, z - b.z);
+        h = lerp(h, b.h, smoothstep(b.r, b.r * 0.82, r));
+        if (b.inner) h = lerp(h, b.inner.h + 1.0 * nz.n2(x * 0.02, z * 0.02), smoothstep(b.inner.r, b.inner.r * 0.45, r));
       }
       const seaFloor = -11 - 4 * smoothstep(R, R + 120, d0) + 2 * nz.n2(x * 0.02, z * 0.02);
       heights[idx(i, j)] = lerp(seaFloor, h, land);
@@ -147,6 +162,21 @@ export function generateIsland(L, progress = () => {}) {
   }
   const inRect = (x, z, pad = 0) => (L.rects || []).some(r => r.clear !== false && rectDist(r, x, z) <= pad);
 
+  // Schluchten: senkrechte Wände, ebener Boden (Atlas-Canyon)
+  const canyonMask = new Float32Array(N * N);
+  for (const cy of L.canyons || []) {
+    const pts = smoothPath(cy.pts, 10), hw = cy.width / 2, wall = cy.wall ?? 1.5;
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      const x = toW(i), z = toW(j);
+      const [dist] = distToPolyline(x, z, pts);
+      const e = hw + 2.2 * nz.n2(x * 0.09, z * 0.09);
+      if (dist > e + wall) continue;
+      const k = idx(i, j);
+      heights[k] = lerp(cy.floor + 0.4 * nz2.n2(x * 0.1, z * 0.1), heights[k], smoothstep(e, e + wall, dist));
+      canyonMask[k] = smoothstep(e + wall, e, dist);
+    }
+  }
+
   // ---------- 6. Neigung, Oberflächen ----------
   const slope = new Float32Array(N * N);
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
@@ -162,7 +192,7 @@ export function generateIsland(L, progress = () => {}) {
     const k = idx(i, j), x = toW(i), z = toW(j), h = heights[k], ny = slope[k];
     const n = nz2.fbm(x * 0.05, z * 0.05, 3);
     const rock = clamp(smoothstep(0.86, 0.7, ny + 0.05 * n) + (h < -0.5 ? smoothstep(-0.5, -4, h) * 0.6 : 0), 0, 1);
-    const sand = clamp(Math.max(smoothstep(2.6 + 0.8 * n, 1.2, h), riverMask[k] * 0.9) * (1 - rock * 0.7), 0, 1);
+    const sand = L.desert ? clamp(1 - rock * 0.85, 0, 1) : clamp(Math.max(smoothstep(2.6 + 0.8 * n, 1.2, h), riverMask[k] * 0.9) * (1 - rock * 0.7), 0, 1);
     const path = clamp(pathMask[k] * (1 - rock * 0.5), 0, 1);
     let forest = 0; for (const f of L.forests || []) forest = Math.max(forest, smoothstep(f.r, f.r * 0.5, Math.hypot(x - f.x, z - f.z)));
     let bloomZ = 0; for (const f of L.meadows || []) bloomZ = Math.max(bloomZ, smoothstep(f.r, f.r * 0.3, Math.hypot(x - f.x, z - f.z)));
@@ -171,7 +201,7 @@ export function generateIsland(L, progress = () => {}) {
     for (const f of L.fields || []) if (f.kind === 'wheat') wh = Math.max(wh, smoothstep(f.r, f.r - 8 + 3 * nz.n2(x * 0.1, z * 0.1), Math.hypot(x - f.x, z - f.z)));
     wh *= (1 - Math.max(path, rock, sand)) * smoothstep(1.6, 3, h);
     splat[k * 4] = path * 255; splat[k * 4 + 1] = sand * 255; splat[k * 4 + 2] = rock * 255; splat[k * 4 + 3] = bloom * 255;
-    let g = (1 - Math.max(path, sand, rock)) * smoothstep(1.4, 2.8, h) * (1 - 0.55 * forest);
+    let g = L.desert ? 0 : (1 - Math.max(path, sand, rock)) * smoothstep(1.4, 2.8, h) * (1 - 0.55 * forest);
     g *= (0.55 + 0.45 * smoothstep(-0.4, 0.4, n)) * (1 - wh * 0.85);
     for (const p of L.ponds || []) if (Math.hypot(x - p.x, z - p.z) < p.r + 2) g *= 0.2;
     for (const [cx, cz, cr] of L.noGrass || []) g *= smoothstep(cr - 0.6, cr + 0.6, Math.hypot(x - cx, z - cz));
@@ -210,7 +240,7 @@ export function generateIsland(L, progress = () => {}) {
   for (let n = 0; n < 14000 && rocks.length < 900 * 8; n++) {
     const px = R2.range(-H + 10, H - 10), pz = R2.range(-H + 10, H - 10);
     const k = idx(gi(px), gi(pz)), h = heights[k];
-    if (h < -2.5 || !clear(px, pz) || pathMask[k] > 0.2 || inside(L.fields, px, pz)) continue;
+    if (h < -2.5 || !clear(px, pz) || pathMask[k] > 0.2 || inside(L.fields, px, pz) || canyonMask[k] > 0.1) continue;
     const rock = splat[k * 4 + 2] / 255, sand = splat[k * 4 + 1] / 255;
     if (R2() > (rock * 0.7 + sand * 0.12 + 0.03) * (L.rockiness ?? 1)) continue;
     const big = R2() < 0.12 + rock * 0.2;
@@ -224,6 +254,7 @@ export function generateIsland(L, progress = () => {}) {
     let edge = 0; for (const f of L.forests || []) edge = Math.max(edge, smoothstep(f.r + 25, f.r * 0.6, Math.hypot(px - f.x, pz - f.z)));
     const wetB = sampleArr(riverMask, px + 4, pz) > 0.1 || sampleArr(riverMask, px - 4, pz) > 0.1 ? 0.3 : 0;
     if (R2() > 0.05 + edge * 0.5 + wetB + 0.2 * smoothstep(0.5, 0.8, nz.n2(px * 0.02, pz * 0.02))) continue;
+    if (L.desert) continue;
     bushes.push(px, h - 0.1, pz, R2() * 6.28, R2.range(0.6, 1.5));
   }
   for (let n = 0; n < 160000 && flowers.length < 9000 * 6; n++) {

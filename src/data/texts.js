@@ -139,3 +139,92 @@ HINTS.r3 = [
   { id: 'waltz', title: 'Der Walzer', when: q => q.at('r3_main', 'waltz'),
     steps: ['Die Bodenplatten leuchten im Takt nacheinander auf.', 'Stell dich bis zum nächsten Schlag auf die hell leuchtende Platte. Die schwach leuchtende ist die übernächste.', 'Zwölf Schritte hintereinander, ohne einen auszulassen. In den Pausen kannst du stehen bleiben.'] },
 ];
+
+// ---------------- Region 4: Die Papierwüste ----------------
+// at: tent | towerTop | serai | bigNeedle | press | waterTop | canyon (x, dz relativ zur Canyonmitte) ; sonst x/z im Gelände
+export const R4_FINDS = [
+  { id: 'r4f1', at: 'tent', shape: 'drawing', name: 'Feldbuch des Landvermessers', text: 'Spalten voller Winkel und Entfernungen. Die letzte Seite ist leer, bis auf: „Nicht vergessen, wo ich angefangen habe.“' },
+  { id: 'r4f2', at: 'towerTop', shape: 'key', name: 'Messingschlüssel zum Kartenschrank', text: 'Für einen Schrank mit sehr flachen Schubladen. Auf dem Bart steht „S. A. Hamburg“.' },
+  { id: 'r4f3', x: 52, z: 116, shape: 'pin', name: 'Reißzwecke mit rotem Kopf', text: 'Damit steckt man Orte fest, an denen man gewesen ist. Diese hier ist verbogen.' },
+  { id: 'r4f4', at: 'canyon', x: -110, dz: -4, shape: 'paper', name: 'Seite aus einem Atlas', text: 'Seite 214: „Unbekannte Gewässer“. Jemand hat mit Bleistift hineingeschrieben: „Nicht unbekannt. Nur nicht aufgeschrieben.“' },
+  { id: 'r4f5', at: 'canyon', x: 126, dz: 3, shape: 'spoon', name: 'Reißfeder', text: 'Eine Zeichenfeder mit Stellschraube. Damit zieht man Linien, die genau so dick sind, wie sie sein sollen.' },
+  { id: 'r4f6', x: -146, z: -50, shape: 'clockhand', name: 'Kompassnadel im Taschenformat', text: 'Sie zeigt nicht nach Norden. Sie zeigt auf dich. Egal, wie man sie dreht.' },
+  { id: 'r4f7', at: 'serai', shape: 'cup', name: 'Tuschnäpfchen', text: 'Porzellan, mit einem eingetrockneten schwarzen Ring. Daneben ein Fingerabdruck, sehr klein.' },
+  { id: 'r4f8', at: 'bigNeedle', shape: 'marble', name: 'Glaskugel einer Libelle', text: 'Aus einer Wasserwaage. Die Luftblase steht genau in der Mitte, auch wenn man die Kugel schief hält.' },
+  { id: 'r4f9', x: 128, z: -98, shape: 'feather', name: 'Federkiel mit Tintenrest', text: 'Von einer der Palmen. Er schreibt noch, wenn man ihn ansetzt. Er schreibt „Ilse“.' },
+  { id: 'r4f10', at: 'press', shape: 'tag', name: 'Bleiletter „Ä“', text: 'Die Druckerin sagt, das Ä geht immer als Erstes aus. Weil alle es für ihre Ängste brauchen.' },
+  { id: 'r4f11', at: 'waterTop', shape: 'button', name: 'Lineal-Knopf', text: 'Ein runder Holzknopf mit Zentimeterstrichen rundherum. Er misst einmal um sich selbst: genau zehn.' },
+  { id: 'r4f12', x: 104, z: 124, shape: 'ribbon', name: 'Rote Kordel vom Kartenetui', text: 'Ein Etui für Seekarten, das man um den Hals trägt. Die Kordel ist an einer Stelle zusammengeknotet.' },
+];
+// Fünf Druckfehler, die der Fehlerteufel in die Wüste gesetzt hat
+export const R4_ERRATA = [
+  { id: 'schild', x: 18, z: 136, name: 'Wegweiser', text: '„PAPIERWÜSSTE“. Ein S zu viel. Der Teufel hat es extra fett gemacht.' },
+  { id: 'nadel', x: -150, z: -32, name: 'Nadel mit zwei Spitzen', text: 'Eine Kompassnadel, die an beiden Enden rot ist. Sie weiß nicht, wohin.' },
+  { id: 'atlas', x: 48, z: 58, name: 'Buchrücken', text: '„ATALS“. Daneben ein kleiner Fingerabdruck in roter Tinte.' },
+  { id: 'schatten', x: -58, z: 108, name: 'Schatten', text: 'Der Schatten dieses Pfahls fällt zur Sonne hin. Das ist ein Satzfehler der Welt.' },
+  { id: 'palme', x: 132, z: -66, name: 'Palme', text: 'Diese Palme steht auf dem Kopf. Die Feder steckt im Sand, die Spitze zeigt nach oben.' },
+];
+LETTERS.r4l1 = { region: 'r4', title: 'Siebter Brief', text: 'Ilse, du hast mir eine Karte von der Elbmündung geschickt und geschrieben, ich soll sie an die Wand hängen, damit ich weiß, wo du bist. Ich habe sie an die Kojendecke genagelt. Jetzt weiß ich nachts, wo du bist, und tagsüber, wo ich bin. H.' };
+LETTERS.r4l2 = { region: 'r4', title: 'Achter Brief', text: 'Auf deiner Karte ist vor Cuxhaven eine kleine Insel, die es nicht gibt. Ich bin mit dem Kapitän hingefahren, weil ich dachte, du hättest dich geirrt. Da war nur Wasser. Er hat gelacht. Ich auch. Ich weiß jetzt, für wen die Insel ist. H.' };
+MEMORIES.r4 = { title: 'Die Insel, die es nicht gibt', text: 'Ein Druckerei-Keller in Hamburg, 1961. Die erste Seekarte, auf der unten rechts klein „I. Brandt“ steht. Vor Cuxhaven, wo nur Watt ist, liegt eine winzige Insel mit einem Leuchtturm. Keiner im Amt hat es bemerkt. Nur einer, der zur See fährt, hat sie gesucht. Ilse, 26.' };
+TRACES.r4 = { name: 'Briefbogen vom Hotel Nachtrand', text: 'Leer, bis auf den Briefkopf mit einem kleinen Leuchtturm. Wer hier schreiben wollte, hat lange überlegt und dann nichts geschrieben.' };
+HINTS.r4 = [
+  { id: 'r4geist', title: 'Der Landvermesser', when: q => q.at('r4_main', 'geist'),
+    steps: ['Am Lager südlich des Canyons wartet ein Geist mit einer Messlatte.', 'Er zeigt dir den Stempelsatz an der Druckstelle vor seinem dunklen Zelt.', 'Wähle den Stempelsatz (Tab), stell dich auf den Rahmen vor dem Zelt und drück F. Stempel eine Laterne.'] },
+  { id: 'r4tower', title: 'Der Atlas-Turm', when: q => q.at('r4_main', 'tower') || q.at('r4_main', 'read'),
+    steps: ['Neben dem Atlas-Turm steht ein niedriger Bücherstapel mit einer Druckstelle obendrauf.', 'Auf den Stapel kommt man über Bücherstufen von Osten. Von dort fehlt nur eine Treppe nach oben.', 'Spring die Bücherstufen hinauf, stempel auf dem Stapel eine Treppe und geh hinauf. Oben steht ein Theodolit: vermessen.'] },
+  { id: 'r4bridge', title: 'Die Brücke über den Canyon', when: q => q.at('r4_main', 'bridge'),
+    steps: ['Am Südrand des Canyons liegen vier Druckstellen. Der Wind diktiert, welche die richtige ist.', 'Die Wüste ist eine Karte: Buchstaben von West nach Ost, Zahlen von Nord nach Süd. Der Wind schreibt ein Planquadrat in den Sand im Dünental östlich des Lagers. Von oben liest man es am besten.', 'Der Wind schreibt „E 6“. Die Druckstelle E6 liegt am Ende des Wegs vom Lager nach Norden. Dort eine Brücke stempeln.'] },
+  { id: 'r4needles', title: 'Das Nadelfeld', when: q => q.at('r4_main', 'needles'),
+    steps: ['Die großen Kompassnadeln zeigen nicht nach Norden.', 'Sie zeigen alle auf dich. Irgendwo stehen sie so, dass sie eine einzige Linie bilden. Je näher du dem kommst, desto mehr glühen sie.', 'Die fünf Nadeln stehen selbst auf einer Linie, die von Nordwesten nach Südosten läuft. Geh hinter die letzte Nadel im Südosten, bis alle Nadeln genau in deine Richtung zeigen.'] },
+  { id: 'r4caravan', title: 'Die Karawane', when: q => q.at('r4_main', 'caravan'),
+    steps: ['In der Karawanserei schlafen Zeichentische auf Beinen. Über den Treibsand kommt nur, wer mit ihnen reist.', 'Die Glocke weckt sie. Sie gehen sofort los, schneller als du gehst, langsamer als du rennst.', 'Läute die Glocke an der Westwand, renn (Umschalt) hinter den Tischen her und spring auf den letzten. Bleib oben, bis sie an der Oase stehen.'] },
+  { id: 'r4press', title: 'Die Seekarte', when: q => q.at('r4_main', 'press'),
+    steps: ['In der Druckerei liegt Ilses erste Seekarte im Druckbett. Auf dem Meer fehlt etwas.', 'Die Insel, die es nicht gibt, hatte etwas, das man von See aus sieht.', 'Stell dich auf den Rahmen in der Druckerei und stempel eine Laterne. Tinte gibt es am Teich.'] },
+  { id: 'r4camel', title: 'Das Kamel', when: q => q.active('r4_camel'),
+    steps: ['Das Kamel will zur Oase. Es löst sich in der Sonne auf.', 'Im Schatten wird es wieder dick: unter den Papierschirmen und den Federpalmen. Über den Treibsand geht es nur auf einer Brücke.', 'Stempel von der Oase aus eine Brücke an der Druckstelle am Südhang (G4). Dann führ das Kamel von Schirm zu Schirm: am Canyon nach Osten, über die Brücke, in die Oase.'] },
+  { id: 'r4errata', title: 'Fünf Druckfehler', when: q => q.active('r4_errata'),
+    steps: ['Der Fehlerteufel hat fünf Fehler in die Wüste gesetzt. Einer ist gleich am Weg vom Steg.', 'Einer ist ein Wort, einer ein Buchrücken, einer eine Nadel, einer ein Schatten, einer eine Palme.', 'Wegweiser am Lager, Buchrücken am Canyonrand östlich von E6, Nadel mit zwei Spitzen im Westen des Nadelfelds, Pfahl westlich vom Atlas-Turm, Palme auf dem Kopf in der Oase (Nordostseite).'] },
+];
+
+// Kartenblätter: Lohn für die Druckstellen in früheren Regionen und auf der Leuchtturm-Insel
+export const SHEETS = {
+  hub: { title: 'Blatt 1: Leuchtturm-Insel', text: 'Eine Seite aus Ilses Atlas. Die Insel ist darauf winzig, der Leuchtturm riesig. So, wie man ihn von See aus sieht.' },
+  r1: { title: 'Blatt 2: Der Hof', text: 'Eine Kinderkarte, mit Buntstift. Das Bachinselchen ist eingezeichnet und heißt „Meins“.' },
+  r2: { title: 'Blatt 3: Hafenbecken', text: 'Eine Dienstkarte des Hafens mit einem roten Kreuz auf dem Kai-Inselchen. Daneben: „Hier wartet H. immer.“' },
+  r3: { title: 'Blatt 4: Der See', text: 'Ein Lageplan des Fährhauses. Am Seeufer ist eine Bank eingezeichnet, und daneben, ganz klein, zwei Herzen.' },
+};
+
+// Insel-Ausbauten gegen Schlafsand: sichtbar auf der Leuchtturm-Insel, jeder mit spielerischer Wirkung
+export const UPGRADES = [
+  { id: 'lanterns', cost: 20, name: 'Strandlaternen', text: 'Laternen am Strand. Strandgut und Schlafsand dort erscheinen im Kompass.' },
+  { id: 'rake', cost: 25, name: 'Treibgut-Rechen', text: 'Ein Rechen am Flutsaum. Jede Nacht spült ein Fundstück mehr an, und der Schlafsand am Strand verdoppelt sich.' },
+  { id: 'inkwell', cost: 30, name: 'Tintenbrunnen', text: 'Ein Brunnen voller Tinte neben dem Häuschen. Der Stempelsatz fasst einen Tropfen mehr.' },
+  { id: 'resonator', cost: 30, name: 'Resonanzkasten', text: 'Ein Kasten aus Fichtenholz am Leuchtturm. Die Stimmgabel hält zwei Sekunden länger.' },
+  { id: 'boatyard', cost: 35, name: 'Bootswerkstatt', text: 'Eine Werkbank am Steg. Das Faltboot fährt ein Viertel schneller.' },
+  { id: 'lens', cost: 40, name: 'Linsenschleiferei', text: 'Ein Schleifstein für Linsen auf der Turmgalerie. Beim Vermessen schwankt das Fadenkreuz nur halb so stark.' },
+  { id: 'dovecote', cost: 40, name: 'Taubenschlag', text: 'Brieftauben, die über alle Inseln fliegen. Der Kartentisch zeigt für jede Region, was dort noch fehlt.' },
+  { id: 'cabinet', cost: 45, name: 'Kartenschrank', text: 'Ein Schrank mit flachen Schubladen. Auf der Karte (M) erscheinen in vermessenen Gebieten die Zeichen der Geheimnisse.' },
+  { id: 'cistern', cost: 45, name: 'Tintenzisterne', text: 'Eine Zisterne unter dem Steg. Noch ein Tropfen mehr im Stempelsatz, und das Muschelhorn füllt ihn auf.' },
+  { id: 'greenhouse', cost: 50, name: 'Gewächshaus', text: 'Glas über dem Garten. Jede Pflanze aus einer kartierten Region gibt jede Nacht Schlafsand.' },
+  { id: 'chimes', cost: 55, name: 'Glockenspiel', text: 'Ein Glockenspiel am Turm. Es spielt die Lieder der gefundenen Sternbilder, und jedes neue Lied lockt einmal einen Schwarm Glühfalter mit Schlafsand an.' },
+  { id: 'signal', cost: 60, name: 'Signalmast', text: 'Ein Mast mit Flaggen am Steg. Der Fährmann fährt dich direkt zu jedem entzündeten Leuchtfeuer in jeder Region.' },
+];
+
+// Hinweise auch für Nebenaufgaben früherer Regionen
+HINTS.r1.push(
+  { id: 'r1hen', title: 'Das gläserne Ei', when: q => q.active('r1_hen'),
+    steps: ['Das Huhn legt Eier aus Glas. Eines soll ins Nest am Südufer des Bachs.', 'Gläserne Eier überstehen alles, nur keinen Sprung.', 'Nimm das Ei beim Huhn und geh ohne zu springen bis zum Nest im Süden, nicht weit vom Steg. Leg es hinein (E).'] },
+);
+HINTS.r2.push(
+  { id: 'r2paper', title: 'Die Zeitung von morgen', when: q => q.active('r2_paper'),
+    steps: ['Herr Klaasen will das Wetter von morgen.', 'Die Zeitung von morgen gibt es erst nach Mitternacht.', 'Warte bis nach Mitternacht (oder schlaf im Leuchtturm bis 23 Uhr und komm zurück) und hol die Zeitung am Kiosk im Speicherviertel.'] },
+  { id: 'r2bottles', title: 'Die Flaschenpost', when: q => q.active('r2_bottles'),
+    steps: ['Drei Flaschen, jede verrät, wo die nächste liegt.', 'Manche liegen nur bei Ebbe frei, die letzte schwimmt und ist nur mit dem Boot erreichbar.', 'Erste: Speicherfleet bei Ebbe. Zweite: Kranhafen, wenn das Becken trocken ist. Dritte: im Fleet an der Ostseite des Seekartenamts, mit dem Faltboot.'] },
+);
+HINTS.r3.push(
+  { id: 'r3shoes', title: 'Die Schuhe ohne Tänzer', when: q => q.active('r3_shoes'),
+    steps: ['Drei Dinge vom Besitzer der Schuhe liegen im Wald.', 'Eines am Seeufer, eines hoch oben am Mammutbaum, eines auf der Moorinsel.', 'Mütze: am Westufer des Sees, südwestlich vom Pavillon. Pfeife: auf dem dritten Absatz des Spiralwegs. Ansichtskarte: auf der Moorinsel beim Hochsitz.'] },
+  { id: 'r3candle', title: 'Die Kerze', when: q => q.active('r3_candle'),
+    steps: ['Die Kerze will dort ausgehen, wo ein Abend gut zu Ende gegangen ist.', 'Erst muss im Pavillon getanzt werden.', 'Tanz den Walzer im Pavillon, hol die Kerze (sprich sie an), trag sie über die Kronleuchter und stell sie auf den Tisch im Pavillon.'] },
+);

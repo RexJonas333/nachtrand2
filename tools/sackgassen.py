@@ -90,6 +90,16 @@ with sync_playwright() as p:
     spot("Mammutbaum, Krone", "(() => { const c = __nr2.region.crownPos; return {x: c.x, y: __nr2.region.spiral.crownY, z: c.z}; })()", [("Kante", edge)])
     spot("Pavillon im See", "({x: 2, y: __nr2.region.deckY, z: -104})", [("Kronleuchter-Brücke", band('woodpecker'))])
 
+    enter('r4')
+    js("(() => { const R = __nr2.region; R.save.gate = true; })()")
+    spot("Atlas-Turm oben", "({x: __nr2.region.layout.tower.x - 1, y: __nr2.region.towerTop, z: __nr2.region.layout.tower.z + 1})", [("Kante (Sprung auf Stapel/Boden)", edge)])
+    spot("Bücherstapel mit Druckstelle", "({x: __nr2.region.layout.tower.ledge.x, y: __nr2.region.ledgeTop, z: __nr2.region.layout.tower.ledge.z})", [("Bücherstufen", edge)])
+    spot("Canyongrund", "({x: 100, y: __nr2.region.ground(100, __nr2.region.canyonZ(100)), z: __nr2.region.canyonZ(100)})", [("Mündung zum Strand (Stufen-Druckstelle oder Laufweg)", "true")])
+    spot("Große Nadel, Sockel", "({x: __nr2.region.layout.bigNeedle.x - 0.5, y: __nr2.region.bigNeedleTop, z: __nr2.region.layout.bigNeedle.z + 0.5})", [("Nadel als Rampe / Kante", edge)])
+    spot("Letternturm oben", "({x: __nr2.region.layout.waterTower.x - 2.9, y: __nr2.region.waterTop, z: __nr2.region.layout.waterTower.z})", [("Leiter", near('ladder_dn', 6)), ("Kante", edge)])
+    spot("Oase (Tafelberg)", "({x: __nr2.region.layout.oasis.x, y: __nr2.region.ground(__nr2.region.layout.oasis.x, __nr2.region.layout.oasis.z + 10), z: __nr2.region.layout.oasis.z + 10})", [("Karawane (Glocke Ost)", near('bell_east', 60))])
+    spot("Karawanserei", "({x: __nr2.region.layout.serai.x, y: __nr2.region.seraiY, z: __nr2.region.layout.serai.z})", [("Tor (offen)", "!!__nr2.region.save.gate")])
+
     enter('hub')
     spot("Leuchtturm innen", "(() => { const T = __nr2.region.layout.tower; return {x: T.x, y: __nr2.region.ground(T.x, T.z) + 0.1, z: T.z + 2}; })()", [("Tür nach Süden", "(() => { const g = __nr2, T = g.region.layout.tower; return g.collision.ground(T.x, T.z + T.r + 2, 50).y < g.region.ground(T.x, T.z) + 1.5; })()")])
     print('Seitenfehler:', len(errs)); [print('  ', e[:200]) for e in errs[:5]]
