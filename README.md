@@ -2,7 +2,7 @@
 
 Ein surrealistisches Traum-Spiel im Browser. Du bist eine Kartografin mit einer Kompassrose als Gesicht. Inseln aus Erinnerungen treiben auf einem Meer aus Tinte. Was du vermisst, bleibt. Was du nicht vermisst, verschiebt sich, sobald du wegsiehst.
 
-Stand: **Phase 5 – Region 5 „Das Haus am Deich“** (Version 0.6.0). Leuchtturm-Insel und die Regionen 1 bis 5 sind vom Steg bis zur Lichtscherbe durchspielbar.
+Stand: **Phase 6 – Region 6 „Die Sturmnacht“** (Version 0.7.0). Leuchtturm-Insel und die Regionen 1 bis 6 sind vom Steg bis zur Lichtscherbe durchspielbar.
 
 ![Titel](docs/screenshots/titel.jpg)
 
@@ -17,6 +17,8 @@ Stand: **Phase 5 – Region 5 „Das Haus am Deich“** (Version 0.6.0). Leuchtt
 | ![Atlas-Canyon mit gedruckter Brücke](docs/screenshots/r4-canyon.jpg) | ![Tintenoase](docs/screenshots/r4-oase.jpg) |
 | ![Haus am Deich in vier Jahreszeiten](docs/screenshots/r5-jahreszeiten.jpg) | ![Über das Eis zur Schornsteininsel](docs/screenshots/r5-eis.jpg) |
 | ![Blütenbrücke zur Kirschinsel](docs/screenshots/r5-bluete.jpg) | ![Dachfirst im Herbstwind](docs/screenshots/r5-first.jpg) |
+| ![Brandung im Blitz](docs/screenshots/r6-blitz.jpg) | ![Weg aus Licht zum Meeresgrund](docs/screenshots/r6-lichtweg.jpg) |
+| ![Henriks Turm im Sturm](docs/screenshots/r6-turm.jpg) | ![Morgengrauen nach dem Sturm](docs/screenshots/r6-morgen.jpg) |
 
 ## Spielen
 
@@ -41,6 +43,7 @@ Empfohlen: Chrome, Edge oder Firefox (aktuell) mit WebGL 2. Ziel ist 60 FPS auf 
 | W A S D | Gehen |
 | Umschalt | Rennen (kostet Ausdauer) |
 | Leertaste | Springen. Mit dem Kartensegel (ab Region 5): in der Luft festhalten zum Gleiten |
+| (keine Taste) | Henriks Laterne (ab Region 6) brennt von selbst, sobald es dunkel ist |
 | Gegen Steilhang laufen | Klettern (kostet Ausdauer) |
 | E | Benutzen, aufheben, sprechen, Leitern steigen |
 | Maus / Mausrad | Umsehen / Kameraabstand, im Fernrohr: Zoom |
@@ -58,6 +61,17 @@ Empfohlen: Chrome, Edge oder Firefox (aktuell) mit WebGL 2. Ziel ist 60 FPS auf 
 | F9 | Entwicklermenü, nur mit `?debug` in der Adresse |
 
 Gamepad: linker Stick gehen, rechter Stick sehen, A springen, X benutzen, B Menü, RT rennen.
+
+## Was in Phase 6 dazukommt
+
+**Region 6: Die Sturmnacht**
+- Eine Sandbank mit einem Wrack, dahinter die erstarrte Brandung mit vier Klippen, dann eine Hallig mit Warft, Henriks kleinem rot-weißem Turm und dem Funkraum. Im Westen der Meeresgrund mit Tintentümpeln und einem Ring aus Glaswellen. Blauschwarzer Himmel, Regen, Gischt, Sturmorchester.
+- **Traumregel: Die Wellen sind fest, solange es blitzt.** Der Rhythmus ist immer gleich: Wetterleuchten kündigt an, dann ein Blitz mit 4 Sekunden fester Brandung, dann Dunkelheit. Jeder dritte Blitz ist doppelt und hält 6 Sekunden. Im Blitz stehen Meer, Wolken und Gischt still, der Blitz wirft Schatten. Wer im Dunkeln auf einer Welle steht, fällt in die Tinte. „Weniger Bewegung“ in den Einstellungen dämpft die Blitze.
+- **Henriks Laterne**: liegt im Wrack und brennt von selbst im Dunkeln. In ihrem Licht erscheinen Tintenschrift und Wege aus Licht. Die Wege tragen nur, solange die Laterne nah ist.
+- Hauptweg: Laterne im Wrack, über die Brandung zur Hallig, fünf Wörter der letzten Funknachricht suchen (Wrack, Boje, Warftstein, umgedrehtes Boot, Ankerstein im Meeresgrund). Im Funkraum sieht sich der Fährmann im Spiegel: Er ist Henrik (Wendung 2). Entscheidung „Die Sturmnacht“, die schwerste im Spiel, mit Hinweis, dass sie das Ende verändert. Danach auf dem Turm das Licht anmachen: Kernerinnerung „Mach das Licht an“, Lichtscherbe. Der Sturm wird still, es dämmert, die Wellen bleiben Glas.
+- Bewohner: Henrik, Möwen, die Uhrzeiten rufen (die Uhr im Funkraum stellen), ein Seenotretter aus Kork (Fernglas vom Meeresgrund), die alte Dame am Ufer (zum Turm führen), die Radiererin in der Tür.
+- Sammeln: 12 Fundstücke, 2 Briefe, 14 Schlafsand, Nachtrand-Spur, Sternbild „Der Turm“ (Sternkarte im Funkraum), 3 Vermessungspunkte (Krähennest, Turmgalerie, großer Brecher), 4 Leuchtfeuer, drei Geheimnisse für Faden und Radiergummi.
+- Die dunklen Laternen-Geheimnisse in den Regionen 2 bis 5 lassen sich jetzt mit der Laterne öffnen (je 10 Schlafsand).
 
 ## Was in Phase 5 dazukommt
 
@@ -158,8 +172,8 @@ index.html            Einstieg, Import-Map für Three.js
 vendor/three/         Three.js r187 (MIT-Lizenz) mit benötigten Zusatzmodulen
 src/core/             Konfiguration, Mathe/Rauschen, Eingabe, Speichern, Einstellungen
 src/worker/           Inselgenerator (Web Worker), gesteuert über Regions-Layouts
-src/world/            Höhenkarte, Gelände, Gras, Bäume, Meer, Bach, Himmel, Jahreszeiten, Kollision, Texturen
-src/regions/          Region-Basis, Baukasten, Leuchtturm-Insel, Region 1, Hafenstadt mit Stadtraster, Tanzwald, Papierwüste, Haus am Deich, Layouts
+src/world/            Höhenkarte, Gelände, Gras, Bäume, Meer, Bach, Himmel, Jahreszeiten, Laterne, Kollision, Texturen
+src/regions/          Region-Basis, Baukasten, Leuchtturm-Insel, Region 1, Hafenstadt mit Stadtraster, Tanzwald, Papierwüste, Haus am Deich, Sturmnacht, Layouts
 src/systems/          Gespräche, Aufgaben, Kartografie, Laken-Tore, Faltboot, Takt, Stempelsatz
 src/actors/           Spielfigur, Bewohner, Kamera
 src/data/             Texte, Gespräche, Aufgaben
@@ -180,6 +194,7 @@ python tools/phase2_bot.py           # Playwright: spielt die Hafenstadt vollst�
 python tools/phase3_bot.py           # Playwright: spielt den Tanzwald durch, Takträtsel in einer Bild-für-Bild-Simulation
 python tools/phase4_bot.py           # Playwright: Papierwüste, Stempelsatz, Druckstellen in allen Regionen, Ausbauten, Hinweise
 python tools/phase5_bot.py           # Playwright: Haus am Deich, vier Jahreszeiten, Kartensegel, Verfolgung, Segel-Ziele in Region 1, 3, 4
+python tools/phase6_bot.py           # Playwright: Sturmnacht, Blitz-Rhythmus, Laterne, Brandung, beide Entscheidungen, Laternen-Geheimnisse in Region 2 bis 5
 python tools/stadtlogik.py           # durchsucht alle Gezeiten-Zustände der Hafenstadt auf Sackgassen
 python tools/sackgassen.py           # prüft jeden erhöhten oder abgeschlossenen Ort auf einen Ausweg
 ```

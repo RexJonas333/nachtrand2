@@ -127,7 +127,8 @@ with sync_playwright() as p:
           const r = __sim({secs}, t => {{ if (g.player.mode === 'glide') glided = true; maxD = Math.max(maxD, Math.hypot(P.x - x0, P.z - z0));
             if (t > 0.6 && g.player.onGround && P.y < y0 - 1.0) return {{ done: true }};
             const jump = g.player.onGround && t - jt > 0.5; if (jump) jt = t;
-            return {{ wx: {tx} - P.x, wz: {tz} - P.z, jump, hold: !jump }}; }});
+            const near = Math.hypot({tx} - P.x, {tz} - P.z) < 3.5;   // über dem Ziel loslassen, wie man es mit der Hand tut
+            return {{ wx: {tx} - P.x, wz: {tz} - P.z, jump, hold: !jump && !near }}; }});
           return {{ ...r, glided, dist: +maxD.toFixed(1), onGround: g.player.onGround }}; }})()""")
     def take(id):
         it = js(f"(() => {{ const i = __nr2.region.interactables.find(i => i.id === 'item_{id}'); return i ? {{ x: i.pos.x, y: i.pos.y, z: i.pos.z }} : null; }})()")
@@ -286,6 +287,8 @@ with sync_playwright() as p:
     p = pos()
     check('Über das Dach auf den First', abs(p[1] - R['ridge']) < 0.6, [r10, p])
     shot("p5_09_ridge")
+    place(9.2, -100, 1.57, R['ridge'])          # ruhig auf dem First stehen und warten, bis der Herbstwind gedreht hat, dann abspringen
+    wait(6000); print('Wind vor dem Flug:', js("[+__nr2.windVec.x.toFixed(2), +__nr2.windVec.y.toFixed(2)]"), flush=True)
     r11 = glide(128, -100, 30)
     p = pos()
     check('Herbstflug zur Apfelinsel', p[1] > R['apple'] - 0.5 and math.hypot(p[0] - 128, p[2] + 100) < 15, [r11, p])

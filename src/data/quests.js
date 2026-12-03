@@ -202,4 +202,32 @@ export const QUESTS = {
     steps: [{ id: 'walk', text: 'Die alte Dame will die Geburtstagstorte beim Bäcker abholen. Der Bäcker ist am Steg, sagt sie.' }],
     doneText: 'Am Steg war kein Bäcker. Der Fährmann hat ihr trotzdem etwas in Papier gegeben. Es roch nach Kirschen.',
   },
+  r6_main: {
+    region: 'r6', main: true, title: 'Mach das Licht an',
+    steps: [
+      { id: 'arrive', text: 'Auf der Sandbank liegt ein Wrack. Darin brennt ein schwaches Licht.', short: 'Wrack', target: { x: -12, z: 124 } },
+      { id: 'waves', text: 'Du hast Henriks Laterne. Zur Hallig im Norden führt nur die erstarrte Brandung. Sie trägt, solange es blitzt.', short: 'Hallig', target: { x: 0, z: 0 } },
+      { id: 'message', text: 'Henriks letzte Funknachricht ist in fünf Wörter zerfallen. Sie sind mit Tinte geschrieben, die nur im Laternenlicht erscheint.', short: 'Funknachricht' },
+      { id: 'radio', text: 'Die Nachricht ist vollständig. Bring sie in den Funkraum neben dem Turm.', short: 'Funkraum', target: { x: 14, z: -48 } },
+      { id: 'decision', text: 'Im Funkraum steht der Fährmann vor dem Spiegel. Und in der Tür steht die Radiererin.', short: 'Funkraum', target: { x: 14, z: -48 } },
+      { id: 'light', text: 'Steig auf den Turm und mach das Licht an. Diesmal rechtzeitig.', short: 'Turm', target: { x: 8, z: -50 } },
+      { id: 'home', text: 'Der Sturm ist still. Bring die Lichtscherbe zum Leuchtturm. Das Muschelhorn (H) ruft den Fährmann.', short: 'Steg', target: { x: 8, z: 170 } },
+    ],
+    doneText: 'Die Sturmnacht ist kartiert. Auf der Hallig dämmert es, und das Licht im Turm dreht sich.',
+  },
+  r6_gulls: {
+    region: 'r6', title: 'Die Möwen und die Uhr',
+    steps: [{ id: 'clock', text: 'Die Uhr im Funkraum ist stehen geblieben. Die Möwen rufen Uhrzeiten, jede eine andere. Welche ist die richtige?' }],
+    doneText: 'Die Uhr zeigt 2 Uhr 17. Die Möwen sind still. Eine nickt.',
+  },
+  r6_cork: {
+    region: 'r6', title: 'Der Seenotretter aus Kork',
+    steps: [{ id: 'fetch', text: 'Der Seenotretter aus Kork hat sein Fernglas auf dem Meeresgrund verloren. Er kann nicht tauchen. Er schwimmt immer oben.' }],
+    doneText: 'Er hat sein Fernglas wieder. Er sieht damit aufs Meer, jede Nacht, als würde noch jemand kommen.',
+  },
+  r6_lady: {
+    region: 'r6', title: 'Am Ufer',
+    steps: [{ id: 'walk', text: 'Die alte Dame wartet am Ufer. Sie möchte zum Turm, aber allein findet sie den Weg im Sturm nicht.' }],
+    doneText: 'Die alte Dame steht am Turm und hält die Hand an die Tür. Sie sagt, sie wartet hier. Sie sagt, das hat sie immer.',
+  },
 };

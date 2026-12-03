@@ -1,4 +1,4 @@
-"""Sackgassen-Test Phase 1 bis 5.
+"""Sackgassen-Test Phase 1 bis 6.
 Jeder erhöhte oder abgeschlossene Ort in Region 1, in der Hafenstadt (Region 2), im Tanzwald (Region 3) und auf der Leuchtturm-Insel wird angesprungen.
 Die Takträtsel des Tanzwalds (Seerosen in beide Richtungen, Spiralweg, Kronleuchter) spielt tools/phase3_bot.py in einer Simulation durch.
 Die Gezeiten-Logik der Hafenstadt prüft zusätzlich tools/stadtlogik.py (alle Glockenstellungen, kein Zustand ohne Rückweg).
@@ -110,6 +110,17 @@ with sync_playwright() as p:
     spot("Apfelinsel", "({x: __nr2.region.layout.apple.x, y: __nr2.region.appleTop, z: __nr2.region.layout.apple.z + 4})", [("Kleine Tür in die Küche", near('door_back', 8))])
     spot("Kirschinsel", "({x: __nr2.region.layout.cherry.x + 2, y: __nr2.region.ground(__nr2.region.layout.cherry.x + 2, __nr2.region.layout.cherry.z), z: __nr2.region.layout.cherry.z})", [("Kleine Tür in die Küche", near('door_back', 8))])
     spot("Schornsteininsel", "({x: __nr2.region.layout.chimney.x + 2, y: __nr2.region.chimneyY, z: __nr2.region.layout.chimney.z + 4})", [("Kleine Tür in die Küche", near('door_back', 8))])
+
+    enter('r6')
+    js("__nr2.save.data.tools.lantern = true")
+    spot("Krähennest im Wrack", "({x: __nr2.region.nest.x + 0.3, y: __nr2.region.nest.y, z: __nr2.region.nest.z})", [("Wanten hinab", near('ladder_dn', 3)), ("Kante", edge)])
+    spot("Wrackdeck", "(() => { const R = __nr2.region, [x, z] = R.wreckToW(-4, 1); return {x, y: R.deckY, z}; })()", [("Planke", "true"), ("Kante", edge)])
+    spot("Im Wrack unter Deck", "(() => { const R = __nr2.region, [x, z] = R.wreckToW(-8, -1.5); return {x, y: R.wreckY, z}; })()", [("Leck in der Bordwand", "(() => { const R = __nr2.region, [x, z] = R.wreckToW(-1.1, 3.6); return __nr2.collision.ground(x, z, R.wreckY + 1.5).y < R.wreckY + 0.6; })()")])
+    spot("Turmgalerie", "({x: __nr2.region.layout.tower.x - 2.7, y: __nr2.region.galleryY, z: __nr2.region.layout.tower.z})", [("Turmleiter", near('ladder_dn', 6))])
+    spot("Funkraum innen", "({x: __nr2.region.layout.hut.x - 0.8, y: __nr2.region.hutY, z: __nr2.region.layout.hut.z})", [("Tür nach Westen", "(() => { const R = __nr2.region, H = R.hutBox; return __nr2.collision.ground(H.x0, (H.z0 + H.z1) / 2 + 0.2, R.hutY + 1.5).y < R.hutY + 0.6; })()")])
+    spot("Großer Brecher oben", "__nr2.region.breakerTop", [("Rampe aus Glas", "true"), ("Kante", edge)])
+    spot("Ankerinsel im Tümpel", "({x: -105.5, y: __nr2.region.ground(-105.5, -46.8), z: -46.8})", [("Weg aus Licht", near('frag2', 6) + " || __nr2.region.lightPaths.length >= 3")])
+    spot("Dritte Klippe", "({x: 5, y: __nr2.region.ground(5, 43), z: 43})", [("Brandung im Blitz", "__nr2.region.glassCols.length >= 15")])
 
     enter('hub')
     spot("Leuchtturm innen", "(() => { const T = __nr2.region.layout.tower; return {x: T.x, y: __nr2.region.ground(T.x, T.z) + 0.1, z: T.z + 2}; })()", [("Tür nach Süden", "(() => { const g = __nr2, T = g.region.layout.tower; return g.collision.ground(T.x, T.z + T.r + 2, 50).y < g.region.ground(T.x, T.z) + 1.5; })()")])

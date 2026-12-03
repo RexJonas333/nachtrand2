@@ -162,6 +162,16 @@ export class Audio {
       case 'crack': this.burst({ type: 'highpass', f: 1800, dur: 0.12, gain: 0.25, attack: 0.002 }); this.tone({ f: 90, type: 'triangle', dur: 0.4, gain: 0.12, slide: 0.5, delay: 0.02 }); break;
       case 'giggle': for (let i = 0; i < 5; i++) this.tone({ f: 620 + (i % 2) * 110 - i * 12, type: 'triangle', dur: 0.09, gain: 0.03, delay: i * 0.1, attack: 0.01, rev: 0.4 }); break;
       case 'candle': this.burst({ type: 'lowpass', f: 900, dur: 0.5, gain: 0.08, attack: 0.03 }); this.tone({ f: 1046, dur: 1.6, gain: 0.03, delay: 0.1, rev: 1 }); break;
+      case 'thunder': {
+        const k = o.k ?? 1;
+        this.burst({ type: 'highpass', f: 1500, dur: 0.18, gain: 0.35 * k, attack: 0.002 });
+        this.burst({ type: 'lowpass', f: 420, dur: 3.2, gain: 0.55 * k, attack: 0.02, delay: 0.05, rate: 0.5 });
+        this.burst({ type: 'lowpass', f: 160, dur: 4.5, gain: 0.5 * k, attack: 0.3, delay: 0.4, rate: 0.35 });
+        this.tone({ f: 41, type: 'triangle', dur: 3.5, gain: 0.25 * k, attack: 0.05, slide: 0.8, delay: 0.05 });
+        break;
+      }
+      case 'rumble': this.burst({ type: 'lowpass', f: 140, dur: 2.2, gain: 0.25, attack: 0.6, rate: 0.4 }); this.tone({ f: 36, type: 'triangle', dur: 2, gain: 0.1, attack: 0.6 }); break;
+      case 'gull': for (let i = 0; i < 3 + Math.floor(r() * 3); i++) this.tone({ f: 1500 + r() * 300, type: 'triangle', dur: 0.22, gain: 0.035, delay: i * 0.26, attack: 0.02, slide: 0.62, rev: 0.5 }); break;
       case 'quill': for (let i = 0; i < 12; i++) this.burst({ type: 'highpass', f: 3000 + r() * 2000, dur: 0.08, gain: 0.03, delay: i * 0.12 }); break;
     }
   }
@@ -206,7 +216,18 @@ export class Audio {
       }
       if (t > (this.nextHarbor || 0)) { this.play(this.r() < 0.7 ? 'bell' : 'foghorn', { f: 150 + this.r() * 120 }); this.nextHarbor = t + 14 + this.r() * 18; }
       this.rainG && this.rainG.gain.setTargetAtTime(st.rain ? 0.11 : 0, t, 1.2);
-    } else if (this.rainG) this.rainG.gain.setTargetAtTime(0, t, 0.8);
+    } else if (this.theme === 'r6') this.rainG && this.rainG.gain.setTargetAtTime(st.rain ? 0.16 : 0, t, 1.2);
+    else if (this.rainG) this.rainG.gain.setTargetAtTime(0, t, 0.8);
+    // Region 6: Sturmorchester – tiefe Streicher schwellen an, Pauke grollt, Blech ruft. Nach dem Licht: Stille, nur ein Ton.
+    if (this.theme === 'r6' && t > (this.nextStorm || 0)) {
+      const k = (this.stormIdx = (this.stormIdx || 0) + 1);
+      const ch = [[38, 45, 50, 53], [36, 43, 48, 51], [34, 41, 46, 50], [33, 40, 45, 49]][k % 4];
+      ch.forEach((m, i) => { const f = 440 * Math.pow(2, (m - 69) / 12); this.tone({ f, type: 'sawtooth', dur: 5.5, gain: i ? 0.018 : 0.03, attack: 2.2, bus: 'music', rev: 0.9 }); this.tone({ f: f * 1.004, type: 'sawtooth', dur: 5.5, gain: 0.012, attack: 2.4, bus: 'music', rev: 0.9 }); });
+      for (let i = 0; i < 10; i++) this.tone({ f: 55, type: 'triangle', dur: 0.2, gain: 0.02 + i * 0.006, delay: 3.6 + i * 0.07, bus: 'music' });
+      if (k % 2 === 0) [62, 65, 69].forEach((m, i) => this.tone({ f: 440 * Math.pow(2, (m - 69) / 12), type: 'sawtooth', dur: 1.6, gain: 0.014, attack: 0.25, delay: 1.2 + i * 0.5, bus: 'music', rev: 1 }));
+      this.nextStorm = t + 5.2;
+    }
+    if (this.theme === 'r6calm' && t > (this.nextStorm || 0)) { this.tone({ f: 587.3, dur: 6, gain: 0.025, attack: 2, bus: 'music', rev: 1 }); this.nextStorm = t + 14 + this.r() * 6; }
     // Region 4: Schreibmaschinen-Rhythmus, Wagenrücklauf-Glocke, heller Ton
     if (this.theme === 'r4' && t > (this.nextType || 0)) {
       const pat = [1, 0, 1, 1, 0, 1, 0, 1, 1, 1, 0, 1];
@@ -225,7 +246,8 @@ export class Audio {
       if (k % 4 === 0) this.tone({ f: 440 * Math.pow(2, (m - 81) / 12), type: 'sine', dur: 2.4, gain: 0.04, bus: 'music', rev: 0.9 });
       this.nextPiano = t + S[2] * (k % 8 === 7 ? 3.5 : 1);
     }
-    if (this.theme !== 'r3' && t > this.nextChord) {
+    const quiet = this.theme === 'r6' || this.theme === 'r6calm';
+    if (this.theme !== 'r3' && !quiet && t > this.nextChord) {
       const chords = [[50, 57, 62, 65], [48, 55, 60, 64], [53, 57, 60, 65], [45, 52, 57, 60], [50, 53, 57, 64]];
       const ch = chords[this.chordIdx++ % chords.length];
       const dur = 10;
@@ -235,7 +257,7 @@ export class Audio {
       });
       this.nextChord = t + 8.5 + this.r() * 2;
     }
-    if (this.theme !== 'r3' && st.night > 0.4 && t > this.nextBox) {
+    if (this.theme !== 'r3' && !quiet && st.night > 0.4 && t > this.nextBox) {
       const scale = [62, 64, 65, 69, 72, 74, 76, 81];
       const m = scale[Math.floor(this.r() * scale.length)];
       this.tone({ f: 440 * Math.pow(2, (m - 69) / 12), dur: 2.2, gain: 0.05, bus: 'music', rev: 1.0 });
@@ -247,7 +269,7 @@ export class Audio {
       for (let i = 0; i < 3 + this.r() * 4; i++) this.tone({ f: f * (1 + (this.r() - 0.5) * 0.2), dur: 0.08, gain: 0.02 + st.forest * 0.03, delay: i * 0.12, slide: 1.3, bus: 'ambience' });
       this.nextBird = t + 3 + this.r() * (8 - st.forest * 5);
     }
-    if (st.night > 0.5 && t > this.nextCricket) {
+    if (st.night > 0.5 && !quiet && t > this.nextCricket) {
       for (let i = 0; i < 4; i++) this.tone({ f: 4300, type: 'square', dur: 0.03, gain: 0.006, delay: i * 0.05, bus: 'ambience' });
       this.nextCricket = t + 0.6 + this.r() * 1.2;
     }

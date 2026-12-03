@@ -347,6 +347,52 @@ Ziel waren 400 Draw-Calls. Nicht erreicht: Jede tanzende Planke, Seerose und jed
 - Die Uhrzeit steht im Haus am Deich still (jede Jahreszeit hat ihre eigene). Beim Verlassen gilt wieder die Uhrzeit von vor dem Besuch.
 - Das Gleiten ist jetzt an das Kartensegel gebunden. Frühere Regionen brauchen es nicht, das prüfen die Bots der Phasen 1 bis 4.
 
+## Phase 6 – Region 6 „Die Sturmnacht“ (erledigt, 03.12.2026)
+
+### Neu
+
+- **Henriks Laterne** (`src/world/lantern.js`, Werkzeug `lantern`): Laterne in der linken Hand der Figur mit eigenem Punktlicht. Brennt von selbst in dunklen Regionen oder nachts. Gemeinsame Shader-Werte `uLanternPos` und `uLanternR` (9 m, mit dem Ausbau `lanternWide` 14 m). Zwei Materialien: Tintenschrift (nur im Laternenlicht lesbar) und Wege aus Licht (Planken, die nur nahe der Laterne tragen).
+- **Blitz** im Himmel (`sky.js`): `atmos.mod.flash` hellt Zenit, Horizont und Nebel auf und macht das Hauptlicht für einen Moment zum Blitz aus wechselnder Richtung mit Schatten. `glow` ist das Wetterleuchten am Horizont.
+- **Region 6** (`src/regions/r6.js`, Layout `R6`): Sandbank mit Wrack (Leck, Deck, Planke, Mast mit Krähennest), vier Klippen in der Brandung, Hallig mit Warft, Turm (Galerie, Lampenraum, Leiter), Funkraum, Meeresgrund mit drei Tintentümpeln und Glaswellen-Ring.
+- **Blitz-Rhythmus**: fester Zyklus von 27,9 s: zweimal (1,5 s Wetterleuchten, 4,2 s fest, 3 s dunkel), dann einmal doppelt mit 6 s fest. Die Glaswellen sind Rampen-Kollider, die nur im Blitz aktiv sind. Im Shader schmilzt die Welle in die bewegte See und wird unsichtbar, im Blitz steht sie als Glas. Meer, Wolken und Gischt stehen im Blitz still (eigene Meerzeit). Blitzstrahl, Donner, Grollen beim Wetterleuchten.
+- Hauptweg: Laterne im Wrack, Brandung, fünf Wörter (Wrack, Boje, Warftstein, umgedrehtes Boot, Ankerstein), Funkraum mit Spiegel (Wendung 2: der Fährmann ist Henrik), Radiererin, Entscheidung „Die Sturmnacht“ mit Ansage, dass sie das Ende verändert, Licht im Turm, Kernerinnerung „Mach das Licht an“, Lichtscherbe. Danach Stille: kein Regen, Morgengrauen (6:05 Uhr), die Wellen bleiben Glas, das Licht dreht sich.
+- Behalten: Laterne leuchtet weiter (`lanternWide`), Brief auf der Galerie. Loslassen: graue Tür am Turmfuß verschwindet, Brief dahinter.
+- Nebenaufgaben: Möwen rufen Uhrzeiten, die Uhr im Funkraum muss auf 2:17. Seenotretter aus Kork braucht sein Fernglas vom Meeresgrund. Alte Dame zum Turm führen.
+- Sammeln: 12 Fundstücke, 2 Briefe, 14 Schlafsand, Nachtrand-Spur (Zimmerschlüssel 6), 4 Leuchtfeuer, 3 Vermessungspunkte, Sternbild „Der Turm“ (Sternkarte im Funkraum), 2 Faden- und 1 Radiergummi-Geheimnis.
+- Die Laternen-Geheimnisse in den Regionen 2 bis 5 öffnen sich mit der Laterne (je 10 Schlafsand und ein Text).
+- Die Schuhe aus dem Tanzwald gehören Henrik: im Gespräch im Funkraum und im letzten Brief aufgelöst.
+- Hub: Horizont mit Hallig, Turm und Wetterleuchten, Vitrine mit Turm, Funkgerät und Laterne. Fährmann gibt Region 6 nach der fünften Scherbe frei. Musik: Sturmorchester (Streicher, Pauke, Blech), nach dem Licht fast Stille.
+- Debug-Menü: Sturmnacht-Knöpfe (Laterne, alle Wörter, Sturm still, Blitz jetzt, Teleports).
+
+### Fehler gefunden und behoben
+
+- Der Sturm lief schon im Probelauf von `mergeStatic` und hätte Aufgaben auslösen können. Die Region rechnet jetzt erst nach `onEnter`.
+- Der Durchgang im Leck war 1,6 m hoch und damit für die Figur zu niedrig. Jetzt 2,3 m.
+- Die Planke aufs Deck lag am Heck im Wasser. Sie liegt jetzt an der Seite zur Sandbank.
+- Wer auf einer Welle speichert, wäre nach dem Laden in einer Schleife in die Tinte gefallen. Die Figur wird beim Laden auf die nächste Klippe gesetzt.
+- Wellen sahen im Dunkeln wie helle Platten auf dem Meer aus. Sie werden jetzt beim Schmelzen unsichtbar.
+
+### Tests
+
+- `tools/phase6_bot.py`: spielt die Sturmnacht vom Steg bis zur Lichtscherbe in einer Bild-für-Bild-Simulation. Prüft den Rhythmus, die Gegenprobe im Dunkeln, die Laterne, Tintenschrift ohne und mit Laterne, Weg aus Licht ohne und mit Laterne, alle fünf Wörter, Wendung 2, beide Entscheidungen, das Morgengrauen, alle Nebenaufgaben, Sammeln, Speichern auf einer Welle und die vier Laternen-Geheimnisse.
+- Stand 03.12.2026: phase6_bot 62 von 62 Prüfungen bestanden. phase1_bot bis phase5_bot, Sackgassen-Test (mit 8 Orten der Sturmnacht) und Syntaxprüfung ohne Fehler.
+- phase5_bot: Der Herbstflug zur Apfelinsel scheiterte im Bot auch mit dem Stand von Phase 5. Ursache war der Bot: Er sprang ab, bevor der Wind vom Frühling (nach Süden) auf Herbst (nach Osten) gedreht hatte. Jetzt wartet er 6 Sekunden auf dem First und lässt das Segel über dem Ziel los. Am Spiel selbst war nichts falsch.
+- `tools/sackgassen.py`: 8 weitere Orte in der Sturmnacht.
+- `tools/r6_shots.py`: Bilder für die README (Blitz, Dunkel, Wetterleuchten, Wrack, Weg aus Licht, Turm, Morgengrauen).
+
+### Leistung (Qualität hoch)
+
+| Ort | Draw-Calls | Dreiecke (alle Durchgänge) |
+|---|---|---|
+| Steg Sturmnacht | 472 | 2,1 Mio. |
+| Hallig | 364 | 2,0 Mio. |
+
+### Risiken
+
+- Die Brandung ist in der Simulation mit Rennen geprüft. Mit echter Tastatur braucht man das Gefühl für den Takt: beim ersten Blitz loslaufen, nicht beim Wetterleuchten.
+- Die Uhrzeit steht in der Sturmnacht still (2:17 Uhr, nach dem Licht 6:05 Uhr). Beim Verlassen gilt wieder die Uhrzeit von vor dem Besuch.
+- Blitze sind hell. „Weniger Bewegung“ in den Einstellungen dämpft sie auf etwa ein Drittel und schaltet das Wackeln ab. Ein eigener Schalter nur für Blitze fehlt noch.
+
 ## Nächste Phase
 
-Phase 6 laut Masterplan – Region 6: Laterne und unsichtbare Wege, Blitz-Rhythmus mit festen Wellen, Regen, Gischt, Wendung 2, schwerste Entscheidung.
+Phase 7 laut Masterplan – Region 7: Ariadnefaden, Durchsichtigkeit als Spielmechanik, Flurlabyrinth, Anzeigetafel.

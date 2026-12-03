@@ -89,6 +89,14 @@ class PlayerModel {
       const hand = new THREE.Mesh(new THREE.SphereGeometry(0.048, 10, 8), M.glove); hand.scale.set(0.9, 1.2, 0.8); hand.position.y = -0.29; elbow.add(hand);
       this.arms.push({ sh, elbow, hand, s });
     }
+    // Henriks Laterne in der linken Hand (nur sichtbar, wenn sie brennt)
+    const lan = this.lantern = new THREE.Group();
+    const lf = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.08, 0.2, 6, 1, true), new THREE.MeshStandardMaterial({ color: 0x2a2a26, metalness: 0.7, roughness: 0.4, side: THREE.DoubleSide, wireframe: false }));
+    const lg = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.06, 0.16, 8), new THREE.MeshStandardMaterial({ color: 0xffd890, emissive: 0xffb050, emissiveIntensity: 2.5 }));
+    const lc = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.07, 6), new THREE.MeshStandardMaterial({ color: 0x2a2a26, metalness: 0.7, roughness: 0.4 })); lc.position.y = 0.13;
+    const lr = new THREE.Mesh(new THREE.TorusGeometry(0.04, 0.008, 4, 10), lc.material); lr.position.y = 0.19;
+    lan.add(lf, lg, lc, lr); lan.position.set(0, -0.2, 0.02); lan.visible = false;
+    this.arms[0].hand.add(lan);
     // Kopf: Kompassrose als Gesicht, Nadel zeigt immer nach Norden
     const neck = this.neck = new THREE.Group(); neck.position.y = 0.52; spine.add(neck);
     const head = this.head = new THREE.Group(); head.position.y = 0.15; neck.add(head);

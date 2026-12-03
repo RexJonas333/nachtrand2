@@ -247,6 +247,19 @@ export class Hub extends Region {
       const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.002, 0.002, 0.2, 4), M(0x1a1a1a)); cord.position.y = 0.42; c.add(cord);
       this.updaters.push((dt, t) => { flames.forEach((f, k) => f.scale.setScalar(0.8 + 0.4 * Math.sin(t * 11 + k))); lamp.rotation.z = Math.sin(t * 0.8) * 0.05; });
     }
+    if (v.id === 'r6') {
+      // Diorama: Hallig mit kleinem rot-weißem Turm, ein Funkgerät mit glimmender Skala, daneben die Laterne; ab und zu ein Blitz
+      const c = v.content, M = (col, e = 0) => new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: e, roughness: 0.6 });
+      const sea = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.02, 24), M(0x1a2438, 0.1)); c.add(sea);
+      const hal = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 0.04, 16), M(0x5a6a4a)); hal.position.set(-0.06, 0.03, 0); c.add(hal);
+      for (let k = 0; k < 4; k++) { const sg = new THREE.Mesh(new THREE.CylinderGeometry(0.024 - k * 0.002, 0.026 - k * 0.002, 0.045, 10), M(k % 2 ? 0xe8e4da : 0xa8322a)); sg.position.set(-0.06, 0.07 + k * 0.045, 0); c.add(sg); }
+      const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.014, 8, 6), M(0xffe0a0, 3)); lamp.position.set(-0.06, 0.26, 0); c.add(lamp);
+      const radio = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.07, 0.06), M(0x2a2e2a)); radio.position.set(0.17, 0.045, 0.08); c.add(radio);
+      const dial = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.005, 10), M(0xffb050, 2)); dial.rotation.x = Math.PI / 2; dial.position.set(0.17, 0.05, 0.112); c.add(dial);
+      const lan = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.016, 0.04, 6), M(0xffc070, 2)); lan.position.set(0.17, 0.03, -0.1); c.add(lan);
+      const wave = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.012, 6, 16, Math.PI), M(0xb8d0e8, 0.2)); wave.position.set(0.1, 0.01, -0.02); wave.rotation.y = 0.6; c.add(wave);
+      this.updaters.push((dt, t) => { const f = Math.max(0, Math.sin(t * 0.9) - 0.94) * 16; wave.material.emissiveIntensity = 0.2 + f * 2; lamp.material.emissiveIntensity = 2.5 + Math.sin(t * 2) * 0.8; });
+    }
     if (animate) v.content.scale.setScalar(0.01);
     if (animate) this.updaters.push(dt => { if (v.content.scale.x < 1) v.content.scale.setScalar(Math.min(1, v.content.scale.x + dt * 0.4)); });
   }
@@ -437,6 +450,15 @@ export class Hub extends Region {
         for (let k = 0; k < 5; k++) { const b = new THREE.Mesh(new THREE.BoxGeometry(16, 12 + (k % 2) * 6, 12), brick); b.position.set(x - 60 + k * 30, 18 + (k % 2) * 5, z + (k % 2) * 12); this.add(b); const rf = new THREE.Mesh(new THREE.ConeGeometry(12, 8, 4), brick); rf.position.set(x - 60 + k * 30, 28 + (k % 2) * 8, z + (k % 2) * 12); rf.rotation.y = Math.PI / 4; this.add(rf); }
         for (let k = 0; k < 4; k++) { const st = new THREE.Mesh(new THREE.BoxGeometry(14, 1.5, 2), brick); st.position.set(x - 45 + k * 30, 22, z + 6); st.rotation.z = (k % 2 ? 0.25 : -0.25); this.add(st); }
         this.sprite(V3(x, 26, z + 12), 6, 0xffd890, 0.7);
+      }
+      if (rg.id === 'r6') {
+        // flache Hallig mit kleinem Turm, darüber eine dunkle Wolkenbank, in der es wetterleuchtet
+        const dark = new THREE.MeshStandardMaterial({ color: 0x2a3040, roughness: 1 });
+        const tw = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 3.2, 26, 10), dark); tw.position.set(x + 8, 22, z); this.add(tw);
+        const cl = new THREE.MeshStandardMaterial({ color: 0x1c2030, roughness: 1, emissive: 0x8090c0, emissiveIntensity: 0 });
+        for (let k = 0; k < 6; k++) { const c = new THREE.Mesh(new THREE.IcosahedronGeometry(22 + (k % 3) * 6, 0), cl); c.position.set(x - 60 + k * 24, 92 + (k % 2) * 10, z + (k % 3) * 8); c.scale.y = 0.45; this.add(c); }
+        const beacon = this.sprite(V3(x + 8, 37, z), 7, 0xffe0a0, 0.0);
+        this.updaters.push((dt, t) => { const f = Math.max(0, Math.sin(t * 0.7 + 1.3) - 0.95) * 20; cl.emissiveIntensity = f; beacon.material.opacity = this.G.shardsPlaced.r6 ? 0.7 : 0.15 + f * 0.04; });
       }
       if (rg.id === 'r3') {
         // ein riesiger Baum, darunter warme Lichtpunkte von Kronleuchtern

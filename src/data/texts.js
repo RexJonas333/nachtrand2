@@ -285,3 +285,57 @@ HINTS.r5 = [
   { id: 'r5hose', title: 'Der endlose Schlauch', when: q => q.active('r5_hose'),
     steps: ['Der Schlauch des Nachbarn hat drei Knicke.', 'Folge dem Schlauch vom Deich durch den Wohnzimmergarten bis in die Küche.', 'Knick 1: auf dem Deich westlich der Hauswand. Knick 2: im Wohnzimmergarten am Bach. Knick 3: in der Küche nordwestlich der Tafel. Danach zurück zum Nachbarn.'] },
 ];
+
+// ================================================================ Region 6: Die Sturmnacht
+export const R6_FINDS = [
+  { id: 'r6f1', at: 'deck', shape: 'button', name: 'Kompass ohne Nadel', text: 'Das Gehäuse ist voll Wasser. Wenn man es schüttelt, zeigt das Wasser nach Norden.' },
+  { id: 'r6f2', at: 'k1', shape: 'button', name: 'Knopf von einem Ölzeug', text: 'Gelb, aus Horn. Der Faden hängt noch dran, als wäre er gerade abgerissen.' },
+  { id: 'r6f3', at: 'grund1', shape: 'clockhand', name: 'Taschenuhr, stehen geblieben', text: 'Glas gesprungen, Zeiger auf 2 Uhr 17. Hinten eingraviert: „H. H., zur Hochzeit“.' },
+  { id: 'r6f4', at: 'grund2', shape: 'shell', name: 'Muschel mit Funkrauschen', text: 'Am Ohr rauscht sie nicht wie das Meer, sondern wie ein Funkgerät zwischen zwei Sendern.' },
+  { id: 'r6f5', at: 'shore', shape: 'tag', name: 'Bootsname aus Messing', text: 'Fünf Buchstaben, abgeschraubt: A N K E. Das Rettungsboot hieß wie seine Tochter.' },
+  { id: 'r6f6', at: 'gallery', shape: 'paper', name: 'Nasse Seekarte', text: 'Die Hallig ist mit Bleistift eingekreist, und daneben, ganz klein: „hier wohnen wir“.' },
+  { id: 'r6f7', at: 'post', shape: 'feather', name: 'Möwenfeder mit Uhrzeit', text: 'Auf dem Kiel steht winzig geschrieben: „gleich“. Möwen haben keine Uhren, nur Ungeduld.' },
+  { id: 'r6f8', at: 'corkboat', shape: 'button', name: 'Stück Kork', text: 'Vom Seenotretter. Er sagt, das wächst nach. Er sagt das sehr überzeugt.' },
+  { id: 'r6f9', at: 'k3', shape: 'marble', name: 'Perle aus Gischt', text: 'Ein Tropfen, der im Blitz stehen geblieben ist und nicht mehr wusste, wie man fällt.' },
+  { id: 'r6f10', at: 'desk', shape: 'pin', name: 'Funkerbleistift', text: 'Bis auf zwei Zentimeter abgekaut. Am Ende Zahnabdrücke, kleine. Ankes.' },
+  { id: 'r6f11', at: 'bench', shape: 'ribbon', name: 'Ein Strickhandschuh', text: 'Nur der linke. Der rechte war immer an der Hand, die das Funkgerät hielt.' },
+  { id: 'r6f12', at: 'nest', shape: 'tag', name: 'Mützenabzeichen der Seenotretter', text: 'Ein kleines Rettungskreuz aus Blech. Es hat jemand geputzt, oft, bis die Farbe ab war.' },
+];
+LETTERS.r6l1 = { region: 'r6', title: 'Funkbuch der Hallig, 13. November 1972', text: '23:40 Seenotruf Kutter „Greta“, vier Mann, einer davon ein Junge. 00:15 H. fährt mit dem Rettungsboot „Anke“ raus. 01:50 Strom weg, Feuer aus. 02:17 letzter Spruch von H.: „Mach das Licht an, ich finde heim.“ Danach nichts. Handschrift von Ilse, ab 01:50 sehr groß.' };
+LETTERS.r6l2 = { region: 'r6', title: 'Letzter Brief', text: 'Ilse. Wenn du das liest, bin ich draußen. Die Greta hat vier Mann an Bord, einer ist noch ein Kind. Ich komme zurück. Lass das Licht an. Sag Anke, der Wetterhahn soll auf mich aufpassen, bis ich wieder da bin. Meine Sonntagsschuhe stehen geputzt im Flur. Tanz nicht ohne mich, auch wenn du mir immer auf die Füße trittst. H.' };
+MEMORIES.r6 = { title: 'Mach das Licht an', text: 'Die Hallig im Sturm, Nacht zum 14. November 1972. Der Strom ist weg. Ilse kurbelt am Notaggregat, bis ihre Hände bluten. Aus dem Funkgerät: „Mach das Licht an, ich finde heim.“ Um 2 Uhr 31 geht das Licht an. Es dreht sich bis zum Morgen. Die Greta kam heim, mit allen vier. Henrik Hartwig nicht. Ilse Hartwig, 37.' };
+TRACES.r6 = { name: 'Zimmerschlüssel Nummer 6', text: 'Messing, mit Holzanhänger: „Hotel Nachtrand, Zimmer 6, Blick aufs Meer“. Er lag auf dem Meeresgrund und war trocken.' };
+DECISIONS.r6 = {
+  title: 'Die Sturmnacht',
+  scene: 'Die Nacht, in der Henrik nicht heimkam. Das Kurbeln, das Rauschen, das Licht, das vierzehn Minuten zu spät anging. Und alles danach: die Beerdigung ohne Sarg, Anke, die nie wieder in den Turm wollte, die Jahre, in denen Ilse jede Nacht das Licht anließ.',
+  keep: 'Die Sturmnacht bleibt auf der Karte, und mit ihr Henrik.',
+  release: 'Die Radiererin wischt die Sturmnacht aus. Was bleibt, ist ein Leuchtturm, in dem nachts Licht brennt, ohne dass jemand weiß, warum.',
+  keepUp: 'lanternWide',
+  keepToast: 'Die Sturmnacht bleibt auf der Karte. Henriks Laterne leuchtet jetzt weiter. Im Lampenraum des Turms liegt sein letzter Brief.',
+  releaseToast: 'Die Radiererin hat die Sturmnacht ausgewischt. Am Fuß des Turms ist die graue Tür verschwunden.',
+};
+// Was die Laterne in den dunklen Ecken früherer Regionen zeigt
+export const LANTERN_SECRETS = {
+  speicherboden: 'Im Laternenlicht: ein Seesack mit „H. H.“ auf dem Stoff. Darin eine Fahrkarte nach Husum, nie benutzt.',
+  hohleiche: 'Im Laternenlicht: In die Rinde innen ist ein Herz geschnitzt, darin „I + H“ und darunter, frischer, „+ A“.',
+  tintenschrift: 'Im Laternenlicht erscheint Schrift: „Wer die Karte zeichnet, muss sich selbst nicht einzeichnen.“',
+  kellerluke: 'Im Laternenlicht: Regale voll Einmachgläser. Auf einem steht „Sommer 1966“. Darin ist es hell.',
+};
+HINTS.r6 = [
+  { id: 'r6wreck', title: 'Das Wrack', when: q => q.at('r6_main', 'arrive'),
+    steps: ['Auf der Sandbank liegt ein Wrack. Darin brennt ein schwaches Licht.', 'In den Rumpf kommt man durch ein Loch an der Seite.', 'Geh vom Steg nach Nordwesten zum Wrack, kriech durch das Leck in der Bordwand und nimm die Laterne vom Haken.'] },
+  { id: 'r6waves', title: 'Die Glaswellen', when: q => q.at('r6_main', 'waves'),
+    steps: ['Die Brandung trägt nur, solange es blitzt.', 'Vor jedem Blitz leuchtet der Horizont auf. Jeder dritte Blitz ist doppelt und hält länger. Warte auf den Klippen.', 'Stell dich an den Rand der Sandbank. Wenn der Horizont aufleuchtet, renn los (Umschalt), von Klippe zu Klippe nach Norden bis zur Hallig.'] },
+  { id: 'r6msg', title: 'Die letzte Funknachricht', when: q => q.at('r6_main', 'message'),
+    steps: ['Fünf Wörter, mit Tinte geschrieben. Man sieht sie nur im Licht der Laterne.', 'Eins liegt im Wrack, eins auf den Klippen, drei auf der Hallig oder daneben. Zum Meeresgrund im Westen führt ein Weg aus Licht.', 'Wrack (Innenwand), Boje auf der dritten Klippe, Warftstein am Fuß des Turms, umgedrehtes Boot am Südostufer der Hallig, Ankerstein in der Mitte des Meeresgrunds.'] },
+  { id: 'r6radio', title: 'Der Funkraum', when: q => q.at('r6_main', 'radio') || q.at('r6_main', 'decision'),
+    steps: ['Die Nachricht ist vollständig.', 'Der Funkraum ist die Hütte neben dem Turm auf der Warft.', 'Geh in die Hütte neben Henriks Turm. Dort wartet jemand vor dem Spiegel.'] },
+  { id: 'r6light', title: 'Das Licht', when: q => q.at('r6_main', 'light'),
+    steps: ['Oben im Turm ist die Lampe.', 'An der Südseite des Turms führt eine Leiter auf die Galerie.', 'Steig die Leiter am Turm hinauf und mach an der Lampe das Licht an (E).'] },
+  { id: 'r6gulls', title: 'Die Uhr im Funkraum', when: q => q.active('r6_gulls'),
+    steps: ['Jede Möwe ruft eine andere Uhrzeit. Nur eine stimmt.', 'Die richtige Zeit steht im Funkbuch auf dem Tisch. Und eine Taschenuhr auf dem Meeresgrund ist um diese Zeit stehen geblieben.', 'Stell die Uhr im Funkraum auf 2 Uhr 17.'] },
+  { id: 'r6cork', title: 'Das Fernglas', when: q => q.active('r6_cork'),
+    steps: ['Das Fernglas liegt auf dem Meeresgrund.', 'Auf dem Meeresgrund führen Wege aus Licht über die Tintentümpel.', 'Im Nordwesten des Meeresgrunds liegt ein Tümpel mit einer kleinen Insel. Der Lichtweg führt hin.'] },
+  { id: 'r6lady', title: 'Die alte Dame', when: q => q.active('r6_lady'),
+    steps: ['Sie will zum Turm.', 'Sie geht langsam, aber sie folgt dir.', 'Geh mit ihr die Warft hinauf zur Tür von Henriks Turm.'] },
+];

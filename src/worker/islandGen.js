@@ -160,9 +160,10 @@ export function generateIsland(L, progress = () => {}) {
   // ---------- 5. Bauplätze einebnen ----------
   for (const f of L.flatten || []) {
     const h0 = f.h ?? heights[idx(gi(f.x), gi(f.z))];
-    forBox(f.x, f.z, f.r + 6, (i, j, xx, zz) => {
+    const e = f.edge ?? 6;
+    forBox(f.x, f.z, f.r + e, (i, j, xx, zz) => {
       const k = idx(i, j);
-      heights[k] = lerp(heights[k], h0, smoothstep(f.r + 6, f.r, Math.hypot(xx - f.x, zz - f.z)));
+      heights[k] = lerp(heights[k], h0, smoothstep(f.r + e, f.r, Math.hypot(xx - f.x, zz - f.z)));
     });
   }
 

@@ -141,7 +141,7 @@ const PAL = {
   sunDay: new THREE.Color(1.0, 0.93, 0.84), sunLow: new THREE.Color(1.0, 0.46, 0.2),
 };
 
-const _fogBlue = new THREE.Color(0x5a6a80), _fogS = new THREE.Color();
+const _fogBlue = new THREE.Color(0x5a6a80), _fogS = new THREE.Color(), _flashZ = new THREE.Color(0.42, 0.48, 0.75), _flashH = new THREE.Color(0.7, 0.74, 0.95);
 export class Atmosphere {
   constructor(scene, renderer) {
     this.scene = scene;
@@ -246,6 +246,20 @@ export class Atmosphere {
     if ((this.fogMul ?? 1) > 1.2) this.fog.color.lerp(_fogBlue, 0.35);      // Hafennebel: blaugrau
     if (M) { _fogS.setRGB(M.fog[0], M.fog[1], M.fog[2]); this.fog.color.lerp(_fogS, M.fogK); this.fog.density *= M.fogD; }
 
+    // Sturmnacht: Blitz (Licht mit Schatten aus Richtung des Blitzes) und Wetterleuchten am Horizont
+    if (M && (M.flash > 0.001 || M.glow > 0.001)) {
+      const f = M.flash || 0, gl = M.glow || 0;
+      U.uZenith.value.lerp(_flashZ, f * 0.55);
+      U.uHorizon.value.lerp(_flashH, Math.min(1, f * 0.7 + gl * 0.3));
+      if (f > 0.001) {
+        const fd = M.flashDir;
+        this.sun.intensity = Math.max(lInt, 5 * f); this.sun.color.setRGB(0.8, 0.86, 1.0);
+        this.sun.position.set(fx + fd.x * 200, focus.y + Math.max(fd.y, 0.3) * 200, fz + fd.z * 200);
+        this.sun.castShadow = this.shadowsOn !== false;
+        this.hemi.intensity += f * 1.6;
+      }
+      this.fog.color.lerp(_flashH, f * 0.45 + gl * 0.12);
+    }
     this.state = { sun, day, night, twi, sunColor: sunC, horizon: hz, zenith: z };
 
     // Umgebungslicht neu berechnen, wenn sich die Zeit merklich bewegt hat

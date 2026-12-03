@@ -667,4 +667,95 @@ export const DIALOGUES = {
     q.start('r5_lady');
     npc.follow = true; npc.trail = [];
   },
+
+  // ================================================================ Region 6: Die Sturmnacht
+  async faehrmann_r6_arrive(d, g) {
+    await d.say('Fährmann', '(Er hält das Boot länger fest als sonst. Die Laterne an seinem Stab flackert.)', { voice: 'low' });
+    await d.say('Fährmann', 'Die Sturmnacht. Weiter als bis zur Sandbank fahre ich nicht. Ich mag diese Hallig nicht. Ich weiß nicht, warum.', { voice: 'low' });
+    const c = await d.choose(['Was ist da drüben?', 'Wie komme ich hinüber?', 'Du zitterst.']);
+    if (c === 0) await d.say('Fährmann', 'Ein Turm. Ein kleiner. Er war mal hell. Auf der Sandbank liegt ein Wrack, darin brennt noch etwas.', { voice: 'low' });
+    if (c === 1) await d.say('Fährmann', 'Die Brandung wird fest, wenn es blitzt. Wie Glas. Lauf, solange es hell ist, und warte, wenn es dunkel wird.', { voice: 'low' });
+    if (c === 2) await d.say('Fährmann', 'Ich bin aus Holz und Mantel. Holz zittert nicht. Es ist nur der Wind.', { voice: 'low' });
+    g.quests.start('r6_main', true);
+  },
+  async henrik(d, g, R) {
+    const S = g.save.data, q = g.quests;
+    if (q.reached('r6_main', 'light')) {
+      await d.say('Henrik', S.decisions.r6 === 'keep' ? 'Du trägst sie mit. Danke. Ich hätte sie auch nicht hergeben können.' : 'Es ist leichter hier drin. Ich weiß nicht mehr genau, warum ich so lange gewartet habe. Aber das Licht, das lasse ich an.', { voice: 'low' });
+      if (!q.done('r6_main')) await d.say('Henrik', 'Geh rauf. Mach das Licht an.', { voice: 'low' });
+      return;
+    }
+    await d.say('Fährmann', 'Du hast sie gefunden. Alle fünf Wörter. „Mach das Licht an, ich finde heim.“', { voice: 'low' });
+    await d.say('Fährmann', '(Er dreht sich zum Spiegel. Im Licht der Laterne steht darin kein Mann mit Kapuze. Da steht ein Seemann mit Mütze und nassem Bart, vielleicht vierzig.)', { voice: 'low' });
+    await d.say('Henrik', 'Das … bin ja ich.', { voice: 'low' });
+    await d.say('Henrik', 'Henrik. Ich heiße Henrik. Ich habe dich über das Wasser gefahren, jedes Mal, von Insel zu Insel. Ich wollte nur das Licht anlassen.', { voice: 'low' });
+    const a = await d.choose(['Du bist nicht heimgekommen.', 'Warum der Fährmann?', 'Die Schuhe im Tanzwald …']);
+    if (a === 0) await d.say('Henrik', 'Die Greta ist heimgekommen. Alle vier, auch der Junge. Ich habe sie rübergeschoben, an die Hallig. Dann war das Boot leer. Dann war ich es auch.', { voice: 'low' });
+    if (a === 1) await d.say('Henrik', 'Irgendwer muss die Leute fahren. Ilse war immer auf irgendeiner Insel, und ich war immer auf dem Wasser. Da habe ich einfach weitergemacht.', { voice: 'low' });
+    if (a === 2) await d.say('Henrik', 'Meine. Ilse hat mir beim Tanzen immer auf die Füße getreten. Ich habe sie trotzdem jeden Sonntag geputzt. Grüß sie von mir, die Schuhe.', { voice: 'low' });
+    if (!R.eraserIn) R.eraserEnters();
+    await d.say('Radiererin', '(In der Tür steht das Mädchen im gelben Regenmantel, die Kapuze in der Hand.) Die hier tut am meisten weh. Ich nehme sie, wenn du willst.', { voice: 'high' });
+    await d.say('Henrik', 'Lass sie entscheiden. Ich bin nur der, der das Licht anlässt.', { voice: 'low' });
+    await d.say('', `(${DECISIONS_TEXT(g, 'r6')})`, { voice: 'low' });
+    await d.say('', 'Diese Entscheidung verändert das Ende der Geschichte. Es ist die schwerste im ganzen Spiel. Beide Wege sind gleich viel wert. Es gibt kein Richtig und kein Falsch.', { voice: 'low' });
+    const c = await d.choose(['Behalten. Die Sturmnacht gehört auf die Karte, mit Henrik.', 'Loslassen. Radier sie aus.']);
+    if (c === 0) {
+      await d.say('Henrik', 'Dann bleibe ich drauf. Ganz am Rand, wo das Papier anfängt zu wellen. Das passt.', { voice: 'low' });
+      g.decide('r6', 'keep');
+    } else {
+      await d.say('Radiererin', 'Halt still. Es geht nicht schnell. Das hier nicht.', { voice: 'high' });
+      g.decide('r6', 'release');
+      await d.say('Henrik', 'Hm. Ich weiß gar nicht mehr, warum ich so traurig war. Komisch. Das Licht lasse ich trotzdem an.', { voice: 'low' });
+    }
+    await d.say('Henrik', 'Geh rauf. Mach das Licht an. Diesmal rechtzeitig.', { voice: 'low' });
+    q.set('r6_main', 'light', true);
+  },
+  async radiererin_r6(d, g) {
+    const S = g.save.data;
+    await d.say('Radiererin', S.decisions.r6 === 'release' ? 'Das war die letzte große. Danach bleibt nicht mehr viel, was ich nehmen kann. Nur noch eins.' : 'Du hast sie behalten. Die schwerste. Dann kannst du auch das Letzte tragen. Glaube ich.', { voice: 'high' });
+  },
+  async moewe(d, g, R, npc) {
+    const S = R.save;
+    S.gulls[npc.def.time] = true;
+    await d.say('Möwe', `${npc.def.call}`, { voice: 'high' });
+    if (!g.quests.active('r6_gulls') && !g.quests.done('r6_gulls')) {
+      await d.say('', '(Alle Möwen auf der Hallig rufen Uhrzeiten. Jede eine andere. Im Funkraum hängt eine Uhr, die stehen geblieben ist.)', { voice: 'low' });
+      g.quests.start('r6_gulls');
+    }
+  },
+  async korkretter(d, g, R) {
+    const q = g.quests, S = R.save;
+    if (q.done('r6_cork')) { await d.say('Seenotretter', 'Nichts in Sicht. Das ist gut. Das heißt, alle sind da, wo sie hingehören.', { voice: 'mid' }); return; }
+    if (q.active('r6_cork')) {
+      if (S.binos) {
+        await d.say('Seenotretter', 'Mein Fernglas! Ganz trocken. Auf dem Meeresgrund ist es immer trocken, das weiß keiner.', { voice: 'mid' });
+        await d.say('Seenotretter', 'In der Nacht habe ich hier gestanden und geguckt. Ich habe das Boot gesehen, bis es hinter der Greta verschwunden ist. Danach nur noch Wasser. Ich gucke trotzdem weiter.', { voice: 'mid' });
+        q.finish('r6_cork', true); g.save.data.sand += 10;
+        g.toast(`Erledigt: ${q.def('r6_cork').title}`, 'Schlafsand +10', 5); g.persist();
+        return;
+      }
+      await d.say('Seenotretter', 'Auf dem Meeresgrund, im Südwesten. Da, wo der Weg aus Licht aufhört. Ich kann nicht hin, ich schwimme immer oben.', { voice: 'mid' });
+      return;
+    }
+    await d.say('Seenotretter', '(Ein Mann aus Kork in einer orangen Schwimmweste. Er sitzt im Ruderboot auf dem Trockenen und hält die Hand über die Augen.)', { voice: 'mid' });
+    await d.say('Seenotretter', 'Moin. Ich bin Seenotretter. Ich kann nicht untergehen, das ist der Vorteil. Ich kann aber auch nicht tauchen, das ist der Nachteil.', { voice: 'mid' });
+    const c = await d.choose(['Was suchen Sie?', 'Waren Sie in der Nacht dabei?', 'Kann ich helfen?']);
+    if (c === 1) await d.say('Seenotretter', 'Ich war hier am Ufer. Einer muss gucken. Henrik ist rausgefahren. Ich habe gewinkt. Er hat zurückgewinkt, glaube ich. Es war dunkel.', { voice: 'mid' });
+    await d.say('Seenotretter', 'Mein Fernglas ist mir runtergefallen, als die Welle kam, und das Wasser hat es auf den Meeresgrund getragen. Im Westen. Da führen Wege aus Licht, aber nur, wenn man eine Laterne hat.', { voice: 'mid' });
+    q.start('r6_cork');
+  },
+  async dame_r6(d, g, R, npc) {
+    const q = g.quests;
+    if (q.active('r6_lady')) { await d.say('Alte Dame', 'Langsam. Der Boden schwankt. Oder ich.', { voice: 'high' }); return; }
+    if (q.done('r6_lady')) { await d.say('Alte Dame', 'Ich warte hier. Er hat gesagt, wenn das Licht an ist, findet er heim.', { voice: 'high' }); return; }
+    await d.say('Alte Dame', '(Sie sitzt auf einer Bank am Ufer, den Mantel über dem Kopf, und schaut aufs Meer.)', { voice: 'high' });
+    await d.say('Alte Dame', 'Er ist nur kurz raus. Er kommt gleich wieder. Ich soll das Licht anmachen, aber ich finde den Turm nicht. Es ist so dunkel.', { voice: 'high' });
+    const c = await d.choose(['Wer ist rausgefahren?', 'Ich bringe Sie zum Turm.', 'Ihnen ist kalt.']);
+    if (c === 0) await d.say('Alte Dame', 'Mein Mann. Er hat einen sehr kurzen Namen. Er passt auf einen Knopf. Ich habe ihn auf einen Knopf gestickt, damals.', { voice: 'high' });
+    if (c === 2) await d.say('Alte Dame', 'Mir ist seit fünfzig Jahren kalt. Man gewöhnt sich. Den einen Handschuh habe ich hier irgendwo verloren.', { voice: 'high' });
+    await d.say('Alte Dame', 'Gehen Sie vor. Ich halte mich an Ihrem Licht fest.', { voice: 'high' });
+    q.start('r6_lady');
+    npc.follow = true; npc.trail = [];
+  },
 };
+function DECISIONS_TEXT(g, id) { return g.decisionScene(id); }

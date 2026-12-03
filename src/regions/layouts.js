@@ -318,3 +318,49 @@ export const R5 = {
     { x: 106, z: 44, name: 'Kinderzimmer' }, { x: 0, z: -132, name: 'Dachboden' }, { x: 60, z: 96, name: 'Endlose Tafel' },
   ],
 };
+
+// Region 6: Die Sturmnacht. Süden: Sandbank mit Wrack und Steg. Dazwischen erstarrte Brandung über fünf Klippen.
+// Norden: die Hallig mit Warft, Henriks Turm und Funkraum. Westen: der Meeresgrund, trocken, mit Tintentümpeln und Wegen aus Licht.
+export const R6 = {
+  id: 'r6', name: 'Sturmnacht', seed: 6613, radius: 205,
+  coast: { steep: 20, gentle: 30, warp: 6, lobes: 2 },
+  base: { h: 0, amp: 0.35, amp2: 0, freq: 0.04 },
+  cliffRise: 0, cliffRidge: 0, terrace: 0,
+  isles: [
+    { id: 'bank', x: 0, z: 126, r: 34, h: 1.8, shore: 8, warp: 3 },
+    { id: 'k1', x: 5, z: 81, r: 4.6, h: 1.7, shore: 3, warp: 0.6 },
+    { id: 'k2', x: -4, z: 62, r: 4.6, h: 1.7, shore: 3, warp: 0.6 },
+    { id: 'k3', x: 5, z: 43, r: 4.6, h: 1.7, shore: 3, warp: 0.6 },
+    { id: 'k4', x: -3, z: 24, r: 4.6, h: 1.7, shore: 3, warp: 0.6 },
+    { id: 'hallig', x: 0, z: -36, r: 48, h: 2.2, shore: 7, warp: 4 },
+    { id: 'grund', x: -106, z: -46, r: 38, h: 0.8, shore: 5, warp: 3 },
+  ],
+  bowls: [{ x: -106, z: -46, r: 9, level: 0.25, depth: 1.6 }, { x: -122, z: -20, r: 6.5, level: 0.25, depth: 1.6 }, { x: -92, z: -70, r: 5, level: 0.25, depth: 1.6 }],
+  meadows: [{ x: 0, z: -36, r: 46 }],
+  forests: [], trees: { groves: 0 }, flowers: 0.3, rockiness: 0.6,
+  solitary: [],
+  paths: [[[8, 158], [4, 140], [0, 104]], [[0, 4], [4, -20], [6, -40], [8, -46]]],
+  flatten: [
+    { x: 8, z: -52, r: 12, h: 6.2, edge: 11 },
+    { x: -106, z: -46, r: 2.6, h: 1.2, edge: 1.5 }, { x: -122, z: -20, r: 2.0, h: 1.2, edge: 1.2 },
+    { x: 5, z: 81, r: 2.2, h: 1.7, edge: 2 }, { x: -4, z: 62, r: 2.2, h: 1.7, edge: 2 }, { x: 5, z: 43, r: 2.2, h: 1.7, edge: 2 }, { x: -3, z: 24, r: 2.2, h: 1.7, edge: 2 },
+    { x: -12, z: 124, r: 16, h: 1.8 },
+  ],
+  keepClear: [[8, -52, 20], [-12, 124, 20], [-106, -46, 14], [-122, -20, 9], [6, 4, 8]],
+  noGrass: [],
+  pier: { x: 8, angle: Math.PI / 2, scan: 132 },
+  // ---- Orte ----
+  wreck: { x: -12, z: 124, yaw: 0.35 },
+  route: [[0, 101], [5, 81], [-4, 62], [5, 43], [-3, 24], [0, 4]],
+  hallig: { x: 0, z: -36 },
+  tower: { x: 8, z: -54 },
+  hut: { x: 14, z: -48 },
+  grund: { x: -106, z: -46 },
+  lightBridge: { from: [-39, -42], to: [-74, -45] },
+  grundPaths: [{ from: [-96, -46], to: [-103.6, -46] }, { from: [-122, -11], to: [-122, -18.2] }],
+  breaker: { x: -139, z: -40 },
+  boatF: { x: 24, z: -6 }, warftStone: { x: 2, z: -49 },
+  gullPosts: [[-22, -18, 'Halb zwei!', '1:30'], [26, -24, 'Zwei Uhr siebzehn!', '2:17'], [-12, -70, 'Viertel vor drei!', '2:45'], [28, -62, 'Zehn nach vier!', '4:10']],
+  cork: { x: -39, z: -26 }, lady: { x: 6, z: 3 },
+  labels: [{ x: 0, z: 165, name: 'Sandbank' }, { x: 0, z: 60, name: 'Erstarrte Brandung' }, { x: 0, z: -95, name: 'Hallig' }, { x: -106, z: -90, name: 'Meeresgrund' }],
+};
