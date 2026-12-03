@@ -254,3 +254,67 @@ export const R4 = {
     { x: 110, z: -130, name: 'Tintenoase' }, { x: 40, z: -50, name: 'Konfetti-Treibsand' },
   ],
 };
+
+// Region 5: Das Haus am Deich. Die Zimmer eines Backsteinhauses stehen auf eigenen kleinen Inseln, verbunden durch Treppen über die Tinte.
+// Süden: der Deich mit Schafen, der Vorderwand des Hauses und dem Wetterhahn. Mitte: die Küche mit der Geburtstagstafel.
+// Westen: Wohnzimmergarten. Osten: Kinderzimmer. Norden: Dachboden im Regen. Draußen: Kirschinsel, Schornsteininsel, Apfelinsel.
+export const R5 = {
+  id: 'r5', name: 'Haus am Deich', seed: 5517, radius: 200,
+  coast: { steep: 20, gentle: 30, warp: 6, lobes: 2 },
+  base: { h: 0, amp: 0.7, amp2: 0, freq: 0.03 },
+  cliffRise: 0, cliffRidge: 0, terrace: 0,
+  isles: [
+    { id: 'deich', x: -165, z: 143, p1: [155, 117], r: 15, h: 4.6, shore: 7, warp: 2, shelf: { w: 9, h: -1.3 } },
+    { id: 'kueche', x: 0, z: 28, r: 30, h: 7, shore: 8, shelf: { w: 10, h: -1.3 } },
+    { id: 'wohn', x: -108, z: 18, r: 28, h: 5.5, shore: 9, shelf: { w: 10, h: -1.3 } },
+    { id: 'kind', x: 106, z: 12, r: 26, h: 6.5, shore: 9, shelf: { w: 10, h: -1.3 } },
+    { id: 'dach', x: 0, z: -100, r: 26, h: 12, shore: 8 },
+    { id: 'kirsch', x: -160, z: 78, r: 12, h: 4, shore: 7, shelf: { w: 9, h: -1.3 } },
+    { id: 'schnee', x: -118, z: -92, r: 12, h: 3, shore: 7, shelf: { w: 10, h: -1.3 } },
+    { id: 'apfel', x: 128, z: -100, r: 15, h: 12, shore: 4, warp: 1.5 },
+  ],
+  rivers: [{ pts: [[-112, 2], [-111, 12], [-109, 24], [-107, 34], [-104, 48]], width: 2.8, depth: 1.2, drop: 0.7 }],
+  bowls: [{ x: -126, z: 2, r: 4.5, level: 4.6, depth: 2.4 }],
+  meadows: [{ x: -10, z: 130, r: 90 }, { x: -108, z: 18, r: 30 }],
+  forests: [{ x: -112, z: 10, r: 24, density: 0.32, mix: [0.2, 0.6, 0.2] }],
+  trees: { groves: 0 }, flowers: 1, rockiness: 0.2,
+  solitary: [[-90, 40, 1, 1.1], [-128, 34, 0, 1.0], [118, 30, 1, 0.9], [-12, -88, 0, 0.9]],
+  paths: [
+    [[0, 140], [0, 126], [-30, 132], [-80, 136], [-130, 139]],
+    [[0, 126], [50, 121], [110, 117]],
+  ],
+  flatten: [
+    { x: 0, z: 28, r: 19, h: 7 }, { x: 0, z: -100, r: 16, h: 12 }, { x: 106, z: 12, r: 15, h: 6.5 }, { x: -30, z: 130, r: 8 },
+    { x: -160, z: 78, r: 6, h: 4 }, { x: -118, z: -92, r: 5, h: 3 }, { x: 128, z: -100, r: 9, h: 12 },
+  ],
+  keepClear: [[0, 28, 26], [0, -100, 22], [106, 12, 22], [-30, 130, 14], [0, 140, 10], [-160, 78, 10], [-118, -92, 10], [128, -100, 14], [-88, 19, 6], [-120, 9, 7], [-110, 22, 5]],
+  noGrass: [[0, 28, 17.8], [0, -100, 13]],
+  pier: { x: 0, angle: Math.PI / 2, scan: 126 },
+
+  // ---- Orte für Bauten und Logik ----
+  kitchen: { x: 0, z: 28, y: 7 },
+  living: { x: -108, z: 18 },
+  nursery: { x: 106, z: 12 },
+  attic: { x: 0, z: -100, y: 12 },
+  facade: { x: -30, z: 128 },              // Vorderwand des Hauses mit Wetterhahn und Wintertür
+  cherry: { x: -160, z: 78 },
+  chimney: { x: -118, z: -92 },
+  apple: { x: 128, z: -100 },
+  stairs: [
+    { id: 'sued', a: [0, 124], b: [0, 50], apex: 4.5 },
+    { id: 'west', a: [-21, 27], b: [-87, 19], apex: 4 },
+    { id: 'ost', a: [21, 27], b: [87, 13], apex: 4 },
+    { id: 'nord', a: [0, 8], b: [0, -82], apex: 3, roof: true },
+  ],
+  table: { from: [10, 38], to: [74, 82] },  // die endlose Tafel
+  blossom: { from: [-116, 36], to: [-154, 72] },
+  updrafts: [{ x: 62, z: -104, r: 9, lift: 9 }, { x: 0, z: 92, r: 8, lift: 7 }, { x: -58, z: 22, r: 8, lift: 7 }, { x: 60, z: 70, r: 8, lift: 6 }],
+  hose: [[-138, 141], [-110, 138], [-82, 135], [-96, 70], [-100, 44], [-114, 10], [-96, -6], [-50, 2], [-8, 10], [6, 16]],
+  lady: { x: 112, z: 116 },
+  neighbour: { x: -140, z: 141 },
+  starLamp: { x: 112, z: 22 },
+  labels: [
+    { x: 0, z: 150, name: 'Deich' }, { x: 0, z: 10, name: 'Küche' }, { x: -108, z: 52, name: 'Wohnzimmergarten' },
+    { x: 106, z: 44, name: 'Kinderzimmer' }, { x: 0, z: -132, name: 'Dachboden' }, { x: 60, z: 96, name: 'Endlose Tafel' },
+  ],
+};

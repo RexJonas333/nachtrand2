@@ -28,9 +28,26 @@ export function generateIsland(L, progress = () => {}) {
       // Steile Seite (Klippen) in Richtung steepAngle, sonst flacher Strand
       const facing = Math.cos(ang - C.steepAngle);
       const width = lerp(C.gentle, C.steep, smoothstep(-0.1, 0.8, facing));
-      const land = smoothstep(R + width * 0.25, R - width, d);
+      let land = smoothstep(R + width * 0.25, R - width, d);
 
       let h = B.h + B.amp * (nz.fbm(x * B.freq, z * B.freq, 5) * 0.5 + 0.5);
+      // Inselgruppe (Haus am Deich): viele kleine Inseln mit eigener Höhe statt einer großen
+      let shelfW = 0, shelfH = 0;
+      if (L.isles) {
+        let best = 0, hb = 0;
+        for (const is of L.isles) {
+          let dd;
+          if (is.p1) { const ax = is.p1[0] - is.x, az = is.p1[1] - is.z, tt = clamp(((x - is.x) * ax + (z - is.z) * az) / (ax * ax + az * az), 0, 1); dd = Math.hypot(x - is.x - ax * tt, z - is.z - az * tt); }
+          else dd = Math.hypot(x - is.x, z - is.z);
+          dd += (is.warp ?? 3) * nz.fbm(x * 0.035 + is.x * 0.1, z * 0.035, 3);
+          const w = smoothstep(is.r + 2, is.r - (is.shore ?? 8), dd);
+          if (w > best) { best = w; hb = is.h; }
+          // Flacher Sockel unter Wasser (Watt): im Winter steigt man vom Eis bequem an Land
+          if (is.shelf) { const sw = smoothstep(is.r + 2 + is.shelf.w, is.r + 2, dd); if (sw > shelfW) { shelfW = sw; shelfH = is.shelf.h; } }
+        }
+        land = best;
+        h = hb + B.amp * nz.fbm(x * B.freq, z * B.freq, 4);
+      }
       h += B.amp2 * nz2.fbm(x * 0.02, z * 0.02, 3);
       for (const hl of L.hills || []) {
         const r = Math.hypot(x - hl.x, z - hl.z);
@@ -69,13 +86,13 @@ export function generateIsland(L, progress = () => {}) {
         if (b.inner) h = lerp(h, b.inner.h + 1.0 * nz.n2(x * 0.02, z * 0.02), smoothstep(b.inner.r, b.inner.r * 0.45, r));
       }
       const seaFloor = -11 - 4 * smoothstep(R, R + 120, d0) + 2 * nz.n2(x * 0.02, z * 0.02);
-      heights[idx(i, j)] = lerp(seaFloor, h, land);
+      heights[idx(i, j)] = lerp(lerp(seaFloor, shelfH, shelfW), h, land);
     }
     if (j % 64 === 0) progress(0.05 + 0.3 * j / N, 'Gelände wird aufgeschüttet …');
   }
 
   // ---------- 2. Teiche ----------
-  for (const p of L.ponds || []) {
+  for (const p of [...(L.ponds || []), ...(L.bowls || [])]) {
     forBox(p.x, p.z, p.r + 16, (i, j, x, z) => {
       const r = Math.hypot(x - p.x, z - p.z) + 3 * nz.n2(x * 0.08, z * 0.08);
       const depth = p.depth ?? 5.5;

@@ -141,7 +141,7 @@ const PAL = {
   sunDay: new THREE.Color(1.0, 0.93, 0.84), sunLow: new THREE.Color(1.0, 0.46, 0.2),
 };
 
-const _fogBlue = new THREE.Color(0x5a6a80);
+const _fogBlue = new THREE.Color(0x5a6a80), _fogS = new THREE.Color();
 export class Atmosphere {
   constructor(scene, renderer) {
     this.scene = scene;
@@ -217,12 +217,16 @@ export class Atmosphere {
     U.uZenith.value.copy(z);
     U.uHorizon.value.copy(hz);
     const sunC = new THREE.Color().copy(PAL.sunLow).lerp(PAL.sunDay, smoothstep(0.02, 0.4, s));
+    // Jahreszeit (Haus am Deich): Farben von Himmel und Sonne verschieben
+    const M = this.mod;
+    if (M) { z.r *= M.zen[0]; z.g *= M.zen[1]; z.b *= M.zen[2]; hz.r *= M.hor[0]; hz.g *= M.hor[1]; hz.b *= M.hor[2]; sunC.r *= M.sun[0]; sunC.g *= M.sun[1]; sunC.b *= M.sun[2]; U.uZenith.value.copy(z); U.uHorizon.value.copy(hz); }
+    U.uCloudCover.value = M ? M.cloud : 0.45;
     U.uSunColor.value.copy(sunC);
 
     // Hauptlicht: Sonne am Tag, Mond in der Nacht
     const moonUp = s < -0.04;
     const ldir = moonUp ? U.uMoonDir.value : sun;
-    const lInt = moonUp ? 0.32 * night : 3.4 * smoothstep(-0.03, 0.18, s);
+    const lInt = (moonUp ? 0.32 * night : 3.4 * smoothstep(-0.03, 0.18, s)) * (M && !moonUp ? M.sunI : 1);
     this.sun.intensity = lInt;
     this.sun.color.copy(moonUp ? new THREE.Color(0.55, 0.65, 1.0) : sunC);
     // Schattenkamera folgt dem Spieler, auf Texel gerastert gegen Flimmern
@@ -234,12 +238,13 @@ export class Atmosphere {
 
     this.hemi.color.copy(z).multiplyScalar(2.2).lerp(hz, 0.35);
     this.hemi.groundColor.setRGB(0.09, 0.075, 0.05).multiplyScalar(0.3 + day);
-    this.hemi.intensity = lerp(0.55, 1.1, day) + night * 0.4;
+    this.hemi.intensity = (lerp(0.55, 1.1, day) + night * 0.4) * (M ? M.hemiI : 1);
 
     // Nebel nimmt die Horizontfarbe an; nachts dichter und bläulich
     this.fog.color.copy(hz).lerp(z, 0.25).multiplyScalar(lerp(1.0, 0.85, night));
     this.fog.density = (lerp(0.0026, 0.0046, night) + twi * 0.0007) * (this.fogMul ?? 1);
     if ((this.fogMul ?? 1) > 1.2) this.fog.color.lerp(_fogBlue, 0.35);      // Hafennebel: blaugrau
+    if (M) { _fogS.setRGB(M.fog[0], M.fog[1], M.fog[2]); this.fog.color.lerp(_fogS, M.fogK); this.fog.density *= M.fogD; }
 
     this.state = { sun, day, night, twi, sunColor: sunC, horizon: hz, zenith: z };
 

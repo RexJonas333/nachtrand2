@@ -228,3 +228,60 @@ HINTS.r3.push(
   { id: 'r3candle', title: 'Die Kerze', when: q => q.active('r3_candle'),
     steps: ['Die Kerze will dort ausgehen, wo ein Abend gut zu Ende gegangen ist.', 'Erst muss im Pavillon getanzt werden.', 'Tanz den Walzer im Pavillon, hol die Kerze (sprich sie an), trag sie über die Kronleuchter und stell sie auf den Tisch im Pavillon.'] },
 );
+
+// ================================================================ Region 5: Das Haus am Deich
+export const R5_FINDS = [
+  { id: 'r5f1', at: 'table', shape: 'ribbon', name: 'Papierkrone mit sechs Zacken', text: 'Eine Zacke ist wieder angeklebt. Innen steht in Kinderschrift: ANKE KÖNIGIN.' },
+  { id: 'r5f2', at: 'dresser', shape: 'cup', name: 'Backform mit Delle', text: 'Eine Springform mit einer Delle an der Seite. Als wäre sie einmal sehr laut auf den Boden gefallen.' },
+  { id: 'r5f3', at: 'bed', shape: 'marble', name: 'Glasmurmel mit Wirbel', text: 'Darin dreht sich ein kleiner blauer Wirbel. Am Ohr hört man Wind.' },
+  { id: 'r5f4', at: 'riverbed', shape: 'button', name: 'Kleiner Gummistiefel', text: 'Rot, Größe 26. Der andere fehlt. Er steht wahrscheinlich irgendwo im Regen und wartet.' },
+  { id: 'r5f5', x: 72, z: 126, shape: 'key', name: 'Schafglocke', text: 'Sie bimmelt nicht. Sie blökt, ganz leise, wenn man sie schüttelt.' },
+  { id: 'r5f6', at: 'album', shape: 'drawing', name: 'Foto mit gezacktem Rand', text: 'Ein Mädchen im gelben Regenmantel auf dem Deich, die Kapuze tief im Gesicht. Hinten steht: „Ilse, 7 Jahre, Husum.“' },
+  { id: 'r5f7', at: 'terrace', shape: 'feather', name: 'Blechfeder vom Wetterhahn', text: 'Abgefallen im Sturm von 1962. Er sagt, sie wächst nach. Sie wächst nicht nach.' },
+  { id: 'r5f8', at: 'cherry', shape: 'tag', name: 'Strickmütze mit Bommel', text: 'Für einen sehr kleinen Kopf. Sie ist warm, als hätte sie jemand gerade abgenommen.' },
+  { id: 'r5f9', at: 'shed', shape: 'spoon', name: 'Brause einer Gießkanne', text: 'Messing, hundert Löcher. Der Nachbar sagt, er hat sie nie benutzt. Er gießt lieber mit dem Schlauch, der hat kein Ende.' },
+  { id: 'r5f10', at: 'shelf', shape: 'paper', name: 'Bilderbuch „Der Leuchtturm und die Möwe“', text: 'Auf der letzten Seite hat jemand mit Buntstift eine Lampe in den Turm gemalt. Daneben: „Für Papa“.' },
+  { id: 'r5f11', at: 'chimney', shape: 'clockhand', name: 'Kinderschlittschuh', text: 'Mit Riemen zum Anschnallen. Auf gefrorener Tinte fährt er von allein.' },
+  { id: 'r5f12', at: 'apple', shape: 'pin', name: 'Kerzenhalter in Form einer 6', text: 'Aus rotem Wachs, halb abgebrannt. Er riecht nach Apfelkuchen und nach Streichholz.' },
+];
+LETTERS.r5l1 = { region: 'r5', title: 'Neunter Brief', text: 'Ilse, du schreibst, Anke hat zum ersten Mal „Papa“ gesagt, und zwar zum Wetterhahn. Ich nehme es ihm nicht übel. Er dreht sich wenigstens nach mir um, wenn der Wind von der Hallig kommt. Sag ihr, ich bin der, der die Lampe anmacht. H.' };
+LETTERS.r5l2 = { region: 'r5', title: 'Zehnter Brief', text: 'Ich habe ihren Geburtstag wieder verpasst. Der Sturm hat kein Boot rausgelassen. Ich habe sechs Kerzen ins Fenster vom Turm gestellt. Vielleicht hat sie es gesehen. Vielleicht hast du ihr gesagt, dass es von mir ist. H.' };
+MEMORIES.r5 = { title: 'Sechs Kerzen', text: 'Die Küche am Deich, ein Abend im März 1966. Die Lampe über dem Tisch brummt. Auf der Torte stehen sechs Kerzen, eine davon schief. Anke pustet und trifft keine. Ilse pustet mit, ganz leise, damit Anke es nicht merkt. Am Fenster steht ein Stuhl, auf dem keiner sitzt. Anke Hartwig, 6. Ilse Hartwig, 31.' };
+TRACES.r5 = { name: 'Zuckerwürfel im Papier', text: 'Eingewickelt, bedruckt mit „Hotel Nachtrand, Café im Wintergarten“. Er lag am Ende einer Tafel, die kein Ende hat.' };
+DECISIONS.r5 = {
+  title: 'Der Streit an Ankes 16. Geburtstag',
+  scene: 'Dieselbe Küche, zehn Jahre später. Anke, sechzehn, mit gepacktem Rucksack. Sie will über Nacht zu einem Konzert nach Hamburg. Ilse sagt Nein. Anke sagt: „Du bist nie da, wenn es zählt. Papa auch nicht. Papa ist gar nicht mehr da.“ Ilse sagt etwas, das man nicht zurücknehmen kann. Die Torte bleibt unangeschnitten.',
+  keep: 'Du kartierst den Streit. Er bleibt, mit allem, was wehtut. Im Dachboden liegt ein Brief in der Truhe.',
+  release: 'Die Radiererin wischt ihn aus. Die Küche wird still und leicht. Sie öffnet dir dafür den grauen Schuppen am Deich.',
+  keepUp: 'sailBoost',
+  keepToast: 'Die Erinnerung bleibt auf der Karte. Das Kartensegel trägt sie mit: Einmal pro Flug hebt es dich beim Öffnen ein Stück an. In der Truhe auf dem Dachboden liegt ein Brief.',
+  releaseToast: 'Die Radiererin hat sie ausgewischt. Am Deich, neben dem Steg, ist die graue Wand vor dem Schuppen verschwunden.',
+};
+HINTS.r5 = [
+  { id: 'r5hahn', title: 'Der Wetterhahn', when: q => q.at('r5_main', 'arrive'),
+    steps: ['Auf dem Deich steht die Vorderwand eines Hauses. Oben auf dem Giebel dreht sich ein Wetterhahn.', 'Hinter der Wand liegt eine Terrasse. An ihrer Ostseite lehnt eine Leiter.', 'Geh vom Steg nach Westen zur Hauswand, steig die Leiter an der Ostseite hinauf und sprich mit dem Wetterhahn.'] },
+  { id: 'r5kitchen', title: 'Die Küche', when: q => q.at('r5_main', 'kitchen'),
+    steps: ['Die Küche liegt nördlich vom Deich auf einer eigenen Insel.', 'Eine Backsteintreppe führt über die Tinte. Mit dem Kartensegel geht es auch: vom Giebel gleiten.', 'Nimm die Treppe gegenüber vom Steg nach Norden. Anke wartet an der Geburtstagstafel.'] },
+  { id: 'r5kirschen', title: 'Kirschen', when: q => q.at('r5_main', 'ingredients') && !q.game.save.region('r5').ing?.kirschen,
+    steps: ['Kirschen wachsen auf einer kleinen Insel südwestlich vom Wohnzimmergarten.', 'Nur im Sommer tragen sie Früchte. Und nur im Sommer blüht ein Weg dorthin.', 'Geh durch eine Sommertür (Küche oder Wohnzimmergarten). Am Südrand des Wohnzimmergartens beginnt dann eine Blütenbrücke zur Kirschinsel.'] },
+  { id: 'r5schnee', title: 'Schnee für den Zuckerguss', when: q => q.at('r5_main', 'ingredients') && !q.game.save.region('r5').ing?.schnee,
+    steps: ['Sauberer Schnee liegt dort, wo keiner hingeht: auf der Schornsteininsel im Nordwesten.', 'Im Winter gefriert die Tinte. Dann kann man über sie gehen.', 'Geh durch eine Wintertür (Küche oder Haustür am Deich) und lauf über das Eis zur Schornsteininsel nordwestlich vom Wohnzimmergarten. Der Schnee liegt auf der Bank am Schornstein.'] },
+  { id: 'r5aepfel', title: 'Äpfel', when: q => q.at('r5_main', 'ingredients') && !q.game.save.region('r5').ing?.aepfel,
+    steps: ['Die Äpfel hängen auf der hohen Apfelinsel im Nordosten. Ihre Wände sind zu steil zum Klettern.', 'Hin kommt man nur von oben, mit dem Kartensegel. Im Herbst trägt der Wind weit, und über der Tinte steigen Laubwirbel auf.', 'Geh durch eine Herbsttür. Steig auf den Dachfirst des Dachbodens, lauf ans Ostende, spring und halt die Leertaste. Flieg durch den Laubwirbel nach Osten.'] },
+  { id: 'r5blueten', title: 'Blüten', when: q => q.at('r5_main', 'ingredients') && !q.game.save.region('r5').ing?.blueten,
+    steps: ['Im Kinderzimmer steht ein Turm aus Bauklötzen. Oben wächst etwas.', 'Nur im Frühling wachsen Ranken, an denen man hinaufklettern kann. Und nur dann blüht es oben.', 'Geh durch eine Frühlingstür (Küche oder Kinderzimmer). Klettere an den Ranken an der Südseite des Bauklotzturms hinauf und pflück die Blüten.'] },
+  { id: 'r5cake', title: 'Die Torte', when: q => q.at('r5_main', 'cake'),
+    steps: ['Alle vier Zutaten sind beisammen.', 'Die Torte entsteht dort, wo gefeiert wird.', 'Geh in die Küche zur langen Tafel unter der Lampe und leg die Zutaten hin (E).'] },
+  { id: 'r5chase', title: 'Über die Dächer', when: q => q.at('r5_main', 'chase'),
+    steps: ['Die Radiererin läuft nach Norden.', 'Sie wartet immer ein Stück voraus, wenn du zurückfällst.', 'Folge ihr über die Dachtreppe im Norden der Küche zum Dachboden und dort das Dach hinauf bis zum First.'] },
+  { id: 'r5decision', title: 'Auf dem First', when: q => q.at('r5_main', 'decision'),
+    steps: ['Die Radiererin steht oben auf dem Dach des Dachbodens.', 'Sie will mit dir reden.', 'Steig das Dach des Dachbodens hinauf und sprich sie an (E).'] },
+  { id: 'r5candles', title: 'Sechs Kerzen', when: q => q.at('r5_main', 'candles'),
+    steps: ['Die Küchenlampe hängt wieder.', 'Die Torte wartet unter ihr.', 'Geh zur Geburtstagstafel in der Küche und zünde die Kerzen an (E).'] },
+  { id: 'r5hide', title: 'Verstecken', when: q => q.active('r5_hide'),
+    steps: ['Anke versteckt sich immer in einem Zimmer, nie draußen auf der Tinte.', 'Fünf Verstecke: eins in jedem Zimmer und eins auf dem Deich.', 'Wohnzimmergarten hinter dem Sofa, Kinderzimmer neben dem großen Bett, Deich zwischen den Schafen, Dachboden hinter der Truhe, Küche unter der Tafel.'] },
+  { id: 'r5dog', title: 'Der Pfützenhund', when: q => q.active('r5_dog'),
+    steps: ['Der Pfützenhund will dorthin, wo es immer regnet.', 'Im Sommer trocknet er aus. In jeder anderen Jahreszeit hält er durch.', 'Nicht im Sommer: Führ ihn über die Westtreppe in die Küche und die Dachtreppe hinauf in den Dachboden.'] },
+  { id: 'r5hose', title: 'Der endlose Schlauch', when: q => q.active('r5_hose'),
+    steps: ['Der Schlauch des Nachbarn hat drei Knicke.', 'Folge dem Schlauch vom Deich durch den Wohnzimmergarten bis in die Küche.', 'Knick 1: auf dem Deich westlich der Hauswand. Knick 2: im Wohnzimmergarten am Bach. Knick 3: in der Küche nordwestlich der Tafel. Danach zurück zum Nachbarn.'] },
+];

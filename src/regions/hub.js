@@ -231,6 +231,22 @@ export class Hub extends Region {
       const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.006, 4, 14), M(0xc89a52)); wheel.position.set(0.17, 0.11, -0.16); wheel.rotation.y = Math.PI / 2; c.add(wheel);
       this.updaters.push((dt, t) => { wheel.rotation.x = t * 0.8; lt.material.emissiveIntensity = 2 + Math.sin(t * 3) * 1.5; });
     }
+    if (v.id === 'r5') {
+      // Diorama: Küchentisch unter einer grünen Lampe, Torte mit sechs Kerzen, zwei Figuren, ein leerer Stuhl
+      const c = v.content, M = (col, e = 0) => new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: e, roughness: 0.6 });
+      const floor = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.02, 0.44), M(0xa8503a)); c.add(floor);
+      const tbl = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.015, 0.18), M(0xf4f0e6)); tbl.position.y = 0.1; c.add(tbl);
+      for (const [x, z] of [[-0.15, -0.07], [0.15, -0.07], [-0.15, 0.07], [0.15, 0.07]]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.1, 0.01), M(0x6a4a2a)); l.position.set(x, 0.05, z); c.add(l); }
+      const cake = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.03, 14), M(0xf6ece0)); cake.position.y = 0.123; c.add(cake);
+      const flames = [];
+      for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; const f = new THREE.Mesh(new THREE.SphereGeometry(0.004, 5, 4), M(0xffd080, 4)); f.position.set(Math.cos(a) * 0.018, 0.152, Math.sin(a) * 0.018); c.add(f); flames.push(f); }
+      for (const [x, col, h] of [[-0.06, 0xc8402e, 0.05], [0.06, 0x5a5a7a, 0.08]]) { const b = new THREE.Mesh(new THREE.ConeGeometry(0.018, h, 8), M(col)); b.position.set(x, 0.1 + h / 2, 0.12); c.add(b); const hd = new THREE.Mesh(new THREE.SphereGeometry(0.011, 8, 6), M(0xf0d0b0)); hd.position.set(x, 0.11 + h, 0.12); c.add(hd); }
+      const chair = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.1, 0.05), M(0x8a5a3a)); chair.position.set(0.22, 0.05, -0.1); c.add(chair);
+      const lamp = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.035, 14, 1, true), M(0x2a5a4a)); lamp.position.y = 0.3; c.add(lamp);
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.012, 8, 6), M(0xffd890, 3)); bulb.position.y = 0.29; c.add(bulb);
+      const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.002, 0.002, 0.2, 4), M(0x1a1a1a)); cord.position.y = 0.42; c.add(cord);
+      this.updaters.push((dt, t) => { flames.forEach((f, k) => f.scale.setScalar(0.8 + 0.4 * Math.sin(t * 11 + k))); lamp.rotation.z = Math.sin(t * 0.8) * 0.05; });
+    }
     if (animate) v.content.scale.setScalar(0.01);
     if (animate) this.updaters.push(dt => { if (v.content.scale.x < 1) v.content.scale.setScalar(Math.min(1, v.content.scale.x + dt * 0.4)); });
   }
@@ -414,6 +430,13 @@ export class Hub extends Region {
         for (let k = 0; k < 6; k++) { const d = new THREE.Mesh(new THREE.ConeGeometry(28 + (k % 3) * 8, 14 + (k % 2) * 6, 4), pap); d.position.set(x - 60 + k * 24, 10, z + (k % 2) * 10); d.rotation.y = k * 0.4; this.add(d); }
         const nd = new THREE.Mesh(new THREE.OctahedronGeometry(1, 0).scale(3, 1.4, 30), new THREE.MeshStandardMaterial({ color: 0x8a3a2a, roughness: 0.6 })); nd.position.set(x + 20, 36, z); nd.rotation.y = 0.6; this.add(nd);
         const ped = new THREE.Mesh(new THREE.CylinderGeometry(3, 5, 30, 8), pap); ped.position.set(x + 20, 18, z); this.add(ped);
+      }
+      if (rg.id === 'r5') {
+        // Zimmer auf Inseln: Blöcke mit Dächern, dazwischen Treppen, darüber ein Wetterhahn
+        const brick = new THREE.MeshStandardMaterial({ color: 0x4a3a40, roughness: 1 });
+        for (let k = 0; k < 5; k++) { const b = new THREE.Mesh(new THREE.BoxGeometry(16, 12 + (k % 2) * 6, 12), brick); b.position.set(x - 60 + k * 30, 18 + (k % 2) * 5, z + (k % 2) * 12); this.add(b); const rf = new THREE.Mesh(new THREE.ConeGeometry(12, 8, 4), brick); rf.position.set(x - 60 + k * 30, 28 + (k % 2) * 8, z + (k % 2) * 12); rf.rotation.y = Math.PI / 4; this.add(rf); }
+        for (let k = 0; k < 4; k++) { const st = new THREE.Mesh(new THREE.BoxGeometry(14, 1.5, 2), brick); st.position.set(x - 45 + k * 30, 22, z + 6); st.rotation.z = (k % 2 ? 0.25 : -0.25); this.add(st); }
+        this.sprite(V3(x, 26, z + 12), 6, 0xffd890, 0.7);
       }
       if (rg.id === 'r3') {
         // ein riesiger Baum, darunter warme Lichtpunkte von Kronleuchtern

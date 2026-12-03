@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Region, V3 } from './region.js';
 import { R1 } from './layouts.js';
-import { buildPier, buildBeacon, buildSurvey, buildLadder, buildItem, buildSand, buildSecret, buildHouse, updateWindows, buildPerch } from './kit.js';
+import { buildPier, buildBeacon, buildSurvey, buildLadder, buildItem, buildSand, buildSecret, buildHouse, updateWindows, buildPerch, buildGlideTarget } from './kit.js';
 import { SheetField, WINDS } from '../systems/sheets.js';
 import { NPC, humanoid, scarecrowModel, cowModel, henModel, crowModel } from '../actors/npc.js';
 import { makeRockGeo, makeTreeType } from '../world/vegetation.js';
@@ -621,10 +621,11 @@ export class Wascheleinen extends Region {
     buildHouse(this, { x: Ba.x, z: Ba.z, w: 8, d: 6, h: 4, yaw: 0.2, door: 'none', mat: this.mats.grey, roofMat: this.mats.grey });
     buildSecret(this, { id: 'scheune', x: Ba.x, z: Ba.z + 5, tool: 'eraser', name: 'Graue Scheune', text: 'Die Scheune ist grau wie ein halb ausradierter Bleistiftstrich. Davor liegen Radierkrümel.' });
     // Wolkenkuh-Inselchen (Kartensegel) – vom Turmdach aus sichtbar
-    const ix = 70, iz = -150, iy = 52;
+    const ix = 50.4, iz = -130, iy = this.towerTop - 10;     // 38 m vom Turmdach, 10 m tiefer: mit dem Kartensegel erreichbar
     const isl = this.mesh(makeRockGeo(88, 4), this.mats.stone); isl.scale.set(6, 8, 6); isl.rotation.x = Math.PI; isl.position.set(ix, iy - 3, iz);
     const top = this.mesh(new THREE.CylinderGeometry(5.6, 4.6, 0.8, 16), new THREE.MeshStandardMaterial({ map: this.game.tex.grass, color: 0xd0e0b0 })); top.position.set(ix, iy, iz);
     const cc = cowModel({ cloud: true }); cc.root.position.set(ix, iy + 2.2, iz); cc.root.scale.setScalar(0.9); this.add(cc.root);
+    buildGlideTarget(this, { id: 'kuhinsel', x: ix, z: iz, top: iy + 0.4, r: 5.2, base: iy - 3, name: 'Wolkenkuh-Insel', text: 'Gelandet. Die Wolkenkuh hebt kurz den Kopf, kaut weiter und regnet ein bisschen.' });
     const roof = this.towerRooms[8];
     buildSecret(this, { id: 'kuhinsel', ...(() => { const p = roof.L(-1.6, 1.0); return { x: p.x, z: p.z }; })(), y: this.towerTop, tool: 'sail', name: 'Blick zur Wolkenkuh-Insel', text: 'Eine Insel schwebt über dem Hof. Darauf grast eine Wolkenkuh richtig herum. Zu weit zum Springen. Mit einem Segel vielleicht.' });
   }

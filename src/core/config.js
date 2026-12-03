@@ -1,7 +1,7 @@
 // Zentrale Konstanten. Alles, was Welt und Physik gemeinsam brauchen, steht hier.
 const params = new URLSearchParams(globalThis.location?.search ?? '');
 
-export const VERSION = '0.5.0-phase4';
+export const VERSION = '0.6.0-phase5';
 export const DEBUG = params.has('debug');
 export const TEST = params.has('test');           // Testmodus für Playwright: keine Pointer-Lock-Pflicht, feste Zeit
 export const SEED = Number(params.get('seed') || 1931);

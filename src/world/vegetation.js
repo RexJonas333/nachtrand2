@@ -1,5 +1,6 @@
 // Bäume, Büsche und Steine: prozedural modelliert, als Instanzen gezeichnet (wenige Draw Calls).
 import * as THREE from 'three';
+import { seasonUniforms } from './season.js';
 import { rng, makeNoise } from '../core/math.js';
 import { skyUniforms } from './sky.js';
 import { grassUniforms } from './grass.js';
@@ -161,11 +162,11 @@ function makeRockGeo(seed, detail = 3) {
 
 function swayMaterial(mat, strength, leaf) {
   mat.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, grassUniforms, { uSunDir: skyUniforms.uSunDir, uSunColor: skyUniforms.uSunColor, uSunVis: skyUniforms.uSunVis });
+    Object.assign(sh.uniforms, grassUniforms, { uSunDir: skyUniforms.uSunDir, uSunColor: skyUniforms.uSunColor, uSunVis: skyUniforms.uSunVis, uLeafTint: seasonUniforms.uLeafTint, uLeafTint2: seasonUniforms.uLeafTint2, uSnow: seasonUniforms.uSnow });
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
         attribute float aSway; uniform float uTime, uWindStrength; uniform vec2 uWindDir;
-        ${leaf ? 'varying float vLeafBack; uniform vec3 uSunDir; uniform float uSunVis;' : ''}`)
+        ${leaf ? 'varying float vLeafBack; varying float vLeafVar; uniform vec3 uSunDir; uniform float uSunVis;' : ''}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         vec3 ipos = vec3(instanceMatrix[3]);
         float ph = ipos.x * 0.21 + ipos.z * 0.17;
@@ -174,12 +175,15 @@ function swayMaterial(mat, strength, leaf) {
         transformed.xz += uWindDir * sw * ${strength.toFixed(3)} * hgt * hgt * 0.02;
         transformed += aSway * vec3(sin(uTime * 3.1 + position.x * 2.0 + ph), sin(uTime * 2.7 + position.z * 2.0) * 0.5, cos(uTime * 2.9 + position.y + ph)) * 0.05 * uWindStrength;`)
       .replace('#include <project_vertex>', `#include <project_vertex>
-        ${leaf ? 'vec3 wpL = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz; vLeafBack = pow(max(dot(normalize(wpL - cameraPosition), uSunDir), 0.0), 3.0) * uSunVis;' : ''}`);
+        ${leaf ? 'vec3 wpL = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz; vLeafBack = pow(max(dot(normalize(wpL - cameraPosition), uSunDir), 0.0), 3.0) * uSunVis; vLeafVar = fract(sin(dot(ipos.xz, vec2(12.9898, 78.233))) * 43758.5453);' : ''}`);
     if (leaf) {
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', `#include <common>
-          varying float vLeafBack; uniform vec3 uSunColor;`)
+          varying float vLeafBack; varying float vLeafVar; uniform vec3 uSunColor, uLeafTint, uLeafTint2; uniform float uSnow;`)
         .replace('#include <map_fragment>', `#include <map_fragment>
+          // Jahreszeit: jeder Baum etwas anders gefärbt (Herbst: gelb bis rot), Schnee auf der Oberseite
+          diffuseColor.rgb *= mix(uLeafTint, uLeafTint2, vLeafVar);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.85, 0.9, 0.97), uSnow * 0.45 * smoothstep(0.0, 0.6, vNormal.y + 0.3));
           vec2 lduv = dFdx(vMapUv * 512.0), lduv2 = dFdy(vMapUv * 512.0);
           float lmip = 0.5 * log2(max(max(dot(lduv, lduv), dot(lduv2, lduv2)), 1e-6));
           diffuseColor.a *= 1.0 + max(lmip, 0.0) * 0.28;`)
@@ -187,7 +191,7 @@ function swayMaterial(mat, strength, leaf) {
           totalEmissiveRadiance += diffuseColor.rgb * uSunColor * vLeafBack * 0.35;`);
     }
   };
-  mat.customProgramCacheKey = () => (leaf ? 'leaf' : 'bark') + strength;
+  mat.customProgramCacheKey = () => (leaf ? 'leaf2' : 'bark') + strength;
 }
 
 export class Vegetation {

@@ -525,4 +525,146 @@ export const DIALOGUES = {
     q.start('r4_lady');
     npc.follow = true; npc.trail = [];
   },
+
+  // ================================================================ Region 5: Das Haus am Deich
+  async faehrmann_r5_arrive(d, g) {
+    await d.say('Fährmann', 'Das Haus am Deich. Die Zimmer haben sich ein bisschen voneinander entfernt. Wie Leute, die zu lange in einem Haus gewohnt haben.', { voice: 'low' });
+    await d.say('Fährmann', 'Hier ist jede Tür eine Jahreszeit. Geh durch eine, und das ganze Haus geht mit.', { voice: 'low' });
+    const c = await d.choose(['Wer hat hier gewohnt?', 'Warum dreht sich der Hahn so?', 'Wohin zuerst?']);
+    if (c === 0) await d.say('Fährmann', 'Eine Frau mit einem Kind. Und einer, der oft weg war. Ich kenne ihn nicht. Glaube ich.', { voice: 'low' });
+    if (c === 1) await d.say('Fährmann', 'Er sucht den Wind. Er findet ihn immer, aber er sagt es keinem. Frag ihn. Er wohnt oben auf der Hauswand.', { voice: 'low' });
+    if (c === 2) await d.say('Fährmann', 'Zum Wetterhahn. Westlich vom Steg steht die Vorderwand vom Haus. Hinten führt eine Leiter hinauf.', { voice: 'low' });
+    g.quests.start('r5_main', true);
+  },
+  async wetterhahn(d, g, R) {
+    const q = g.quests;
+    if (g.save.data.tools.sail) {
+      const id = R.seasons.id;
+      await d.say('Wetterhahn', { fruehling: 'Südwind, lau, mit Regen drin. Gut für Ranken. Schlecht für Frisuren.', sommer: 'Kaum Wind. Ich steh hier rum wie ein Huhn. Peinlich.', herbst: 'Westwind! Endlich! Spring irgendwo runter, er trägt dich nach Osten bis ans Ende der Karte.', winter: 'Nordwind. Mir frieren die Federn fest. Die eine, die ich noch habe.' }[id] || 'Wind.', { voice: 'high' });
+      return;
+    }
+    await d.say('Wetterhahn', '(Ein Hahn aus Blech auf einem Pfeil. Er quietscht, dreht sich zu dir und bleibt stehen, obwohl der Wind weiterweht.)', { voice: 'high' });
+    await d.say('Wetterhahn', 'Endlich jemand, der nicht nur unten vorbeiläuft. Hundert Jahre zeige ich, woher der Wind kommt, und keiner fragt, wohin er geht.', { voice: 'high' });
+    const c = await d.choose(['Wohin geht er denn?', 'Ich suche die Küche.', 'Du hast nur noch eine Feder.']);
+    if (c === 0) await d.say('Wetterhahn', 'Überallhin. Man muss sich nur hineinlegen. Mit einer Karte geht das besonders gut. Karten wollen sowieso immer irgendwohin.', { voice: 'high' });
+    if (c === 1) await d.say('Wetterhahn', 'Die Küche ist da drüben. Die Zimmer stehen nicht mehr beieinander. Seit dem Streit, sagen die Schafe. Schafe reden viel.', { voice: 'high' });
+    if (c === 2) await d.say('Wetterhahn', 'Die andere hat der Sturm von zweiundsechzig. Sie wächst nach. Sag nichts.', { voice: 'high' });
+    await d.say('Wetterhahn', 'Hier. Die alte Seekarte hat mir die Frau vom Haus mal ans Bein gebunden, damit ich weiß, wo der Mann ist. Ich weiß es nicht. Nimm du sie.', { voice: 'high' });
+    g.giveTool('sail');
+    await d.say('Wetterhahn', 'Spring von hier oben und halt die Leertaste fest. Dann ist die Karte ein Segel. Im Herbst trägt dich der Wind am weitesten. Jetzt ist Herbst.', { voice: 'high' });
+    await d.say('Wetterhahn', 'Und die Türen! Jede führt in eine andere Jahreszeit. Die Haustür hier unten führt in den Winter. Die Kinder haben das immer gemocht. Die Großen nicht.', { voice: 'high' });
+    q.set('r5_main', 'kitchen', true);
+  },
+  async anke(d, g, R) {
+    const q = g.quests, S = R.save;
+    if (q.active('r5_hide')) return R.foundAnke();
+    if (q.at('r5_main', 'kitchen') || (!q.reached('r5_main', 'ingredients') && q.active('r5_main'))) {
+      await d.say('Anke', '(Ein Mädchen mit Papierkrone sitzt auf der Tafel und baumelt mit den Beinen. Die Tafel ist für sehr viele Gäste gedeckt. Es ist keiner da.)', { voice: 'high' });
+      await d.say('Anke', 'Ich werde heute sechs. Mama backt eine Torte, aber Mama ist nicht da. Und die Zutaten sind alle in den falschen Jahreszeiten.', { voice: 'high' });
+      const c = await d.choose(['Welche Zutaten?', 'Wo ist deine Mama?', 'Und dein Papa?']);
+      if (c === 1) await d.say('Anke', 'Im Dachboden, glaube ich. Da regnet es immer. Sie sagt, sie räumt auf. Sie räumt ganz lange auf.', { voice: 'high' });
+      if (c === 2) await d.say('Anke', 'Auf dem Leuchtturm. Der macht die Lampe an. Er kommt, wenn der Sturm aufhört. Der Sturm hört gleich auf.', { voice: 'high' });
+      await d.say('Anke', 'Kirschen, die gibt es nur im Sommer. Schnee für den Zuckerguss, nur im Winter. Äpfel im Herbst. Und Blüten zum Verzieren, die gibt es im Frühling.', { voice: 'high' });
+      await d.say('Anke', 'Die Türen da drüben gehen in die Jahreszeiten. Ich darf da nicht alleine durch. Du schon, du bist groß.', { voice: 'high' });
+      q.set('r5_main', 'ingredients', true);
+      return;
+    }
+    if (q.at('r5_main', 'ingredients')) {
+      const have = ['kirschen', 'schnee', 'aepfel', 'blueten'].filter(k => S.ing[k]).length;
+      await d.say('Anke', have ? `Du hast schon ${have} von 4! Ich zähle mit. Ich kann bis sechs.` : 'Kirschen, Schnee, Äpfel, Blüten. Kirschen, Schnee, Äpfel, Blüten. Das ist ein Gedicht.', { voice: 'high' });
+    } else if (q.at('r5_main', 'cake')) {
+      await d.say('Anke', 'Alles da! Leg es auf die Tafel. Unter die Lampe, da ist es am hellsten.', { voice: 'high' });
+      return;
+    } else if (q.reached('r5_main', 'chase') && !q.reached('r5_main', 'candles')) {
+      await d.say('Anke', 'Die Lampe ist weg. Das Mädchen im gelben Mantel hat sie mitgenommen. Sie hat gesagt, sie bringt sie wieder. Bestimmt.', { voice: 'high' });
+      return;
+    } else if (q.at('r5_main', 'candles')) {
+      await d.say('Anke', 'Die Lampe ist wieder da! Jetzt die Kerzen. Ich puste. Du darfst nicht helfen.', { voice: 'high' });
+      return;
+    } else if (q.done('r5_main')) {
+      await d.say('Anke', 'Ich bin jetzt sechs. Das ist fast schon groß.', { voice: 'high' });
+    }
+    if (!q.active('r5_hide') && !q.done('r5_hide') && q.reached('r5_main', 'ingredients')) {
+      const c2 = await d.choose(['Spielen wir Verstecken?', 'Bis gleich.']);
+      if (c2 === 0) {
+        await d.say('Anke', 'Ja! Du zählst bis zwanzig. Nicht schummeln. Ich verstecke mich nur in Zimmern, nicht draußen.', { voice: 'high' });
+        R.startHide();
+      }
+    }
+  },
+  async hund(d, g, R, npc) {
+    const q = g.quests;
+    if (q.done('r5_dog')) { await d.say('', '(Der Pfützenhund liegt unter dem Loch im Dach und lässt sich beregnen. Er wedelt. Es spritzt.)', { voice: 'low' }); return; }
+    if (npc.follow) { await d.say('', '(Der Pfützenhund spritzt dir auf die Stiefel. Weiter, zum Regen.)', { voice: 'low' }); return; }
+    await d.say('', '(Eine Pfütze mit Ohren. Sie wedelt mit einem Schwanz aus Wasser. Wenn du dich bückst, siehst du dein Gesicht darin, und dahinter einen Hund.)', { voice: 'low' });
+    const c = await d.choose(['Braver Hund.', 'Du wirst ja immer kleiner.', 'Komm mit.']);
+    if (c === 0) await d.say('', '(Er bellt. Es klingt wie ein Tropfen, der in einen Eimer fällt.)', { voice: 'low' });
+    if (c === 1) await d.say('', '(Er schaut nach Norden, wo über dem Dachboden eine Regenwolke hängt. Dann wieder zu dir.)', { voice: 'low' });
+    await d.say('', '(Er will zum Dachboden, wo es immer regnet. Allein schafft er es nicht über die Treppen. Und im Sommer trocknet er unterwegs aus.)', { voice: 'low' });
+    q.start('r5_dog');
+    if (R.seasons.id === 'sommer') { await d.say('', '(Jetzt ist Sommer. Er bleibt lieber im Schatten liegen. Komm in einer anderen Jahreszeit wieder.)', { voice: 'low' }); return; }
+    npc.follow = true; npc.trail = [];
+  },
+  async nachbar(d, g, R) {
+    const q = g.quests, S = R.save;
+    if (q.done('r5_hose')) { await d.say('Nachbar', 'Es läuft! Bis in die Küche! Jetzt weiß ich nicht, was ich gießen soll. Vielleicht die Tinte.', { voice: 'mid' }); return; }
+    if (q.at('r5_hose', 'back')) {
+      await d.say('Nachbar', '(Er dreht am Hahn. Der Schlauch zuckt, schlängelt sich, und irgendwo sehr weit weg zischt es.)', { voice: 'mid' });
+      await d.say('Nachbar', 'Hören Sie das? Das ist Wasser in der Küche. Die Frau vom Haus hat immer gesagt, mein Schlauch reicht bis zu ihr. Hat er.', { voice: 'mid' });
+      R.hoseFlow(true);
+      q.finish('r5_hose', true);
+      g.save.data.sand += 10;
+      g.toast(`Erledigt: ${q.def('r5_hose').title}`, 'Schlafsand +10. In der Küche sprüht es auf das Kräuterbeet.', 6);
+      g.persist();
+      return;
+    }
+    if (q.active('r5_hose')) { await d.say('Nachbar', `Noch ${3 - Object.keys(S.knots).length} Knicke. Ich fühle das. Ich fühle jeden Knick im Schlauch wie im Rücken.`, { voice: 'mid' }); return; }
+    await d.say('Nachbar', '(Ein Mann in Gummistiefeln hält einen Gartenschlauch. Der Schlauch läuft über den Deich, ins Wasser, und weiter, als man sehen kann.)', { voice: 'mid' });
+    await d.say('Nachbar', 'Moin. Ich gieße seit dem Krieg. Aber es kommt nichts an. Irgendwo ist ein Knick drin. Drei, schätze ich.', { voice: 'mid' });
+    const c = await d.choose(['Wie lang ist der Schlauch?', 'Was gießen Sie denn?', 'Ich suche die Knicke.']);
+    if (c === 0) await d.say('Nachbar', 'Er hat kein Ende. Das ist praktisch, man kann ihn nicht verlieren. Er geht bis in die Küche drüben, mindestens.', { voice: 'mid' });
+    if (c === 1) await d.say('Nachbar', 'Das Kräuterbeet in der Küche. Die Frau vom Haus wollte Schnittlauch. Ich hab gesagt, ich kümmere mich drum.', { voice: 'mid' });
+    await d.say('Nachbar', 'Folgen Sie dem Schlauch. Wo er abknickt, ziehen Sie ihn gerade. Ich bleib hier und dreh auf, wenn Sie wiederkommen.', { voice: 'mid' });
+    q.start('r5_hose');
+  },
+  async radiererin_r5(d, g, R) {
+    const S = g.save.data;
+    if (S.decisions.r5) { await d.say('Radiererin', S.decisions.r5 === 'keep' ? 'Du trägst ihn jetzt mit. Er ist schwer, oder? Dafür fliegst du besser.' : 'Leichter, oder? Die Lampe ist wieder da. Die hat nie wehgetan.', { voice: 'high' }); return; }
+    const D = R.decision;
+    await d.say('Radiererin', 'Du gibst nie auf. Das hab ich auch nie.', { voice: 'high' });
+    if (!R.revealed) R.revealHood();
+    await d.say('', '(Sie zieht die Kapuze vom Kopf. Darunter: das Gesicht des Mädchens vom Foto aus dem Dachboden. Sieben Jahre. Husum. Dieselbe Falte zwischen den Augen.)', { voice: 'low' });
+    await d.say('Radiererin', 'Ich nehme nur, was wehtut. Das hab ich mir vorgenommen, als ich so alt war wie jetzt. Ich hab nur nicht gewusst, wie viel das wird.', { voice: 'high' });
+    const a = await d.choose(['Du bist Ilse.', 'Warum die Lampe?', 'Was hältst du da?']);
+    if (a === 0) await d.say('Radiererin', 'Ich war Ilse. Die alte Ilse sucht den Hafen. Die junge Ilse tanzt. Ich bin die, die aufräumt.', { voice: 'high' });
+    if (a === 1) await d.say('Radiererin', 'Die Lampe nicht. Die war im Weg. Unter der Lampe liegt das, was ich eigentlich wollte.', { voice: 'high' });
+    if (a === 2) await d.say('Radiererin', '„Der Streit an Ankes 16. Geburtstag.“ Steht drauf. In meiner Schrift. Später.', { voice: 'high' });
+    await d.say('Radiererin', `(Im Radiergummi, wie in einer Murmel, siehst du: ${D.scene})`, { voice: 'high' });
+    await d.say('', 'Diese Entscheidung verändert das Ende der Geschichte. Beide Wege sind gleich viel wert. Es gibt kein Richtig und kein Falsch.', { voice: 'low' });
+    const c = await d.choose(['Behalten. Ich kartiere den Streit, mit allem, was dazugehört.', 'Loslassen. Radier ihn aus.']);
+    if (c === 0) {
+      await d.say('Radiererin', 'Dann gehört er jetzt auf die Karte. Neben die Kerzen. Das passt eigentlich, oder?', { voice: 'high' });
+      g.decide('r5', 'keep');
+    } else {
+      await d.say('Radiererin', 'Halt still. Es geht ganz schnell.', { voice: 'high' });
+      g.decide('r5', 'release');
+      await d.say('Radiererin', 'So. Ist doch leichter. Am Deich, beim Steg, war eine graue Wand. Die hab ich gleich mit weggemacht.', { voice: 'high' });
+    }
+    await d.say('Radiererin', 'Die Lampe kannst du wiederhaben. Die hat nie wehgetan. Geh in die Küche. Die Kerzen warten.', { voice: 'high' });
+    R.lampBack();
+    g.quests.set('r5_main', 'candles', true);
+  },
+  async dame_r5(d, g, R, npc) {
+    const q = g.quests;
+    if (q.active('r5_lady')) { await d.say('Alte Dame', 'Der Bäcker macht gleich zu. Bäcker machen immer gleich zu.', { voice: 'high' }); return; }
+    if (q.done('r5_lady')) return;
+    await d.say('Alte Dame', 'Guten Tag! Haben Sie die Schafe gezählt? Ich auch. Es sind immer eins zu wenig.', { voice: 'high' });
+    await d.say('Alte Dame', 'Ich muss die Torte abholen. Meine Tochter hat Geburtstag. Oder hatte. Der Bäcker ist am Steg.', { voice: 'high' });
+    const c = await d.choose(['Wie heißt Ihre Tochter?', 'Ich bringe Sie zum Steg.', 'Welche Torte?']);
+    if (c === 0) await d.say('Alte Dame', 'Sie heißt … sie hat einen sehr kurzen Namen. Mit A. Er liegt mir auf der Zunge wie ein Kirschkern.', { voice: 'high' });
+    if (c === 2) await d.say('Alte Dame', 'Kirsch. Mit Zuckerguss. Und Äpfeln, weil sie Äpfel mag. Und Blüten obendrauf, weil ich Blüten mag.', { voice: 'high' });
+    await d.say('Alte Dame', 'Gehen Sie vor. Ich komme nach. Der Deich ist lang, aber ich kenne ihn.', { voice: 'high' });
+    q.start('r5_lady');
+    npc.follow = true; npc.trail = [];
+  },
 };

@@ -46,11 +46,11 @@ const sharedGeo = {};
 function geo(key, make) { return sharedGeo[key] || (sharedGeo[key] = make()); }
 
 // ------------------------------------------------------------------ Steg und Fährmann
-export function buildPier(R, { x, angle, len = 40, width = 3.2, deckY = 1.55 }) {
+export function buildPier(R, { x, angle, len = 40, width = 3.2, deckY = 1.55, scan = -60 }) {
   const dir = V3(Math.cos(angle), 0, Math.sin(angle));
   // Küste entlang der Richtung suchen
   let s0 = 20;
-  for (let s = -120; s < 260; s += 0.5) { const px = x + dir.x * s, pz = dir.z * s; if (R.ground(px, pz) < 1.2 && s > -60) { s0 = s - 2.5; break; } }
+  for (let s = Math.min(-120, scan); s < 260; s += 0.5) { const px = x + dir.x * s, pz = dir.z * s; if (R.ground(px, pz) < 1.2 && s > scan) { s0 = s - 2.5; break; } }
   // Startpunkt: Linie geht durch (x, 0) in Richtung dir; s ist Abstand entlang dir vom Punkt (x, 0)
   const origin = V3(x + dir.x * s0, 0, dir.z * s0);
   const yaw = Math.PI / 2 - angle;
@@ -366,4 +366,39 @@ export function buildPerch(R, { id, x, z, h, r = 3, mat, dx = 15, label, hint, t
   });
   buildSheet(R, { x: x - 0.8, z: z + 0.6, y: gy + h });
   return { spot, top: gy + h };
+}
+
+// ------------------------------------------------------------------ Ziel für das Kartensegel (Geheimnis aus früheren Regionen)
+// Wer oben landet, öffnet das Geheimnis. kind: 'none' (Bild schon vorhanden), 'needle' (Felsnadel mit Notenständer), 'mesa' (Tafelberg aus Karten)
+export function buildGlideTarget(R, { id, x, z, top, r = 4.5, kind = 'none', base, reward = 10, name, text }) {
+  const gy = Math.max(R.ground(x, z), -2);
+  if (kind === 'needle') {
+    const g = new THREE.CylinderGeometry(r * 0.85, r * 1.6, top - gy + 4, 9, 4); g.translate(x, (top + gy - 4) / 2, z);
+    const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const k = Math.sin(i * 12.9898) * 0.35; p.setX(i, p.getX(i) + k); p.setZ(i, p.getZ(i) - k); }
+    g.computeVertexNormals(); R.mesh(g, R.mats.stone);
+    const stand = mergeGeometries([new THREE.CylinderGeometry(0.03, 0.03, 1.2, 6).translate(0, 0.6, 0), new THREE.BoxGeometry(0.6, 0.45, 0.04).translate(0, 1.25, 0).rotateX(-0.3)]);
+    stand.translate(x, top, z); R.mesh(stand, R.mats.iron);
+    const sheet = R.mesh(new THREE.PlaneGeometry(0.5, 0.4), R.mats.paper, { shadow: false }); sheet.position.set(x, top + 1.27, z + 0.04); sheet.rotation.x = -0.3;
+  }
+  if (kind === 'mesa') {
+    const parts = [], rr = rng(id.length * 7);
+    for (let y = gy - 2; y < top - 0.01;) { const h = Math.min(top - y, rr.range(0.6, 1.3)), w = r * 2 + rr.range(-0.6, 0.6); const g = new THREE.BoxGeometry(w, h, w * rr.range(0.85, 1.1)); g.rotateY(rr.range(-0.2, 0.2)); g.translate(x, y + h / 2, z); parts.push(g); y += h; }
+    R.mesh(mergeGeometries(parts), new THREE.MeshStandardMaterial({ color: 0xe0d2b0, roughness: 0.95, flatShading: true }));
+    const pole = R.mesh(new THREE.CylinderGeometry(0.05, 0.05, 3, 6), R.mats.woodDark); pole.position.set(x + 1, top + 1.5, z);
+    const flag = R.dyn(R.mesh(new THREE.PlaneGeometry(1.2, 0.7), new THREE.MeshStandardMaterial({ color: 0xc8402e, side: THREE.DoubleSide, roughness: 0.9 }), { shadow: false })); flag.position.set(x + 1.6, top + 2.6, z);
+    R.updaters.push((dt, t) => { flag.rotation.y = Math.sin(t * 2.3) * 0.4; });
+  }
+  R.cyl(x, z, r, base ?? gy - 2, top, 'stone', true);
+  const opened = () => !!R.save.secretsOpened?.[id];
+  R.updaters.push((dt, t, cam, pl) => {
+    if (opened() || !pl.onGround || R.game.state !== 'play') return;
+    if (Math.hypot(pl.position.x - x, pl.position.z - z) < r && Math.abs(pl.position.y - top) < 0.7) {
+      const g = R.game;
+      (R.save.secretsOpened ||= {})[id] = true; R.save.secretsSeen[id] = true;
+      g.save.data.sand += reward;
+      g.audio.play('shard');
+      g.toast(name, `${text} Schlafsand +${reward}`, 7);
+      g.persist();
+    }
+  });
 }

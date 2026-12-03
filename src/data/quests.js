@@ -165,4 +165,41 @@ export const QUESTS = {
     steps: [{ id: 'walk', text: 'Die alte Dame will einen Brief zur Post bringen. Die Post ist am Steg, sagt sie. Oder war das früher?' }],
     doneText: 'Der Fährmann hat den Brief genommen. Er wusste, wohin.',
   },
+  r5_main: {
+    region: 'r5', main: true, title: 'Sechs Kerzen',
+    steps: [
+      { id: 'arrive', text: 'Auf dem Deich steht die Vorderwand eines Backsteinhauses. Oben auf dem Giebel dreht sich ein Wetterhahn.', short: 'Hauswand', target: { x: -30, z: 131 } },
+      { id: 'kitchen', text: 'Hinter dem Deich, über eine Treppe aus Backstein, liegt die Küche. Dort wird ein Geburtstag gefeiert.', short: 'Küche', target: { x: 0, z: 28 } },
+      { id: 'ingredients', text: 'Anke wird sechs. Für die Torte fehlen Kirschen, Schnee für den Zuckerguss, Äpfel und Blüten. Jede Zutat gibt es nur in ihrer Jahreszeit. Jede Tür führt in eine andere.', short: 'Zutaten' },
+      { id: 'cake', text: 'Alle vier Zutaten sind beisammen. Leg sie auf die Geburtstagstafel in der Küche.', short: 'Geburtstagstafel', target: { x: 0, z: 28 } },
+      { id: 'chase', text: 'Die Radiererin hat die Küchenlampe ausradiert. Sie läuft über die Dachtreppe nach Norden. Hinterher!', short: 'Radiererin', target: { x: 0, z: -100 } },
+      { id: 'decision', text: 'Die Radiererin wartet oben auf dem Dachfirst. Sie hält etwas fest, das wehtut.', short: 'Dachfirst', target: { x: 0, z: -100 } },
+      { id: 'candles', text: 'Die Küchenlampe hängt wieder. Zünde unter ihr die sechs Kerzen an.', short: 'Torte', target: { x: 0, z: 28 } },
+      { id: 'home', text: 'Bring die Lichtscherbe zum Leuchtturm. Das Muschelhorn (H) ruft den Fährmann.', short: 'Steg', target: { x: 0, z: 168 } },
+    ],
+    doneText: 'Das Haus am Deich ist kartiert. Unter der Küchenlampe brennen sechs Kerzen.',
+  },
+  r5_hide: {
+    region: 'r5', title: 'Verstecken',
+    steps: [{ id: 'seek', text: 'Anke hat sich versteckt. Sie zählt nicht, du musst suchen. Fünfmal.' }],
+    doneText: 'Anke ist fünfmal gefunden worden und findet das ungerecht. Sie will noch mal.',
+  },
+  r5_dog: {
+    region: 'r5', title: 'Der Hund, der eine Pfütze ist',
+    steps: [{ id: 'walk', text: 'Der Pfützenhund wird immer kleiner. Er will dorthin, wo es immer regnet. Im Sommer trocknet er aus.' }],
+    doneText: 'Im Dachboden regnet es auf ihn. Er ist wieder groß und spiegelt die Dachbalken.',
+  },
+  r5_hose: {
+    region: 'r5', title: 'Der Schlauch ohne Ende',
+    steps: [
+      { id: 'knots', text: 'Der Schlauch des Nachbarn hat drei Knicke. Er reicht vom Deich bis in die Küche, mindestens.' },
+      { id: 'back', text: 'Alle drei Knicke sind raus. Zurück zum Nachbarn auf dem Deich.' },
+    ],
+    doneText: 'Das Wasser ist in der Küche angekommen. Der Nachbar weiß nicht, was er jetzt gießen soll.',
+  },
+  r5_lady: {
+    region: 'r5', title: 'Die Torte vom Bäcker',
+    steps: [{ id: 'walk', text: 'Die alte Dame will die Geburtstagstorte beim Bäcker abholen. Der Bäcker ist am Steg, sagt sie.' }],
+    doneText: 'Am Steg war kein Bäcker. Der Fährmann hat ihr trotzdem etwas in Papier gegeben. Es roch nach Kirschen.',
+  },
 };

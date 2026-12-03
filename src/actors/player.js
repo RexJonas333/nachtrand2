@@ -4,7 +4,38 @@ import * as THREE from 'three';
 import { PHYS, WORLD } from '../core/config.js';
 import { clamp, damp, dampAngle, lerp, wrapAngle } from '../core/math.js';
 
+const NO_ENV = { wx: 0, wz: 0, sink: 1, lift: 0 };
 const mat = (color, rough = 0.8, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: rough, ...extra });
+
+// Kartensegel: eine alte Seekarte als Schirm, an vier Leinen. Nur beim Gleiten sichtbar.
+function makeCanopy() {
+  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 256;
+  const c = cv.getContext('2d');
+  c.fillStyle = '#e6d6ac'; c.fillRect(0, 0, 512, 256);
+  c.fillStyle = 'rgba(80,120,150,0.35)'; c.fillRect(0, 0, 512, 256);
+  c.fillStyle = '#d8c28c';
+  for (const [x, y, r] of [[120, 120, 60], [300, 90, 40], [400, 180, 50], [210, 200, 26]]) { c.beginPath(); for (let a = 0; a < 6.3; a += 0.3) c.lineTo(x + Math.cos(a) * r * (0.8 + 0.3 * Math.sin(a * 3 + x)), y + Math.sin(a) * r * 0.7); c.fill(); }
+  c.strokeStyle = 'rgba(40,40,70,0.55)'; c.lineWidth = 1.5;
+  for (let k = 0; k <= 8; k++) { c.beginPath(); c.moveTo(k * 64, 0); c.lineTo(k * 64, 256); c.stroke(); }
+  for (let k = 0; k <= 4; k++) { c.beginPath(); c.moveTo(0, k * 64); c.lineTo(512, k * 64); c.stroke(); }
+  c.strokeStyle = '#8a1f24'; c.lineWidth = 3; c.beginPath(); c.arc(256, 128, 34, 0, 6.3); c.stroke();
+  for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; c.beginPath(); c.moveTo(256, 128); c.lineTo(256 + Math.cos(a) * (k % 2 ? 26 : 46), 128 + Math.sin(a) * (k % 2 ? 26 : 46)); c.stroke(); }
+  c.strokeStyle = 'rgba(60,40,20,0.6)'; c.lineWidth = 6; c.strokeRect(3, 3, 506, 250);
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+  const geo = new THREE.PlaneGeometry(3.4, 1.7, 16, 4);
+  const p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i); const a = x / 3.4 * 2.2; p.setXYZ(i, Math.sin(a) * 1.7, Math.cos(a) * 0.9 - 0.9, y); }
+  geo.computeVertexNormals();
+  const g = new THREE.Group();
+  const sheet = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9, side: THREE.DoubleSide }));
+  sheet.castShadow = true; g.add(sheet);
+  const lp = [];
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) lp.push(sx * 1.45, -0.55, sz * 0.8, sx * 0.24, -1.25, 0);
+  const lines = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(lp, 3)), new THREE.LineBasicMaterial({ color: 0x3a2a1a }));
+  g.add(lines);
+  g.position.y = 2.75; g.scale.setScalar(0.01); g.visible = false;
+  return g;
+}
 
 class PlayerModel {
   constructor(tex) {
@@ -19,6 +50,7 @@ class PlayerModel {
     this.M = M;
     const root = this.root = new THREE.Group();
     const body = this.body = new THREE.Group(); root.add(body);
+    this.canopy = makeCanopy(); root.add(this.canopy);
     const hips = this.hips = new THREE.Group(); hips.position.y = 0.93; body.add(hips);
     const cap = (r, l, m) => { const g = new THREE.Mesh(new THREE.CapsuleGeometry(r, l, 4, 10), m); g.castShadow = true; return g; };
 
@@ -138,6 +170,10 @@ class PlayerModel {
       this.spine.rotation.x = damp(this.spine.rotation.x, -0.15, 6, dt);
     }
     this.body.position.y = damp(this.body.position.y, bob - (mode === 'climb' ? 0.1 : 0), 15, dt);
+    // Kartensegel öffnet sich beim Gleiten
+    const cs = damp(this.canopy.scale.x, mode === 'glide' ? 1 : 0.01, mode === 'glide' ? 7 : 10, dt);
+    this.canopy.scale.set(cs, mode === 'glide' ? cs : cs * 0.6, cs); this.canopy.visible = cs > 0.03;
+    this.canopy.rotation.z = damp(this.canopy.rotation.z, mode === 'glide' ? Math.sin(time * 1.3) * 0.06 : 0, 4, dt);
     // Mantel fächert auf
     const flare = mode === 'glide' ? 1.7 : 1 + run * 0.25 + (mode === 'air' ? 0.2 : 0);
     this.skirt.scale.x = damp(this.skirt.scale.x, flare, 6, dt);
@@ -243,9 +279,11 @@ export class Player {
       const gs = PHYS.glideSpeed;
       const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw);
       const steerX = mlen > 0.1 ? dx : fx, steerZ = mlen > 0.1 ? dz : fz;
-      this.vel.x = damp(this.vel.x, steerX * gs * (0.6 + 0.4 * mlen), 2.0, dt);
-      this.vel.z = damp(this.vel.z, steerZ * gs * (0.6 + 0.4 * mlen), 2.0, dt);
-      this.vel.y = Math.max(this.vel.y - PHYS.gravity * dt, -PHYS.glideFall * (this.game.save.data.upgrades?.glide ? 0.62 : 1));
+      const env = this.game.region?.glideEnv?.(this.position) || NO_ENV;
+      this.vel.x = damp(this.vel.x, steerX * gs * (0.6 + 0.4 * mlen) + env.wx, 2.0, dt);
+      this.vel.z = damp(this.vel.z, steerZ * gs * (0.6 + 0.4 * mlen) + env.wz, 2.0, dt);
+      this.vel.y = Math.max(this.vel.y - PHYS.gravity * dt, -PHYS.glideFall * (this.game.save.data.upgrades?.glide ? 0.62 : 1) * env.sink);
+      if (env.lift > 0) this.vel.y = Math.min(this.vel.y + env.lift * dt, 4.5);
     } else {
       if (mlen > 0.05 || this.onGround) {
         this.vel.x = damp(this.vel.x, tvx, accel, dt);
@@ -265,7 +303,11 @@ export class Player {
       this.game.onPlayerJump && this.game.onPlayerJump();
     }
     // Gleiten: Leertaste in der Luft halten, sobald es abwärts geht
-    if (!this.onGround && input.jumpHeld && this.vel.y < -1.0 && this.airTime > 0.25) { if (this.mode !== 'glide') this.game.audio.play('glide'); this.mode = 'glide'; }
+    if (!this.onGround && input.jumpHeld && this.vel.y < -1.0 && this.airTime > 0.25 && this.game.save.data.tools.sail && this.mode !== 'glide') {
+      this.game.audio.play('glide'); this.mode = 'glide';
+      // Ausbau „Aufschwung“: einmal pro Flug trägt das Segel beim Öffnen nach oben
+      if (this.game.save.data.upgrades?.sailBoost && !this.boosted) { this.boosted = true; this.vel.y = 5.5; this.game.audio.play('whoosh'); }
+    }
     if (this.mode === 'glide' && (!input.jumpHeld || this.onGround)) this.mode = this.onGround ? 'walk' : 'air';
 
     const prevY = this.position.y;
@@ -293,6 +335,7 @@ export class Player {
       this.vel.y = 0;
       this.onGround = true;
       this.coyote = 0.12;
+      this.boosted = false;
       this.groundMat = g.mat || hf.surface(this.position.x, this.position.z);
       this.groundCol = g.col;
       if (this.mode !== 'walk') this.mode = 'walk';

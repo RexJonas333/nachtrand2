@@ -28,6 +28,8 @@ import { Tanzwald } from './regions/r3.js';
 import { Rhythm } from './systems/rhythm.js';
 import { Stamps } from './systems/stamp.js';
 import { Papierwueste } from './regions/r4.js';
+import { HausAmDeich } from './regions/r5.js';
+import { resetSeasonLook } from './world/season.js';
 import { Boat } from './systems/boat.js';
 import { Rain } from './world/rain.js';
 import { makeFerry } from './regions/kit.js';
@@ -40,6 +42,7 @@ const BEACON_NAMES = {
   hub: { hubfeuer: 'Gartenfeuer' },
   r1: { huegel: 'Hügelfeuer', muehle: 'Mühlenfeuer', hof: 'Hoffeuer', feld: 'Feldfeuer' }, r2: { tor: 'Torfeuer', speicher: 'Speicherfeuer', kran: 'Kranfeuer', markt: 'Marktfeuer' }, r3: { allee: 'Alleefeuer', lichtung: 'Lichtungsfeuer', moor: 'Moorfeuer', mammut: 'Mammutfeuer' },
   r4: { lager: 'Lagerfeuer', canyon: 'Canyonfeuer', nadel: 'Nadelfeuer', oase: 'Oasenfeuer' },
+  r5: { deich: 'Deichfeuer', herd: 'Herdfeuer', kamin: 'Kaminfeuer', dach: 'Dachfeuer' },
 };
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 export const REGIONS = {
@@ -48,6 +51,7 @@ export const REGIONS = {
   r2: { name: 'Hafenstadt bei Ebbe', make: g => new Hafenstadt(g), open: g => !!g.save.data.shardsPlaced.r1, atmos: { fogMul: 1.9, timeScale: 0.35, rain: true } },
   r3: { name: 'Tanzwald', make: g => new Tanzwald(g), open: g => !!g.save.data.shardsPlaced.r2, atmos: { fogMul: 1.25, timeScale: 0.25 } },
   r4: { name: 'Papierwüste', make: g => new Papierwueste(g), open: g => !!g.save.data.shardsPlaced.r3, atmos: { fogMul: 0.45, timeScale: 0.2, heat: 1 } },
+  r5: { name: 'Haus am Deich', make: g => new HausAmDeich(g), open: g => !!g.save.data.shardsPlaced.r4, atmos: { fogMul: 0.9, timeScale: 0 } },
 };
 
 export class Game {
@@ -137,6 +141,7 @@ export class Game {
     const R = REGIONS[id].make(this);
     const A = REGIONS[id].atmos || {};
     this.atmos.fogMul = A.fogMul ?? 1; this.timeScale = A.timeScale ?? 1; this.rain.set(!!A.rain);
+    resetSeasonLook(this);
     this.pipeline.finish.uniforms.uHeat.value = A.heat && !this.settings.data.reduceMotion ? A.heat : 0;
     await R.build(progress);
     this.region = R;
@@ -222,6 +227,7 @@ export class Game {
     if (id === 'r2' && !this.quests.active('r2_main') && !this.quests.done('r2_main')) this.dialogue.run(d => DIALOGUES.faehrmann_r2_arrive(d, this));
     if (id === 'r3' && !this.quests.active('r3_main') && !this.quests.done('r3_main')) this.dialogue.run(d => DIALOGUES.faehrmann_r3_arrive(d, this));
     if (id === 'r4' && !this.quests.active('r4_main') && !this.quests.done('r4_main')) this.dialogue.run(d => DIALOGUES.faehrmann_r4_arrive(d, this));
+    if (id === 'r5' && !this.quests.active('r5_main') && !this.quests.done('r5_main')) this.dialogue.run(d => DIALOGUES.faehrmann_r5_arrive(d, this));
     this.persist();
   }
 
@@ -405,14 +411,16 @@ export class Game {
     const R = this.region, cam = this.camera.position, p = this.player.position;
     const gust = 0.75 + 0.25 * Math.sin(this.time * 0.37) * Math.sin(this.time * 0.11);
     let tx, tz;
-    if (R && R.windVec) { const w = R.windVec(); const wob = Math.sin(this.time * 0.13) * 0.12; tx = w.x * Math.cos(wob) - w.y * Math.sin(wob); tz = w.x * Math.sin(wob) + w.y * Math.cos(wob); }
+    if (R && (R.windVec || R.windAim)) { const w = R.windVec ? R.windVec() : R.windAim(); const wob = Math.sin(this.time * 0.13) * 0.12; tx = w.x * Math.cos(wob) - w.y * Math.sin(wob); tz = w.x * Math.sin(wob) + w.y * Math.cos(wob); }
     else { const wa = this.time * 0.02; tx = Math.cos(wa); tz = Math.sin(wa) * 0.6; }
     const cur = Math.atan2(this.windDir.y, this.windDir.x), want = Math.atan2(tz, tx);
     const na = dampAngle(cur, want, 0.8, dt);
     this.windDir.set(Math.cos(na), Math.sin(na));
     this.windStrength = gust * 1.3;
     if (R?.id === 'r3') this.windStrength = gust * (0.55 + 0.9 * this.rhythm.flash);   // der Wald wiegt sich im Takt
-    this.windVec.set(this.windDir.x * gust, this.windDir.y * gust);
+    const wm = R?.seasons ? R.seasons.cur.wind : 1;                                     // Jahreszeit: Herbststurm, Sommerflaute
+    this.windStrength *= wm;
+    this.windVec.set(this.windDir.x * gust * wm, this.windDir.y * gust * wm);
     grassUniforms.uTime.value = this.time;
     grassUniforms.uWindDir.value.copy(this.windDir);
     grassUniforms.uWindStrength.value = this.windStrength;
@@ -430,7 +438,7 @@ export class Game {
     }
     oceanUniforms.uInkGlow.value = 0.03 * Object.keys(this.save.data.shardsPlaced).length;
     const st = this.atmos.state;
-    this.pipeline.renderer.toneMappingExposure = lerp(1.0, 2.4, st.night) - 0.12 * st.day;
+    this.pipeline.renderer.toneMappingExposure = lerp(1.0, 2.4, st.night) - 0.12 * st.day + (this.atmos.mod?.exposure || 0);
     this.pipeline.finish.uniforms.uInk.value = 0.18 + st.night * 0.25;
     this.pipeline.finish.uniforms.uVignette.value = 0.28 + st.night * 0.2;
     this.pipeline.bloom.strength = 0.28 + st.night * 0.35;
@@ -499,16 +507,16 @@ export class Game {
   }
   // Erinnerungs-Entscheidung: Behalten oder Loslassen (beeinflusst das Ende)
   decide(id, choice) {
-    const S = this.save.data;
+    const S = this.save.data, D = DECISIONS[id];
     if (S.decisions[id]) return;
     S.decisions[id] = choice;
     if (choice === 'keep') {
-      S.upgrades.glide = true;
+      S.upgrades[D.keepUp || 'glide'] = true;
       this.audio.play('memory');
-      this.toast(`Behalten: ${DECISIONS[id].title}`, 'Die Erinnerung bleibt auf der Karte. Dafür trägst du sie leichter: Du gleitest jetzt länger. Im Container liegt ein Brief.', 8);
+      this.toast(`Behalten: ${D.title}`, D.keepToast || 'Die Erinnerung bleibt auf der Karte. Dafür trägst du sie leichter: Mit dem Kartensegel, das du später findest, gleitest du länger. Im Container liegt ein Brief.', 8);
     } else {
       this.audio.play('erase');
-      this.toast(`Losgelassen: ${DECISIONS[id].title}`, 'Die Radiererin hat sie ausgewischt. Im Speicherviertel beim Glockenturm hat sich ein Hinterhof geöffnet.', 8);
+      this.toast(`Losgelassen: ${D.title}`, D.releaseToast || 'Die Radiererin hat sie ausgewischt. Im Speicherviertel beim Glockenturm hat sich ein Hinterhof geöffnet.', 8);
     }
     this.persist();
   }
@@ -677,8 +685,8 @@ export class Game {
   giveTool(id) {
     this.save.data.tools[id] = true;
     this.audio.play('pickup');
-    const names = { scope: 'Messfernrohr', boat: 'Faltboot', fork: 'Stimmgabel', stamp: 'Stempelsatz' };
-    const info = { scope: 'Damit kannst du an Vermessungspunkten Landmarken anpeilen. F: freier Blick durchs Fernrohr.', boat: 'Fährt auf Tinte, die tief genug steht. Zu Wasser lassen an Slipanlagen und Anlegern, anlegen mit E.', fork: 'Tab wählt das Werkzeug, F schlägt sie an. Hält fünf Sekunden fest, was tanzt, und bringt Glas zum Zerspringen. Öffnet auch Glas in früheren Regionen.', stamp: 'An Druckstellen (Rahmen aus Tinte im Boden) entsteht, was du stempelst: Brücke, Treppe oder Laterne. Jeder Abdruck kostet einen Tropfen Tinte. Tinte gibt es an Tintenquellen und an jedem entzündeten Leuchtfeuer. Druckstellen gibt es auch in früheren Regionen.' };
+    const names = { scope: 'Messfernrohr', boat: 'Faltboot', fork: 'Stimmgabel', stamp: 'Stempelsatz', sail: 'Kartensegel' };
+    const info = { scope: 'Damit kannst du an Vermessungspunkten Landmarken anpeilen. F: freier Blick durchs Fernrohr.', boat: 'Fährt auf Tinte, die tief genug steht. Zu Wasser lassen an Slipanlagen und Anlegern, anlegen mit E.', fork: 'Tab wählt das Werkzeug, F schlägt sie an. Hält fünf Sekunden fest, was tanzt, und bringt Glas zum Zerspringen. Öffnet auch Glas in früheren Regionen.', stamp: 'An Druckstellen (Rahmen aus Tinte im Boden) entsteht, was du stempelst: Brücke, Treppe oder Laterne. Jeder Abdruck kostet einen Tropfen Tinte. Tinte gibt es an Tintenquellen und an jedem entzündeten Leuchtfeuer. Druckstellen gibt es auch in früheren Regionen.', sail: 'Spring ab und halt in der Luft die Leertaste: Die alte Seekarte wird zum Segel. Rückenwind und Aufwinde tragen weiter. Es funktioniert in allen Regionen, auch dort, wo vorher etwas zu weit weg war.' };
     if (id === 'fork') this.save.data.toolSel = 'fork';
     if (id === 'stamp') { this.save.data.toolSel = 'stamp'; this.save.data.ink = this.stamps.max(); }
     this.toast(`Werkzeug: ${names[id] || id}`, info[id] || '', 7);
@@ -783,6 +791,7 @@ export class Game {
     if (pend.includes('r1') && !this.save.data.shardsPlaced.r2) setTimeout(() => this.toast('Der Fährmann kennt einen neuen Weg.', 'Am Steg wartet er: Die Hafenstadt bei Ebbe ist jetzt erreichbar.', 7), 7500);
     else if (pend.includes('r2') && !this.save.data.shardsPlaced.r3) setTimeout(() => this.toast('Der Fährmann kennt einen neuen Weg.', 'Am Steg wartet er: Der Tanzwald ist jetzt erreichbar. Man hört von dort eine Spieluhr.', 7), 7500);
     else if (pend.includes('r3') && !this.save.data.shardsPlaced.r4) setTimeout(() => this.toast('Der Fährmann kennt einen neuen Weg.', 'Am Steg wartet er: Die Papierwüste ist jetzt erreichbar. Von dort weht Papier herüber.', 7), 7500);
+    else if (pend.includes('r4') && !this.save.data.shardsPlaced.r5) setTimeout(() => this.toast('Der Fährmann kennt einen neuen Weg.', 'Am Steg wartet er: Das Haus am Deich ist jetzt erreichbar. Von dort hört man ein Klavier, mal hell, mal dunkel.', 7), 7500);
     this.persist();
   }
 
@@ -855,6 +864,7 @@ export class Game {
       return this.openSecret(R, sec);
     }
     if (R.save.secretsOpened?.[sec.id]) { this.toast(sec.name, sec.openedText || 'Hier ist nichts mehr verborgen.', 4); return; }
+    if (sec.tool === 'sail' && this.save.data.tools.sail) { R.save.secretsSeen[sec.id] = true; this.toast(sec.name, `${sec.text} Mit dem Kartensegel: Hier abspringen und die Leertaste halten.`, 7); this.audio.play('paper'); return; }
     R.save.secretsSeen[sec.id] = true;
     const tool = { boat: 'Faltboot', fork: 'Stimmgabel', sail: 'Kartensegel', eraser: 'Radiergummi', lantern: 'Henriks Laterne', thread: 'Ariadnefaden', stamp: 'Stempelsatz' }[sec.tool];
     this.toast(sec.name, `${sec.text} (Später mit: ${tool})`, 7);
@@ -913,7 +923,7 @@ export class Game {
   starStone(R) {
     const P = PATTERNS[R.id] || PATTERNS.r1, n = P.stars.length;
     if (this.save.data.constellations[R.id]) { this.toast(P.name, `Ein Sternbild aus ${n} Sternen. Am Leuchtturm gibt es später ein Lied dafür.`); return; }
-    if (skyUniforms.uNight.value < 0.4) { this.toast('Eingeritzte Punkte im Stein.', `${n} Punkte, verbunden wie ${P.name.replace(/^Die /, 'eine ').replace(/^Der /, 'ein ')}. Nachts zeigt der Himmel dasselbe.`); return; }
+    if (skyUniforms.uNight.value < 0.4 && !R.alwaysStars) { this.toast('Eingeritzte Punkte im Stein.', `${n} Punkte, verbunden wie ${P.name.replace(/^Die /, 'eine ').replace(/^Der /, 'ein ')}. Nachts zeigt der Himmel dasselbe.`); return; }
     this.stars.open(R);
   }
 

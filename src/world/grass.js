@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { HEIGHT_GLSL } from './heightfield.js';
 import { skyUniforms } from './sky.js';
 import { rng } from '../core/math.js';
+import { seasonUniforms } from './season.js';
 
 export const grassUniforms = {
   uCenter: { value: new THREE.Vector2() },
@@ -52,7 +53,7 @@ export class GrassLayer {
     const local = { uSize: { value: size }, uMinDist: { value: minDist }, uBladeW: { value: bladeW }, uBladeH: { value: bladeH }, uDensity: { value: 1 } };
     this.uniforms = local;
     mat.onBeforeCompile = sh => {
-      Object.assign(sh.uniforms, hfUniforms, grassUniforms, local, { uSunDir: skyUniforms.uSunDir, uSunColor: skyUniforms.uSunColor, uSunVis: skyUniforms.uSunVis });
+      Object.assign(sh.uniforms, hfUniforms, grassUniforms, local, { uGrassTint: seasonUniforms.uGrassTint, uSnow: seasonUniforms.uSnow, uBloom: seasonUniforms.uBloom, uSunDir: skyUniforms.uSunDir, uSunColor: skyUniforms.uSunColor, uSunVis: skyUniforms.uSunVis });
       sh.vertexShader = sh.vertexShader
         .replace('#include <common>', `#include <common>
           #define WHEAT ${wheat ? 'true' : 'false'}
@@ -61,7 +62,8 @@ export class GrassLayer {
           attribute vec4 aRand;
           uniform vec2 uCenter, uWindDir;
           uniform vec3 uPlayer, uSunDir, uSunColor;
-          uniform float uTime, uWindStrength, uSize, uMinDist, uBladeW, uBladeH, uDensity, uSunVis;
+          uniform float uTime, uWindStrength, uSize, uMinDist, uBladeW, uBladeH, uDensity, uSunVis, uSnow, uBloom;
+          uniform vec3 uGrassTint;
           varying vec3 vGCol;
           varying float vTip;
           varying vec3 vBack;
@@ -108,6 +110,10 @@ export class GrassLayer {
           vec3 tipC = mix(mix(lush, fresh, aRand.w), dry, smoothstep(0.5, 0.85, macro * 0.7 + patchN * 0.3) * 0.85);
           tipC *= 0.85 + 0.3 * aRand.y;
                     vGCol = mix(vec3(0.018, 0.035, 0.008), tipC, smoothstep(0.0, 0.85, t));
+          // Jahreszeit: Färbung, Blüten an einzelnen Spitzen, Schnee auf den Halmen
+          vGCol *= uGrassTint;
+          if (uBloom > 0.0 && aRand.x > 0.94 && t > 0.8) vGCol = mix(vGCol, mix(vec3(0.95, 0.45, 0.6), vec3(0.95, 0.9, 0.4), step(0.97, aRand.x)) * 1.2, uBloom);
+          vGCol = mix(vGCol, vec3(0.78, 0.82, 0.9), uSnow * smoothstep(0.15, 0.9, t) * 0.85);
           if (WHEAT) { vec3 gold = mix(vec3(0.42, 0.30, 0.08), vec3(0.62, 0.46, 0.14), aRand.w); vGCol = mix(vec3(0.10, 0.09, 0.03), gold, smoothstep(0.0, 0.6, t)); if (t > 0.78) vGCol = gold * 1.15; }
           vTip = t;
           vec3 vd = normalize(vec3(wxz.x, hs.r + 0.5, wxz.y) - cameraPosition);
@@ -122,7 +128,7 @@ export class GrassLayer {
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
           totalEmissiveRadiance += vBack * vGCol * 6.0;`);
     };
-    mat.customProgramCacheKey = () => 'grass_v2' + (wheat ? 'w' : '');
+    mat.customProgramCacheKey = () => 'grass_v3' + (wheat ? 'w' : '');
     this.mesh = new THREE.Mesh(geo, mat);
     this.mesh.frustumCulled = false;
     this.mesh.receiveShadow = true;

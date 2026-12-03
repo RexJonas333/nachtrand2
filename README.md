@@ -2,7 +2,7 @@
 
 Ein surrealistisches Traum-Spiel im Browser. Du bist eine Kartografin mit einer Kompassrose als Gesicht. Inseln aus Erinnerungen treiben auf einem Meer aus Tinte. Was du vermisst, bleibt. Was du nicht vermisst, verschiebt sich, sobald du wegsiehst.
 
-Stand: **Phase 4 – Region 4 „Die Papierwüste“** (Version 0.5.0). Leuchtturm-Insel und die Regionen 1 bis 4 sind vom Steg bis zur Lichtscherbe durchspielbar.
+Stand: **Phase 5 – Region 5 „Das Haus am Deich“** (Version 0.6.0). Leuchtturm-Insel und die Regionen 1 bis 5 sind vom Steg bis zur Lichtscherbe durchspielbar.
 
 ![Titel](docs/screenshots/titel.jpg)
 
@@ -15,6 +15,8 @@ Stand: **Phase 4 – Region 4 „Die Papierwüste“** (Version 0.5.0). Leuchttu
 | ![Seekartenamt innen](docs/screenshots/r2-amt.jpg) | ![Auf dem Kranarm](docs/screenshots/r2-kran.jpg) |
 | ![Musikpavillon im Tanzwald](docs/screenshots/r3-kapelle.jpg) | ![Kronleuchter über dem See](docs/screenshots/r3-leuchter.jpg) |
 | ![Atlas-Canyon mit gedruckter Brücke](docs/screenshots/r4-canyon.jpg) | ![Tintenoase](docs/screenshots/r4-oase.jpg) |
+| ![Haus am Deich in vier Jahreszeiten](docs/screenshots/r5-jahreszeiten.jpg) | ![Über das Eis zur Schornsteininsel](docs/screenshots/r5-eis.jpg) |
+| ![Blütenbrücke zur Kirschinsel](docs/screenshots/r5-bluete.jpg) | ![Dachfirst im Herbstwind](docs/screenshots/r5-first.jpg) |
 
 ## Spielen
 
@@ -38,7 +40,7 @@ Empfohlen: Chrome, Edge oder Firefox (aktuell) mit WebGL 2. Ziel ist 60 FPS auf 
 |---|---|
 | W A S D | Gehen |
 | Umschalt | Rennen (kostet Ausdauer) |
-| Leertaste | Springen, in der Luft halten: Gleiten |
+| Leertaste | Springen. Mit dem Kartensegel (ab Region 5): in der Luft festhalten zum Gleiten |
 | Gegen Steilhang laufen | Klettern (kostet Ausdauer) |
 | E | Benutzen, aufheben, sprechen, Leitern steigen |
 | Maus / Mausrad | Umsehen / Kameraabstand, im Fernrohr: Zoom |
@@ -56,6 +58,20 @@ Empfohlen: Chrome, Edge oder Firefox (aktuell) mit WebGL 2. Ziel ist 60 FPS auf 
 | F9 | Entwicklermenü, nur mit `?debug` in der Adresse |
 
 Gamepad: linker Stick gehen, rechter Stick sehen, A springen, X benutzen, B Menü, RT rennen.
+
+## Was in Phase 5 dazukommt
+
+**Region 5: Das Haus am Deich**
+- Ein Backsteinhaus, dessen Zimmer auf eigenen Inseln stehen: Küche mit Geburtstagstafel, Wohnzimmergarten, Kinderzimmer, Dachboden im Regen, dazu ein Deich mit Schafen und der Vorderwand des Hauses. Backsteintreppen führen über die Tinte. Eine Tafel führt endlos ins Meer.
+- **Jede Tür führt in eine andere Jahreszeit**, und die ganze Region wechselt mit. Vier vollständige Licht- und Wetterprofile (Himmel, Sonne, Nebel, Farbgebung, Gras, Laub, Schnee, Wind, Regen, Teilchen), weich überblendet:
+  - Winter: Die Tinte gefriert, man geht darüber. Schnee auf Gelände, Gras und Bäumen.
+  - Frühling: Regen hebt das Wasser (Meer und Regentonne), am Bauklotzturm wachsen Ranken zum Klettern.
+  - Sommer: Eine Blütenbrücke wächst zur Kirschinsel, der Bach im Wohnzimmer trocknet aus.
+  - Herbst: Starker Westwind trägt das Kartensegel weit, über der Tinte steigen Laubwirbel als Aufwind auf.
+- **Das Kartensegel**: Gleiten gibt es jetzt erst mit dem Segel, dafür trägt es Wind und Aufwind. Alte Segel-Geheimnisse sind echte Flugziele geworden: Wolkenkuh-Insel (Region 1), Felsnadel mit Notenständer (Region 3), Tafelberg aus Landkarten (Region 4).
+- Hauptweg: Der Wetterhahn gibt das Kartensegel. Anke wird sechs und braucht Kirschen (Sommer), Schnee (Winter), Äpfel (Herbst) und Blüten (Frühling). Danach radiert die Radiererin die Küchenlampe aus und flieht über die Dächer. Auf dem First nimmt sie die Kapuze ab (Wendung 1). Entscheidung „Der Streit an Ankes 16. Geburtstag“, Kernerinnerung „Sechs Kerzen“.
+- Bewohner: Anke als Kind (Versteckspiel über die ganze Region), der Hund, der eine Pfütze ist, der Wetterhahn, der Nachbar mit dem endlosen Gartenschlauch, die alte Dame.
+- Sammeln: 12 Fundstücke, 2 Briefe, 14 Schlafsand, Nachtrand-Spur, Sternbild „Die Kerze“ (über die Sternenlampe auch am Tag), drei Geheimnisse für spätere Werkzeuge. Kleine Türen auf den Außeninseln führen immer zurück in die Küche.
 
 ## Was in Phase 4 dazukommt
 
@@ -142,8 +158,8 @@ index.html            Einstieg, Import-Map für Three.js
 vendor/three/         Three.js r187 (MIT-Lizenz) mit benötigten Zusatzmodulen
 src/core/             Konfiguration, Mathe/Rauschen, Eingabe, Speichern, Einstellungen
 src/worker/           Inselgenerator (Web Worker), gesteuert über Regions-Layouts
-src/world/            Höhenkarte, Gelände, Gras, Bäume, Meer, Bach, Himmel, Kollision, Texturen
-src/regions/          Region-Basis, Baukasten, Leuchtturm-Insel, Region 1, Hafenstadt mit Stadtraster, Tanzwald, Papierwüste, Layouts
+src/world/            Höhenkarte, Gelände, Gras, Bäume, Meer, Bach, Himmel, Jahreszeiten, Kollision, Texturen
+src/regions/          Region-Basis, Baukasten, Leuchtturm-Insel, Region 1, Hafenstadt mit Stadtraster, Tanzwald, Papierwüste, Haus am Deich, Layouts
 src/systems/          Gespräche, Aufgaben, Kartografie, Laken-Tore, Faltboot, Takt, Stempelsatz
 src/actors/           Spielfigur, Bewohner, Kamera
 src/data/             Texte, Gespräche, Aufgaben
@@ -163,6 +179,7 @@ python tools/phase1_bot.py           # Playwright: spielt Intro, Region 1 und He
 python tools/phase2_bot.py           # Playwright: spielt die Hafenstadt vollständig durch (ca. 25 Minuten im Software-Renderer)
 python tools/phase3_bot.py           # Playwright: spielt den Tanzwald durch, Takträtsel in einer Bild-für-Bild-Simulation
 python tools/phase4_bot.py           # Playwright: Papierwüste, Stempelsatz, Druckstellen in allen Regionen, Ausbauten, Hinweise
+python tools/phase5_bot.py           # Playwright: Haus am Deich, vier Jahreszeiten, Kartensegel, Verfolgung, Segel-Ziele in Region 1, 3, 4
 python tools/stadtlogik.py           # durchsucht alle Gezeiten-Zustände der Hafenstadt auf Sackgassen
 python tools/sackgassen.py           # prüft jeden erhöhten oder abgeschlossenen Ort auf einen Ausweg
 ```

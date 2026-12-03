@@ -1,6 +1,7 @@
 // Gelände aus Kacheln mit Detailstufen. Material: physikalisch beleuchtet, Oberflächen werden im Shader gemischt
 // (Wiese, Fels mit Dreifachprojektion an Steilhängen, Sand, Weg) und gegen sichtbare Kachelwiederholung variiert.
 import * as THREE from 'three';
+import { seasonUniforms } from './season.js';
 import { WORLD } from '../core/config.js';
 
 export class Terrain {
@@ -106,6 +107,7 @@ export class Terrain {
     const u = this.uniforms = {
       tGrass: { value: tex.grass }, tRock: { value: tex.rock }, tSand: { value: tex.sand }, tPath: { value: tex.path },
       uWet: { value: 0 },
+      uGrassTint: seasonUniforms.uGrassTint, uSnow: seasonUniforms.uSnow,
     };
     mat.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, u);
@@ -122,7 +124,8 @@ export class Terrain {
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', `#include <common>
           uniform sampler2D tGrass, tRock, tSand, tPath;
-          uniform float uWet;
+          uniform float uWet, uSnow;
+          uniform vec3 uGrassTint;
           varying vec4 vSplat;
           varying vec3 vWPos;
           varying vec3 vWNor;
@@ -148,6 +151,7 @@ export class Terrain {
           float macro = tnoise(wp * 0.02) * 0.6 + tnoise(wp * 0.07) * 0.4;
           vec3 cGrass = tex2(tGrass, wp, 0.22);
           cGrass *= mix(vec3(0.82, 0.9, 0.7), vec3(1.12, 1.05, 0.88), macro);   // satte und trockene Flecken
+          cGrass *= uGrassTint;
           vec3 cSand = tex2(tSand, wp, 0.18);
           vec3 cPath = tex2(tPath, wp, 0.3);
           vec3 cRock = triRock(vWPos, normalize(vWNor), 0.09);
@@ -164,16 +168,19 @@ export class Terrain {
           albedo = mix(albedo, cSand, sandW);
           albedo = mix(albedo, cPath, pathW);
           albedo = mix(albedo, cRock, smoothstep(0.25, 0.65, rockW + edgeN * 0.2));
+          // Schnee: auf flachen Stellen über dem Wasser, mit Verwehungen
+          float snowW = uSnow * smoothstep(0.55, 0.85, vWNor.y) * smoothstep(0.1, 0.9, vWPos.y) * smoothstep(0.15, 0.55, macro + edgeN * 0.4 + 0.35);
+          albedo = mix(albedo, vec3(0.86, 0.9, 0.97) * (0.92 + 0.08 * macro), snowW);
           // nasser, dunkler Saum an der Wasserlinie und unter Wasser
           float wetLine = smoothstep(1.1, 0.15, vWPos.y);
           albedo *= mix(1.0, 0.55, wetLine);
           albedo = mix(albedo, albedo * vec3(0.45, 0.55, 0.7), smoothstep(0.0, -3.0, vWPos.y));
           diffuseColor.rgb *= albedo;
-          float terrRough = mix(0.95, 0.75, rockW) - wetLine * 0.45;
+          float terrRough = mix(mix(0.95, 0.75, rockW), 0.6, snowW) - wetLine * 0.45;
         `)
         .replace('#include <roughnessmap_fragment>', `float roughnessFactor = clamp(terrRough, 0.25, 1.0);`);
     };
-    mat.customProgramCacheKey = () => 'terrain_v1';
+    mat.customProgramCacheKey = () => 'terrain_v2';
     return mat;
   }
 }

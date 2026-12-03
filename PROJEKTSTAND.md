@@ -301,6 +301,52 @@ Ziel waren 400 Draw-Calls. Nicht erreicht: Jede tanzende Planke, Seerose und jed
 - Die Karawane und das Kamel sind in der Simulation geprüft. Mit echter Tastatur kann das Aufspringen auf die fahrenden Tische knifflig sein. Wer direkt nach dem Läuten aufsteigt, kommt noch ohne Sprung hinauf, weil die Tische erst langsam aufstehen.
 - Der Canyongrund hat als Ausweg die Mündungen zum Strand und eine Treppen-Druckstelle. Ohne Tinte bleibt nur der Weg zur Mündung oder das Muschelhorn.
 
+## Phase 5 – Region 5 „Das Haus am Deich“ (erledigt, 03.12.2026)
+
+### Neu
+
+- **Jahreszeiten-System** (`src/world/season.js`): vier Profile (Frühling 9:36 Uhr, Sommer 13:36, Herbst 17:15, Winter 14:36). Je Profil: Farben von Zenit, Horizont und Sonne, Sonnen- und Himmelslicht, Nebelfarbe und -dichte, Wolkendecke, Sättigung und Farbtöne im Abschluss-Pass, Belichtung, Hitzeflimmern, Wellenhöhe, Meeresspiegel, Gras- und Laubfarbe (jeder Baum etwas anders), Schnee auf Gelände, Halmen und Blättern, Blüten im Gras, Windstärke, Regen, Eis und eine Teilchenart (Blütenblätter, Pollen, Laub, Schnee; ein Draw-Call). Übergang 1,8 s weich überblendet. Andere Regionen setzen alles beim Laden auf neutral zurück (`resetSeasonLook`).
+- Shader-Erweiterungen: Gelände (`terrain_v2`: Graston, Schnee nach Neigung und Höhe), Gras (`grass_v3`: Ton, Blütenspitzen, Schnee), Laub (`leaf2`: Ton je Baum, Schnee). Himmel: `atmos.mod` verschiebt Farben, Licht und Nebel.
+- **Kartensegel**: Gleiten nur noch mit `tools.sail`. Segel-Modell (alte Seekarte an vier Leinen) öffnet sich beim Gleiten. Regionen können Wind und Aufwind liefern (`glideEnv`). Ausbau `sailBoost` (Behalten in Region 5): einmal pro Flug hebt das Segel beim Öffnen an.
+- **Segel-Ziele in früheren Regionen** (`buildGlideTarget` in `kit.js`): Wolkenkuh-Insel (Region 1, jetzt 38 m vom Turmdach und 10 m tiefer), Felsnadel mit Notenständer (Region 3), Tafelberg aus Landkarten (Region 4). Landung oben öffnet das Geheimnis, 10 Schlafsand.
+- **Region 5** (`src/regions/r5.js`, Layout `R5`): Generator kann jetzt Inselgruppen (`isles`, auch als Kapsel für den Deich) mit flachem Sockel unter Wasser (`shelf`). Acht Inseln, vier Backsteintreppen über die Tinte (Dachtreppe nach Norden mit Ziegelstufen), endlose Tafel, Wohnzimmerbach mit Sofa als Brücke.
+- Jahreszeiten-Mechanik: Winter legt einen Eis-Kollider auf die Tinte (nur im Winter aktiv, Klettern kann nicht unter das Eis rutschen). Frühling hebt Regentonne und Meer, Ranken am Bauklotzturm werden zur Leiter. Sommer schaltet die Blütenbrücke ein und den Bach aus (`waterAt`). Herbst: Westwind 7 m/s schiebt beim Gleiten, halbe Sinkrate, vier Laubwirbel heben an.
+- Hauptweg: Wetterhahn (Kartensegel), Anke (vier Zutaten), Torte, Radiererin radiert die Lampe aus und läuft über die Dachtreppe auf den First (wartet, wenn man zurückfällt), Wendung 1 mit Kapuze ab, Entscheidung, „Sechs Kerzen“, Lichtscherbe.
+- Rätselwege der Zutaten: Kirschen nur im Sommer über die Blütenbrücke. Schnee nur im Winter auf der Schornsteininsel über das Eis. Äpfel nur im Herbst auf der Apfelinsel (glatte Wände, nur per Segel vom Dachfirst). Blüten nur im Frühling oben auf dem Bauklotzturm (Ranken).
+- Nebenaufgaben: Verstecken mit Anke (5 Verstecke), Pfützenhund in den Regen bringen (trocknet im Sommer aus), drei Knicke im endlosen Gartenschlauch, alte Dame zum Steg.
+- Sammeln: 12 Fundstücke, 2 Briefe (Schublade; Truhe oder grauer Schuppen je nach Entscheidung), 14 Schlafsand (+6 im Schuppen), Nachtrand-Spur am Ende der endlosen Tafel, 4 Leuchtfeuer, 3 Vermessungspunkte, Sternbild „Die Kerze“ über die Sternenlampe (geht auch am Tag), Geheimnisse für Laterne, Faden und Radiergummi.
+- `game.decide()` ist allgemein: Text und Lohn kommen aus `DECISIONS`.
+- Hub: Horizont mit Zimmerinseln und Treppen, Vitrine mit Küchentisch, Lampe und sechs Kerzen. Fährmann gibt Region 5 nach der vierten Scherbe frei. Klavier-Musik, je Jahreszeit anders gestimmt.
+
+### Fehler gefunden und behoben
+
+- Der Steg suchte die Küste von der Inselmitte aus und hätte in der Lücke zwischen Deich und Küche angelegt. `buildPier` kennt jetzt einen Startpunkt für die Suche (`scan`).
+- Die Radiererin wartete, wenn man schneller war als sie. Sie läuft jetzt auch, wenn man ihren nächsten Wegpunkt schon erreicht hat.
+- Das Bücherregal war zu schmal zum Landen, und die Regentonne stand am Hang. Beides auf die Ebene verlegt, Regal 1,6 m tief.
+- Inselränder waren steiler als 44°: Vom Eis kam man nur kletternd an Land und konnte dabei unter das Eis rutschen. Jetzt hat jede Insel außer der Apfelinsel einen flachen Sockel unter Wasser, die Böschung oberhalb des Eises ist begehbar, und Klettern stoppt an der Eisoberfläche.
+- Laub- und Schneeteilchen wurden direkt vor der Kamera riesig. Punktgröße begrenzt, nah ausgeblendet.
+
+### Tests
+
+- `tools/phase5_bot.py`: spielt das Haus am Deich vom Steg bis zur Lichtscherbe. Prüft gesperrte Türen und gesperrtes Gleiten ohne Segel, alle vier Türen und Profile, Eis, Blütenbrücke, trockenen Bach, Regentonne, Ranken, Herbstflug zur Apfelinsel und die Gegenprobe im Frühling, die Verfolgung, Wendung 1, die Entscheidung, den Aufschwung, „Sechs Kerzen“, alle Nebenaufgaben, Sammeln, Vermessung, Sternbild, Speichern der Jahreszeit und die drei Segel-Ziele in den Regionen 1, 3 und 4.
+- Stand 03.12.2026: phase5_bot 81 von 81 Prüfungen bestanden. phase1_bot, phase2_bot, phase3_bot, phase4_bot und Sackgassen-Test ohne Fehler. Syntaxprüfung ok.
+- `tools/sackgassen.py`: 9 weitere Orte im Haus am Deich.
+- `tools/r5_shots.py`: Bilder für die README (dieselbe Ansicht in vier Jahreszeiten, Eis, Blütenbrücke, Dachfirst).
+
+### Leistung (Qualität hoch)
+
+| Ort | Draw-Calls | Dreiecke (alle Durchgänge) |
+|---|---|---|
+| Steg Haus am Deich (Herbst) | 557 | 2,2 Mio. |
+| Küche (Herbst) | 468 | 2,2 Mio. |
+| Küche (Winter) | 431 | 2,2 Mio. |
+
+### Risiken
+
+- Die Wege (Treppen, Eis, Blütenbrücke, Herbstflug, Verfolgung) sind in der Simulation geprüft, nicht mit echter Tastatur. Der Herbstflug zur Apfelinsel braucht etwas Steuerung: zuerst durch den Laubwirbel, dann auf die Insel zu.
+- Die Uhrzeit steht im Haus am Deich still (jede Jahreszeit hat ihre eigene). Beim Verlassen gilt wieder die Uhrzeit von vor dem Besuch.
+- Das Gleiten ist jetzt an das Kartensegel gebunden. Frühere Regionen brauchen es nicht, das prüfen die Bots der Phasen 1 bis 4.
+
 ## Nächste Phase
 
-Phase 5 laut Masterplan – Region 5: Jahreszeiten-System mit vier vollständigen Licht- und Wetterprofilen, Kartensegel, Wendung 1.
+Phase 6 laut Masterplan – Region 6: Laterne und unsichtbare Wege, Blitz-Rhythmus mit festen Wellen, Regen, Gischt, Wendung 2, schwerste Entscheidung.

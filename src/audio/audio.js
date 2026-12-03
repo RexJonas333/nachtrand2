@@ -148,6 +148,20 @@ export class Audio {
       case 'inkFill': for (let i = 0; i < 4; i++) this.tone({ f: 220 + i * 60, dur: 0.25, gain: 0.05, delay: i * 0.08, slide: 1.5 }); this.burst({ type: 'lowpass', f: 400, dur: 0.5, gain: 0.12 }); break;
       case 'typeRun': for (let i = 0; i < 14; i++) this.burst({ type: 'bandpass', f: 2200 + r() * 1200, q: 5, dur: 0.035, gain: 0.06, delay: i * 0.09 + r() * 0.03 }); this.tone({ f: 1975, dur: 0.8, gain: 0.03, delay: 1.35, rev: 0.6 }); break;
       case 'chime': { const sc = [72, 74, 76, 79, 81, 84, 86, 88]; this.tone({ f: 440 * Math.pow(2, (sc[(o.n || 0) % 8] - 69) / 12), dur: 2.2, gain: 0.06, bus: 'music', rev: 1 }); break; }
+      case 'whoosh': this.burst({ type: 'bandpass', f: 700, q: 0.6, dur: 0.7, gain: 0.22, attack: 0.08 }); this.tone({ f: 180, type: 'triangle', dur: 0.5, gain: 0.05, slide: 1.8 }); break;
+      case 'season': {
+        // Tür in eine andere Jahreszeit: ein Luftzug und ein Akkord, der zur Jahreszeit passt
+        const ch = { fruehling: [64, 68, 71, 76], sommer: [67, 71, 74, 79], herbst: [57, 60, 64, 69], winter: [74, 78, 81, 86] }[o.id] || [62, 65, 69, 74];
+        this.burst({ type: 'bandpass', f: 600, q: 0.4, dur: 1.6, gain: 0.2, attack: 0.4 });
+        ch.forEach((m, i) => this.tone({ f: 440 * Math.pow(2, (m - 69) / 12), type: o.id === 'winter' ? 'sine' : 'triangle', dur: 2.6, gain: 0.045, delay: 0.25 + i * 0.09, rev: 1, bus: 'music' }));
+        break;
+      }
+      case 'bark': for (let i = 0; i < 2; i++) { this.tone({ f: 420 - i * 40, type: 'triangle', dur: 0.12, gain: 0.08, delay: i * 0.22, slide: 0.6 }); for (let k = 0; k < 3; k++) this.tone({ f: 900 + r() * 900, dur: 0.06, gain: 0.025, delay: i * 0.22 + 0.05 + k * 0.03, slide: 1.6 }); } break;
+      case 'baa': this.tone({ f: 260 + r() * 60, type: 'sawtooth', dur: 0.7, gain: 0.03, attack: 0.05, slide: 0.9, rev: 0.6 }); break;
+      case 'creak': this.tone({ f: 140, type: 'sawtooth', dur: 0.6, gain: 0.03, slide: 1.4 }); this.burst({ type: 'bandpass', f: 1600, q: 8, dur: 0.5, gain: 0.04 }); break;
+      case 'crack': this.burst({ type: 'highpass', f: 1800, dur: 0.12, gain: 0.25, attack: 0.002 }); this.tone({ f: 90, type: 'triangle', dur: 0.4, gain: 0.12, slide: 0.5, delay: 0.02 }); break;
+      case 'giggle': for (let i = 0; i < 5; i++) this.tone({ f: 620 + (i % 2) * 110 - i * 12, type: 'triangle', dur: 0.09, gain: 0.03, delay: i * 0.1, attack: 0.01, rev: 0.4 }); break;
+      case 'candle': this.burst({ type: 'lowpass', f: 900, dur: 0.5, gain: 0.08, attack: 0.03 }); this.tone({ f: 1046, dur: 1.6, gain: 0.03, delay: 0.1, rev: 1 }); break;
       case 'quill': for (let i = 0; i < 12; i++) this.burst({ type: 'highpass', f: 3000 + r() * 2000, dur: 0.08, gain: 0.03, delay: i * 0.12 }); break;
     }
   }
@@ -201,6 +215,15 @@ export class Audio {
       if (k % 48 === 47) this.tone({ f: 1975, dur: 1.0, gain: 0.025, bus: 'music', rev: 0.7 });
       if (k % 12 === 0) { const m = [74, 77, 79, 81, 84, 81, 79, 77][Math.floor(k / 12) % 8]; this.tone({ f: 440 * Math.pow(2, (m - 69) / 12), type: 'triangle', dur: 1.4, gain: 0.035, bus: 'music', rev: 0.7 }); }
       this.nextType = t + 0.16;
+    }
+    // Region 5: ein Klavier im Nachbarzimmer, je nach Jahreszeit anders gestimmt
+    if (this.theme === 'r5' && t > (this.nextPiano || 0)) {
+      const S = { fruehling: [[64, 66, 68, 71, 73, 71, 68, 66], 'triangle', 0.55], sommer: [[67, 71, 74, 76, 74, 71, 72, 69], 'triangle', 0.5], herbst: [[57, 60, 64, 62, 60, 59, 57, 55], 'triangle', 0.75], winter: [[76, 79, 83, 81, 79, 76, 74, 79], 'sine', 0.65] }[this.season || 'herbst'];
+      const k = (this.pianoIdx = (this.pianoIdx || 0) + 1);
+      const m = S[0][k % 8];
+      this.tone({ f: 440 * Math.pow(2, (m - 69) / 12), type: S[1], dur: 1.8, gain: 0.04, bus: 'music', rev: 0.9 });
+      if (k % 4 === 0) this.tone({ f: 440 * Math.pow(2, (m - 81) / 12), type: 'sine', dur: 2.4, gain: 0.04, bus: 'music', rev: 0.9 });
+      this.nextPiano = t + S[2] * (k % 8 === 7 ? 3.5 : 1);
     }
     if (this.theme !== 'r3' && t > this.nextChord) {
       const chords = [[50, 57, 62, 65], [48, 55, 60, 64], [53, 57, 60, 65], [45, 52, 57, 60], [50, 53, 57, 64]];

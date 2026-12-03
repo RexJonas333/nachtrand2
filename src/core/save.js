@@ -4,7 +4,7 @@ import { STORAGE } from './config.js';
 const SAVE_VERSION = 2;
 
 export function freshRegion() {
-  return { visited: false, reveal: null, ink: null, beacons: {}, surveyed: {}, finds: {}, stamps: [], seal: false, secretsSeen: {}, sand: {}, wind: 0, crows: {}, pins: {}, hands: {}, pos: null, pencils: {}, bottles: {}, drawers: {}, crane: 0, band: {}, clues: {}, candle: null, waltz: false, secretsOpened: {}, prints: {}, errata: {}, camel: null, caravan: 0, hintsShown: {} };
+  return { visited: false, reveal: null, ink: null, beacons: {}, surveyed: {}, finds: {}, stamps: [], seal: false, secretsSeen: {}, sand: {}, wind: 0, crows: {}, pins: {}, hands: {}, pos: null, pencils: {}, bottles: {}, drawers: {}, crane: 0, band: {}, clues: {}, candle: null, waltz: false, secretsOpened: {}, prints: {}, errata: {}, camel: null, caravan: 0, hintsShown: {}, season: null, ing: {}, cake: false, lamp: null, hide: 0, knots: {}, dog: null };
 }
 
 export function freshSave() {

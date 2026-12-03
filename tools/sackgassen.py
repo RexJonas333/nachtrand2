@@ -1,4 +1,4 @@
-"""Sackgassen-Test Phase 1 bis 3.
+"""Sackgassen-Test Phase 1 bis 5.
 Jeder erhöhte oder abgeschlossene Ort in Region 1, in der Hafenstadt (Region 2), im Tanzwald (Region 3) und auf der Leuchtturm-Insel wird angesprungen.
 Die Takträtsel des Tanzwalds (Seerosen in beide Richtungen, Spiralweg, Kronleuchter) spielt tools/phase3_bot.py in einer Simulation durch.
 Die Gezeiten-Logik der Hafenstadt prüft zusätzlich tools/stadtlogik.py (alle Glockenstellungen, kein Zustand ohne Rückweg).
@@ -99,6 +99,17 @@ with sync_playwright() as p:
     spot("Letternturm oben", "({x: __nr2.region.layout.waterTower.x - 2.9, y: __nr2.region.waterTop, z: __nr2.region.layout.waterTower.z})", [("Leiter", near('ladder_dn', 6)), ("Kante", edge)])
     spot("Oase (Tafelberg)", "({x: __nr2.region.layout.oasis.x, y: __nr2.region.ground(__nr2.region.layout.oasis.x, __nr2.region.layout.oasis.z + 10), z: __nr2.region.layout.oasis.z + 10})", [("Karawane (Glocke Ost)", near('bell_east', 60))])
     spot("Karawanserei", "({x: __nr2.region.layout.serai.x, y: __nr2.region.seraiY, z: __nr2.region.layout.serai.z})", [("Tor (offen)", "!!__nr2.region.save.gate")])
+
+    enter('r5')
+    spot("Terrasse am Giebel", "({x: __nr2.region.layout.facade.x - 3, y: __nr2.region.terraceY, z: __nr2.region.layout.facade.z + 2})", [("Leiter", near('ladder_dn', 9)), ("Kante (Gleiten)", edge)])
+    spot("Bauklotzturm oben", "({x: __nr2.region.blockPos.x, y: __nr2.region.blockTop, z: __nr2.region.blockPos.z})", [("Ranken (Frühling)", near('vine_dn', 4)), ("Kante", edge)])
+    spot("Dachfirst", "({x: 0, y: __nr2.region.ridgeY, z: __nr2.region.layout.attic.z})", [("Dach hinab", edge)])
+    spot("Dachboden innen", "({x: -2, y: __nr2.region.atticY, z: __nr2.region.layout.attic.z})", [("Offener Ostgiebel", "__nr2.collision.ground(11, __nr2.region.layout.attic.z, 30).y < __nr2.region.atticY + 1")])
+    spot("Bücherregal oben", "__nr2.region.shelfTop", [("Kante", edge)])
+    spot("Ende der endlosen Tafel", "({x: __nr2.region.tableEnd.x, y: __nr2.region.tableEnd.y, z: __nr2.region.tableEnd.z})", [("Tafel zurück zur Küche", "true")])
+    spot("Apfelinsel", "({x: __nr2.region.layout.apple.x, y: __nr2.region.appleTop, z: __nr2.region.layout.apple.z + 4})", [("Kleine Tür in die Küche", near('door_back', 8))])
+    spot("Kirschinsel", "({x: __nr2.region.layout.cherry.x + 2, y: __nr2.region.ground(__nr2.region.layout.cherry.x + 2, __nr2.region.layout.cherry.z), z: __nr2.region.layout.cherry.z})", [("Kleine Tür in die Küche", near('door_back', 8))])
+    spot("Schornsteininsel", "({x: __nr2.region.layout.chimney.x + 2, y: __nr2.region.chimneyY, z: __nr2.region.layout.chimney.z + 4})", [("Kleine Tür in die Küche", near('door_back', 8))])
 
     enter('hub')
     spot("Leuchtturm innen", "(() => { const T = __nr2.region.layout.tower; return {x: T.x, y: __nr2.region.ground(T.x, T.z) + 0.1, z: T.z + 2}; })()", [("Tür nach Süden", "(() => { const g = __nr2, T = g.region.layout.tower; return g.collision.ground(T.x, T.z + T.r + 2, 50).y < g.region.ground(T.x, T.z) + 1.5; })()")])

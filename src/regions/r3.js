@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Region, V3 } from './region.js';
 import { R3 } from './layouts.js';
-import { buildPier, buildBeacon, buildSurvey, buildLadder, buildItem, buildSand, buildSecret, buildSheet, updateWindows } from './kit.js';
+import { buildPier, buildBeacon, buildSurvey, buildLadder, buildItem, buildSand, buildSecret, buildSheet, updateWindows, buildGlideTarget } from './kit.js';
 import { buildPrintSpot } from '../systems/stamp.js';
 import { NPC, humanoid, owlModel, woodpeckerModel, cricketModel, wallflowerModel, shoesModel, candleModel } from '../actors/npc.js';
 import { R3_FINDS, R3_CLUES, MEMORIES } from '../data/texts.js';
@@ -909,6 +909,7 @@ export class Tanzwald extends Region {
     buildSecret(this, { id: 'hohleiche', x: hx, z: hz + 4.5, tool: 'lantern', name: 'Hohle Eiche', text: 'In der Eiche ist es dunkler als die Nacht draußen. Von innen hört man ein Klavier, ganz leise.' });
     // Wipfelflug vom Mammutbaum (Kartensegel)
     const c = this.crownPos;
+    buildGlideTarget(this, { id: 'wipfelflug', x: c.x + 46, z: c.z + 4, top: this.spiral.crownY - 13, r: 3.2, kind: 'needle', name: 'Felsnadel mit Notenständer', text: 'Auf dem Notenständer liegt ein Walzer in d-Moll. Darunter mit Bleistift: „Für I., zum Üben. Ich trete dir trotzdem auf die Füße.“' });
     buildSecret(this, { id: 'wipfelflug', x: c.x + 1.5, z: c.z + 1.5, y: this.spiral.crownY, tool: 'sail', name: 'Ausblick nach Osten', text: 'Weit im Osten steht eine Felsnadel mit einem Notenständer darauf. Zu weit zum Springen. Mit einem Segel vielleicht.' });
     // Eisenringe über dem Moorgraben (Ariadnefaden)
     const ax = -150, az = 40, ay = this.ground(ax, az);

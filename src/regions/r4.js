@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Region, V3 } from './region.js';
 import { R4 } from './layouts.js';
-import { buildPier, buildBeacon, buildSurvey, buildLadder, buildItem, buildSand, buildSecret, buildHouse, updateWindows } from './kit.js';
+import { buildPier, buildBeacon, buildSurvey, buildLadder, buildItem, buildSand, buildSecret, buildHouse, updateWindows, buildGlideTarget } from './kit.js';
 import { NPC, humanoid, surveyorGhostModel, devilModel, printerModel, camelModel } from '../actors/npc.js';
 import { R4_FINDS, R4_ERRATA } from '../data/texts.js';
 import { buildPrintSpot } from '../systems/stamp.js';
@@ -821,6 +821,7 @@ export class Papierwueste extends Region {
   // ================================================================ Geheimnisse für spätere Werkzeuge
   buildSecrets() {
     const T = R4.tower;
+    buildGlideTarget(this, { id: 'tafelberg', x: T.x + 36, z: T.z + 12, top: this.towerTop - 8, r: 5, kind: 'mesa', name: 'Tafelberg aus Landkarten', text: 'Oben flattert eine rote Fahne. Auf der obersten Karte ist genau dieser Berg eingezeichnet, mit einem Kreuz: „Hier stand ich.“' });
     buildSecret(this, { id: 'tafelberg', x: T.x - 1.5, z: T.z - 1.5, y: this.towerTop, tool: 'sail', name: 'Blick nach Osten', text: 'Weit im Osten steht ein Tafelberg aus gestapelten Landkarten. Oben flattert eine Fahne. Zu weit zum Springen. Gleiten müsste man können.' });
     const Sv = R4.serai;
     buildSecret(this, { id: 'tintenschrift', x: Sv.x - 8, z: Sv.z - 3.5, y: this.seraiY, tool: 'lantern', name: 'Leere Wand', text: 'Die Wand ist leer, aber sie riecht nach frischer Tinte. Als hätte jemand mit unsichtbarer Schrift etwas daraufgeschrieben.' });

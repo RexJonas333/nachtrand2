@@ -284,6 +284,7 @@ export function girlModel() {
   const e1 = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.32, 0.26), M(0xe88a9a, 0.8)); e1.castShadow = true; eraser.add(e1);
   const e2 = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.33, 0.27), M(0x3a6ab8, 0.8)); e2.position.x = 0.16; eraser.add(e2);
   eraser.position.set(0, -0.7, 0.18); eraser.rotation.set(0.2, 0.3, 1.2); m.arms[1].sh.add(eraser); m.eraser = eraser;
+  m.hood = hood;
   return m;
 }
 
@@ -492,4 +493,71 @@ export function camelModel() {
   const legs = [];
   for (const [x, z] of [[-0.25, -0.55], [0.25, -0.55], [-0.25, 0.55], [0.25, 0.55]]) legs.push(add(new THREE.BoxGeometry(0.12, 1.2, 0.12).translate(0, -0.6, 0), x, 1.25, z));
   return { root, body, head, neck, legs, paper };
+}
+
+// ---------------- Region 5: Das Haus am Deich ----------------
+// Anke mit sechs: rotes Kleid, blonde Zöpfe, Papierkrone
+export function ankeModel() {
+  const m = humanoid({ coat: 0xc8402e, legs: 0xe8e0d0, skin: 0xf0d0b0, scale: 0.6, hair: 0xe0b860, dress: true, dressColor: 0xc8402e });
+  for (const s of [-1, 1]) { const b = new THREE.Mesh(new THREE.CapsuleGeometry(0.035, 0.16, 3, 6), M(0xe0b860, 0.9)); b.position.set(s * 0.13, -0.06, -0.03); b.rotation.z = s * 0.3; m.head.add(b); }
+  const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.09, 10, 1, true), M(0xf2c94c, 0.6, { side: THREE.DoubleSide, emissive: 0x403010 }));
+  crown.position.y = 0.13; m.head.add(crown);
+  for (let k = 0; k < 6; k++) { const t = new THREE.Mesh(new THREE.ConeGeometry(0.025, 0.06, 4), M(0xf2c94c, 0.6)); const a = k / 6 * Math.PI * 2; t.position.set(Math.cos(a) * 0.13, 0.2, Math.sin(a) * 0.13); m.head.add(t); }
+  return m;
+}
+// Der Hund, der eine Pfütze ist: flache Wasserfläche mit Ohren, Augen und Schwanz aus Wasser
+export function puddleDogModel() {
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  const water = new THREE.MeshStandardMaterial({ color: 0x3a5a7a, roughness: 0.05, metalness: 0.3, transparent: true, opacity: 0.85, emissive: 0x0a1a2a });
+  const pool = new THREE.Mesh(new THREE.CircleGeometry(0.75, 20), water); pool.rotation.x = -Math.PI / 2; pool.scale.set(1, 1.35, 1); pool.position.y = 0.03; body.add(pool);
+  const head = new THREE.Group(); head.position.set(0, 0.03, 0.85); body.add(head);
+  const hp = new THREE.Mesh(new THREE.CircleGeometry(0.32, 14), water); hp.rotation.x = -Math.PI / 2; head.add(hp);
+  for (const s of [-1, 1]) {
+    const ear = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), water); ear.scale.set(0.8, 0.5, 1.4); ear.position.set(s * 0.26, 0.0, -0.05); head.add(ear);
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 6), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x8090a0, emissiveIntensity: 0.4 })); eye.position.set(s * 0.1, 0.04, 0.1); head.add(eye);
+  }
+  const tail = new THREE.Mesh(new THREE.CapsuleGeometry(0.05, 0.4, 3, 6), water); tail.position.set(0, 0.25, -0.95); tail.rotation.x = -0.6; body.add(tail);
+  return { root, body, head, tail, water, pool };
+}
+// Der Wetterhahn: Blech auf einem Pfeil, mit Himmelsrichtungen
+export function weathercockModel() {
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  const tin = M(0x9a7a3a, 0.35, { metalness: 0.85 });
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 2.4, 6), tin); pole.position.y = 1.2; root.add(pole);
+  for (const [a, l] of [[0, 'N'], [Math.PI / 2, 'O'], [Math.PI, 'S'], [-Math.PI / 2, 'W']]) { const arm = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.03, 0.9), tin); arm.position.set(Math.sin(a) * 0.45, 1.3, -Math.cos(a) * 0.45); arm.rotation.y = a; root.add(arm); void l; }
+  const vane = new THREE.Group(); vane.position.y = 2.3; body.add(vane);
+  const arrow = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.04, 1.8), tin); vane.add(arrow);
+  const tipG = new THREE.ConeGeometry(0.12, 0.3, 4); tipG.rotateX(Math.PI / 2); const tip = new THREE.Mesh(tipG, tin); tip.position.z = 1.0; vane.add(tip);
+  const fl = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.35, 0.4), tin); fl.position.z = -0.85; vane.add(fl);
+  // Hahn als flaches Blechprofil
+  const sh = new THREE.Shape();
+  [[-0.5, 0], [-0.3, 0.25], [-0.6, 0.65], [-0.35, 0.55], [-0.15, 0.4], [0.1, 0.45], [0.25, 0.7], [0.42, 0.72], [0.48, 0.58], [0.6, 0.55], [0.45, 0.45], [0.35, 0.2], [0.15, 0.0]].forEach(([x, y], i) => i ? sh.lineTo(x, y) : sh.moveTo(x, y));
+  const cock = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.03, bevelEnabled: false }), tin); cock.rotation.y = -Math.PI / 2; cock.position.set(0.015, 0.02, -0.1); cock.scale.setScalar(1.3); vane.add(cock);
+  const comb = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), M(0xb83a2a, 0.5)); comb.position.set(0, 1.0, 0.45); vane.add(comb);
+  const eye = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), M(0xf0e8d0, 0.3, { emissive: 0xffe0a0, emissiveIntensity: 0.6 })); eye.position.set(0.04, 0.88, 0.5); vane.add(eye);
+  return { root, body, vane, head: vane };
+}
+// Nachbar mit Gartenhut und Gummistiefeln
+export function neighbourModel() {
+  const m = humanoid({ coat: 0x4a6a3a, legs: 0x2a3a5a, skin: 0xd8b090, hat: 'straw', hunch: 0.15 });
+  const boots = M(0x2a5a2a, 0.4);
+  m.legs.forEach(l => { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.35, 8), boots); b.position.y = -0.7; l.add(b); });
+  const noz = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 0.25, 8), M(0x2a7a2a, 0.5)); noz.rotation.x = Math.PI / 2; noz.position.set(0, -0.65, 0.12); m.arms[1].sh.add(noz);
+  return m;
+}
+// Schaf: Wollwolke auf vier Beinen
+export function sheepModel(seed = 1) {
+  const r = rng(seed);
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  const wool = M(0xece6d8, 1), dark = M(0x2a2622, 0.8);
+  const wg = [];
+  for (let k = 0; k < 7; k++) { const g = new THREE.IcosahedronGeometry(0.32 + r() * 0.1, 1); g.translate(r.range(-0.22, 0.22), 0.78 + r.range(-0.08, 0.1), r.range(-0.4, 0.4)); wg.push(g); }
+  const fleece = new THREE.Mesh(mergeGeometries(wg), wool); fleece.castShadow = true; body.add(fleece);
+  const head = new THREE.Group(); head.position.set(0, 0.85, 0.6); body.add(head);
+  const hg = [new THREE.BoxGeometry(0.2, 0.22, 0.32).translate(0, 0, 0.08)];
+  for (const s of [-1, 1]) hg.push(new THREE.BoxGeometry(0.16, 0.05, 0.08).rotateZ(s * 0.4).translate(s * 0.15, 0.06, 0));
+  head.add(new THREE.Mesh(mergeGeometries(hg), dark));
+  const legs = [];
+  for (const [x, z] of [[-0.15, -0.3], [0.15, -0.3], [-0.15, 0.3], [0.15, 0.3]]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.55, 0.07).translate(0, -0.27, 0), dark); l.position.set(x, 0.55, z); body.add(l); legs.push(l); }
+  return { root, body, head, legs };
 }
