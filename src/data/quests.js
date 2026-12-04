@@ -230,4 +230,32 @@ export const QUESTS = {
     steps: [{ id: 'walk', text: 'Die alte Dame wartet am Ufer. Sie möchte zum Turm, aber allein findet sie den Weg im Sturm nicht.' }],
     doneText: 'Die alte Dame steht am Turm und hält die Hand an die Tür. Sie sagt, sie wartet hier. Sie sagt, das hat sie immer.',
   },
+  r7_main: {
+    region: 'r7', main: true, title: 'Ilses Namen',
+    steps: [
+      { id: 'arrive', text: 'Eine Wartehalle, so groß wie ein Bahnhof, mit Sand auf dem Boden. Irgendwo strickt jemand.', short: 'Wartehalle', target: { x: -20, z: 3 } },
+      { id: 'ball', text: 'Das Wollknäuel der Strickerin ist in die Gepäckaufbewahrung gerollt. Die Wände sind aus Glas, die Tür ist zu.', short: 'Gepäckaufbewahrung', target: { x: 30, z: -1 } },
+      { id: 'letters', text: 'Die alte Dame auf der Bank ist fast durchsichtig. Sie hat ihren Namen verloren: I, L, S, E. Vier Holzbuchstaben, verstreut über Halle, Flure, Speisesaal und Garten.', short: 'I, L, S, E' },
+      { id: 'board', text: 'Die alte Dame ist wieder sichtbar. Jetzt stimmt die Anzeigetafel nicht: Namen und Zeiten sind durcheinander.', short: 'Anzeigetafel', target: { x: -30, z: -10 } },
+      { id: 'visit', text: 'Auf der Tafel steht: „Besuch für Ilse Hartwig“. Eine Frau ist mit dem Zug gekommen.', short: 'Besuch', target: { x: -8, z: -2 } },
+      { id: 'memory', text: 'Neben der alten Dame liegt eine Kinderzeichnung.', short: 'Zeichnung', target: { x: -8, z: -2 } },
+      { id: 'home', text: 'Bring die Lichtscherbe zum Leuchtturm. Das Muschelhorn (H) ruft den Fährmann.', short: 'Steg', target: { x: 6, z: 96 } },
+    ],
+    doneText: 'Das Wartezimmer ist kartiert. Auf der Anzeigetafel stehen jetzt vier Namen und vier richtige Zeiten.',
+  },
+  r7_ticket: {
+    region: 'r7', title: 'Der Zug von 1962',
+    steps: [{ id: 'find', text: 'Herr Brandt wartet seit 1962 auf seinen Zug. Seine Fahrkarte hat er beim Essen verloren.' }],
+    doneText: 'Herr Brandt hat seine Fahrkarte wieder. Er wartet trotzdem. Aber jetzt richtig.',
+  },
+  r7_pendel: {
+    region: 'r7', title: 'Die Uhr ohne Zeiger',
+    steps: [{ id: 'find', text: 'Der Uhr ohne Zeiger fehlt auch das Pendel. Ohne Pendel, sagt sie, weiß sie nicht einmal, dass Zeit vergeht.' }],
+    doneText: 'Das Pendel schwingt. Die Uhr hat immer noch keine Zeiger, aber sie tickt. Das reicht ihr.',
+  },
+  r7_waiter: {
+    region: 'r7', title: 'Der Kellner aus Papier',
+    steps: [{ id: 'lead', text: 'Ein Kellner aus Scherenschnitt ist in den Garten geweht worden. Er findet den Speisesaal nicht mehr.' }],
+    doneText: 'Der Kellner steht wieder an seinem Platz. Er serviert Luft, sehr sorgfältig.',
+  },
 };

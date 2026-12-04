@@ -65,13 +65,13 @@ export class NPC {
     this.pos = new THREE.Vector3(x, region.ground(x, z), z);
     this.yaw = yaw; this.baseYaw = yaw; this.anim = anim; this.lookRange = lookRange;
     this.t = rng(id.length * 31)() * 10;
-    this.follow = null; this.trail = []; this.viewDist = 110;
+    this.follow = null; this.trail = []; this.viewDist = region.npcView || 110;
     model.root.position.copy(this.pos); model.root.rotation.y = yaw; model.root.userData.dyn = true;
     region.add(model.root);
     region.residents.push(id);
     this.talk = talk;
     this.interact = region.interact({
-      id: 'npc_' + id, pos: this.pos, radius, posFn: () => this.pos.clone().setY(this.pos.y + 1.2),
+      id: 'npc_' + id, pos: this.pos, radius, ghostOk: true, posFn: () => this.pos.clone().setY(this.pos.y + 1.2),
       label: () => label ? label() : `Mit ${name} sprechen`,
       enabled: () => this.enabled ? this.enabled() : true,
       action: g => { g.save.data.met[id] = true; talk && talk(g, this); },

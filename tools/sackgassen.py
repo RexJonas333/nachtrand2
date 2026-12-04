@@ -1,4 +1,4 @@
-"""Sackgassen-Test Phase 1 bis 6.
+"""Sackgassen-Test Phase 1 bis 7.
 Jeder erhöhte oder abgeschlossene Ort in Region 1, in der Hafenstadt (Region 2), im Tanzwald (Region 3) und auf der Leuchtturm-Insel wird angesprungen.
 Die Takträtsel des Tanzwalds (Seerosen in beide Richtungen, Spiralweg, Kronleuchter) spielt tools/phase3_bot.py in einer Simulation durch.
 Die Gezeiten-Logik der Hafenstadt prüft zusätzlich tools/stadtlogik.py (alle Glockenstellungen, kein Zustand ohne Rückweg).
@@ -121,6 +121,18 @@ with sync_playwright() as p:
     spot("Großer Brecher oben", "__nr2.region.breakerTop", [("Rampe aus Glas", "true"), ("Kante", edge)])
     spot("Ankerinsel im Tümpel", "({x: -105.5, y: __nr2.region.ground(-105.5, -46.8), z: -46.8})", [("Weg aus Licht", near('frag2', 6) + " || __nr2.region.lightPaths.length >= 3")])
     spot("Dritte Klippe", "({x: 5, y: __nr2.region.ground(5, 43), z: 43})", [("Brandung im Blitz", "__nr2.region.glassCols.length >= 15")])
+
+    enter('r7')
+    js("__nr2.save.data.tools.thread = true")
+    spot("Auf der Anzeigetafel", "({x: __nr2.region.layout.board.x - 0.4, y: __nr2.region.boardTop, z: -6})", [("Faden zur Galerie", near('anchor_tafel', 7)), ("Kante", edge)])
+    spot("Firststeg auf dem Hallendach", "({x: 0, y: __nr2.region.ridgeY, z: -10})", [("Kante (Glasdach trägt nicht)", edge)])
+    spot("Galerie", "({x: 0, y: __nr2.region.galleryY, z: 8.6})", [("Treppe", "true"), ("Kante", edge)])
+    spot("Endraum der Flure", "({x: __nr2.region.layout.maze.rooms[4], y: __nr2.region.gy, z: -10})", [("Hintertür (Hebel innen)", near('lever_maze', 6)), ("Heimweg-Faden", "!!__nr2.save.data.tools.thread")])
+    spot("Uhrturm", "__nr2.region.towerTop", [("Leiter", near('ladder_dn', 3)), ("Kante", edge)])
+    spot("Gepäckaufbewahrung", "({x: 33, y: __nr2.region.gy, z: -1})", [("Tür (Hebel innen)", near('lever_luggage', 6))])
+    spot("Personalraum", "({x: 78, y: __nr2.region.gy, z: -24})", [("Hintertür (Hebel innen)", near('lever_staff', 6))])
+    spot("Teichinsel", "({x: 64.6, y: __nr2.region.ground(64.6, 60), z: 60})", [("Faden zurück", near('anchor_teich', 5))])
+    spot("Im Glaszaun am Teich", "({x: 53.4, y: __nr2.region.ground(53.4, 62), z: 62})", [("Nebel am Zaun (durchsichtig hinaus)", "__nr2.region.fogZones.some(f => Math.hypot(f.x - 53.4, f.z - 62) < f.r + 3)")])
 
     enter('hub')
     spot("Leuchtturm innen", "(() => { const T = __nr2.region.layout.tower; return {x: T.x, y: __nr2.region.ground(T.x, T.z) + 0.1, z: T.z + 2}; })()", [("Tür nach Süden", "(() => { const g = __nr2, T = g.region.layout.tower; return g.collision.ground(T.x, T.z + T.r + 2, 50).y < g.region.ground(T.x, T.z) + 1.5; })()")])

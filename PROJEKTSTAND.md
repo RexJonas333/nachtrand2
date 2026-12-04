@@ -393,6 +393,47 @@ Ziel waren 400 Draw-Calls. Nicht erreicht: Jede tanzende Planke, Seerose und jed
 - Die Uhrzeit steht in der Sturmnacht still (2:17 Uhr, nach dem Licht 6:05 Uhr). Beim Verlassen gilt wieder die Uhrzeit von vor dem Besuch.
 - Blitze sind hell. „Weniger Bewegung“ in den Einstellungen dämpft sie auf etwa ein Drittel und schaltet das Wackeln ab. Ein eigener Schalter nur für Blitze fehlt noch.
 
+## Phase 7 – Region 7 „Das Wartezimmer“ (erledigt, 04.12.2026)
+
+### Neu
+
+- **Durchsichtigkeit**: `player.ghost` und `player.fade`. Nebelzonen der Region füllen `fade` in 1,8 s, dann ist die Figur durchsichtig (Modell-Deckkraft, kein Schatten). Glaswände sind Kollider mit `glass: true`, die beim Wegschieben übersprungen werden, solange die Figur durchsichtig ist. Durchsichtig sind nur Interaktionen mit `ghostOk` erlaubt (Gespräche, Namenskarten), sonst zeigt die Anzeige „Du kannst nichts greifen“. Namenskarten (`card_*`) machen wieder fest. Beim Laden einer Region ist man immer fest.
+- **Ariadnefaden** (Werkzeug `thread`, mit Tab wählbar): `buildAnchor` in `kit.js` (zwei Ringpfähle, Faden sichtbar, in beide Richtungen), `game.pullAlong()` zieht die Figur einen Punktweg entlang. Im Flurlabyrinth zeichnet die Region den eigenen Faden mit, F zieht daran zurück zum Eingang. Der alte rote Faden der Strickerin liegt durch die richtigen Türen und ist nur mit eigenem Faden sichtbar.
+- Faden-Geheimnisse in Region 2 bis 6 öffnen sich (`THREAD_SECRETS`, je 10 Schlafsand).
+- **Region 7** (`src/regions/r7.js`, Layout `R7`): Wartehalle mit Bögen, Glasdach, Firststeg, Galerie und Treppe, drei Gleise bis ins Meer, Lok mit Dampf, Gepäckaufbewahrung aus Glas, Anzeigetafel mit Stellpult (vier Hebel), graue Gepäckaufgabe. Flurlabyrinth aus fünf Räumen mit je drei Türen, falsche Flure setzen unbemerkt an den Eingang zurück, Endraum mit Hintertür, Leiter aufs Dach und Uhrturm. Speisesaal mit Scherenschnitt-Gästen, Küchendampf, Pflegerin im Durchgang, Personalraum mit Hintertür, Deckenbild mit Sternen. Heimgarten mit Wäscheleinen, Teich mit Insel, Glaszaun und Sprühnebel.
+- Hauptweg: Strickerin, Gepäckaufbewahrung (Durchsichtigkeit lernen), Faden, I L S E (Tafel per Faden, Labyrinth, Personalraum, Teichinsel), die alte Dame wird mit jedem Buchstaben deutlicher, Anzeigetafel (Henrik 2:17, Ilse 2:31, Anke 16:00, Walter Brandt 19:62), Ankes Besuch, Entscheidung, Kinderzeichnung, Kernerinnerung „Omas Karte“, Lichtscherbe.
+- Behalten: Faden zieht doppelt so schnell (`threadFast`), Brief unter der Tafel. Loslassen: graue Gepäckaufgabe öffnet sich, Brief darin.
+- Nebenaufgaben: Fahrkarte für Herrn Brandt, Pendel für die Uhr ohne Zeiger, Kellner aus Papier zurück in den Speisesaal.
+- Sammeln: 12 Funde, 2 Briefe, 14 Schlafsand, Nachtrand-Spur, 4 Leuchtfeuer, 3 Vermessungspunkte, Sternbild „Die Stricknadeln“, 3 Radiergummi-Geheimnisse.
+- Freischaltung: Region 7 öffnet sich, wenn die Scherben aus Region 5 und 6 eingesetzt sind. Hub: Horizont mit Halle und Gleisen, Vitrine mit Bank, Tafel und rotem Faden. Musik: Uhrticken und einzelne Klaviertöne.
+- Debug-Menü: Wartezimmer-Knöpfe (Faden, durchsichtig, fest, I L S E, Tafel, Teleports).
+
+### Fehler gefunden und behoben
+
+- Beim Laden eines Spielstands landete die Figur auf dem Dach, wenn sie unter einem Dach gespeichert hatte (Halle, Flure, Speisesaal, auch die Hütte in Region 6). Jetzt wird der Boden unter der gespeicherten Höhe gesucht.
+- Der Steg suchte die Küste von der Inselmitte aus und hätte mitten in der Halle angelegt. `scan` gesetzt.
+- Beim Zurückziehen vom Teich landete man vor dem Pfahl im Wasser. Der Faden setzt jetzt hinter dem Pfahl ab.
+- Viele Figuren in der Halle kosteten am Steg Draw-Calls. Bewohner werden in dieser Region erst ab 60 m gezeichnet.
+
+### Tests
+
+- `tools/phase7_bot.py`: spielt das Wartezimmer vom Steg bis zur Lichtscherbe. Prüft Glaswand fest und durchsichtig, nichts greifen, Namenskarten, Hebeltüren, alle drei Faden-Anker, falsche Flure, den Weg nach dem alten Faden, Heimweg-Faden, die Pflegerin, den Glaszaun, die vier Buchstaben, die Anzeigetafel, Ankes Besuch, beide Entscheidungen, Kernerinnerung, Nebenaufgaben, Sammeln, Laden und die Faden-Geheimnisse in Region 2 bis 6.
+- Stand 04.12.2026: phase7_bot 71 von 71 Prüfungen bestanden. phase1_bot bis phase6_bot, Sackgassen-Test (mit 9 Orten im Wartezimmer) und Syntaxprüfung ohne Fehler.
+- `tools/sackgassen.py`: 9 weitere Orte im Wartezimmer.
+- `tools/r7_shots.py`: Bilder für die README.
+
+### Leistung (Qualität hoch)
+
+| Ort | Draw-Calls | Dreiecke (alle Durchgänge) |
+|---|---|---|
+| Steg Wartezimmer | 565 | 2,0 Mio. |
+
+### Risiken
+
+- Durchsichtigkeit, Faden und Labyrinth sind in der Simulation geprüft, nicht mit echter Tastatur.
+- Am Steg sind es etwa 565 Draw-Calls (Planziel 400). Wie bei Region 5 liegt das an vielen Einzelteilen. Am echten PC mit F3 prüfen.
+- Die Uhrzeit steht im Wartezimmer still (15:24 Uhr). Beim Verlassen gilt wieder die Uhrzeit von vorher.
+
 ## Nächste Phase
 
-Phase 7 laut Masterplan – Region 7: Ariadnefaden, Durchsichtigkeit als Spielmechanik, Flurlabyrinth, Anzeigetafel.
+Phase 8 laut Masterplan – Region 8 und Finale: Radiergummi, Skizzen-Echos, Gespräch mit der Radiererin, Lampenraum, echte Welt, drei Enden, Epilog, Abspann, versunkenes Hotel.

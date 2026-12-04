@@ -323,7 +323,7 @@ export const LANTERN_SECRETS = {
 };
 HINTS.r6 = [
   { id: 'r6wreck', title: 'Das Wrack', when: q => q.at('r6_main', 'arrive'),
-    steps: ['Auf der Sandbank liegt ein Wrack. Darin brennt ein schwaches Licht.', 'In den Rumpf kommt man durch ein Loch an der Seite.', 'Geh vom Steg nach Nordwesten zum Wrack, kriech durch das Leck in der Bordwand und nimm die Laterne vom Haken.'] },
+    steps: ['Auf der Sandbank liegt ein Wrack. Darin brennt ein schwaches Licht.', 'In den Rumpf kommt man durch ein Loch an der Seite.', 'Geh vom Steg nach Westen zum Wrack, kriech durch das Leck in der Bordwand und nimm die Laterne vom Haken.'] },
   { id: 'r6waves', title: 'Die Glaswellen', when: q => q.at('r6_main', 'waves'),
     steps: ['Die Brandung trägt nur, solange es blitzt.', 'Vor jedem Blitz leuchtet der Horizont auf. Jeder dritte Blitz ist doppelt und hält länger. Warte auf den Klippen.', 'Stell dich an den Rand der Sandbank. Wenn der Horizont aufleuchtet, renn los (Umschalt), von Klippe zu Klippe nach Norden bis zur Hallig.'] },
   { id: 'r6msg', title: 'Die letzte Funknachricht', when: q => q.at('r6_main', 'message'),
@@ -335,7 +335,63 @@ HINTS.r6 = [
   { id: 'r6gulls', title: 'Die Uhr im Funkraum', when: q => q.active('r6_gulls'),
     steps: ['Jede Möwe ruft eine andere Uhrzeit. Nur eine stimmt.', 'Die richtige Zeit steht im Funkbuch auf dem Tisch. Und eine Taschenuhr auf dem Meeresgrund ist um diese Zeit stehen geblieben.', 'Stell die Uhr im Funkraum auf 2 Uhr 17.'] },
   { id: 'r6cork', title: 'Das Fernglas', when: q => q.active('r6_cork'),
-    steps: ['Das Fernglas liegt auf dem Meeresgrund.', 'Auf dem Meeresgrund führen Wege aus Licht über die Tintentümpel.', 'Im Nordwesten des Meeresgrunds liegt ein Tümpel mit einer kleinen Insel. Der Lichtweg führt hin.'] },
+    steps: ['Das Fernglas liegt auf dem Meeresgrund.', 'Auf dem Meeresgrund führen Wege aus Licht über die Tintentümpel.', 'Im Südwesten des Meeresgrunds liegt ein Tümpel mit einer kleinen Insel. Der Lichtweg führt hin.'] },
   { id: 'r6lady', title: 'Die alte Dame', when: q => q.active('r6_lady'),
     steps: ['Sie will zum Turm.', 'Sie geht langsam, aber sie folgt dir.', 'Geh mit ihr die Warft hinauf zur Tür von Henriks Turm.'] },
+];
+
+// ================================================================ Region 7: Das Wartezimmer
+export const R7_FINDS = [
+  { id: 'r7f1', at: 'bench', shape: 'ticket', name: 'Bahnsteigkarte', text: 'Zehn Pfennig, gelocht. Auf der Rückseite mit Bleistift: „Besuch bis 18 Uhr“.' },
+  { id: 'r7f2', at: 'rail', shape: 'clockhand', name: 'Zeiger ohne Uhr', text: 'Er zeigt auf nichts. Wenn man ihn hinlegt, dreht er sich langsam nach Süden, zum Steg.' },
+  { id: 'r7f3', at: 'loco', shape: 'button', name: 'Schaffnerknopf', text: 'Messing, mit Flügelrad. Er ist noch warm vom Dampf.' },
+  { id: 'r7f4', at: 'gallery', shape: 'paper', name: 'Fahrplan von 1962', text: 'Alle Züge sind durchgestrichen, bis auf einen. Der hat keine Uhrzeit, nur ein Fragezeichen.' },
+  { id: 'r7f5', at: 'maze', shape: 'ribbon', name: 'Rote Wollfaser', text: 'Sie hing an einer Türklinke. Jemand ist hier schon einmal durchgegangen und wollte zurückfinden.' },
+  { id: 'r7f6', at: 'tower', shape: 'drawing', name: 'Kinderzeichnung: ein Leuchtturm', text: 'Mit Wachsmalstiften. Der Strahl geht über das ganze Blatt und noch ein Stück über den Rand.' },
+  { id: 'r7f7', at: 'saal', shape: 'spoon', name: 'Teelöffel aus Papier', text: 'Er biegt sich, wenn man umrührt. Auf dem Stiel steht „Haus Abendrot“.' },
+  { id: 'r7f8', at: 'staff', shape: 'pin', name: 'Namensschild „Schwester“', text: 'Der Name ist abgerieben. Man liest nur noch, dass sie freundlich war.' },
+  { id: 'r7f9', at: 'garden', shape: 'shell', name: 'Muschel aus dem Sandkasten', text: 'Sie gehört nicht hierher. Das macht ihr nichts aus.' },
+  { id: 'r7f10', at: 'islet', shape: 'button', name: 'Hemdknopf mit Anker', text: 'Der passt zum Manschettenknopf aus dem Tanzwald. Jetzt sind es zwei.' },
+  { id: 'r7f11', at: 'ridge', shape: 'feather', name: 'Taubenfeder', text: 'Vom Dach. Wer hier oben sitzt, sieht alle Inseln auf einmal und wird trotzdem nicht klüger.' },
+  { id: 'r7f12', at: 'beach', shape: 'cup', name: 'Schnabeltasse', text: 'Pfefferminztee, kalt. Jemand hat zwei Stück Zucker hineingetan, obwohl es verboten war.' },
+];
+LETTERS.r7l1 = { region: 'r7', title: 'Brief für später (1969)', text: 'Ilse, dieser Brief ist für, wenn du siebzig bist. Ich habe ihn in die Schublade mit den Stempelkissen gelegt, da guckst du nie rein. Wenn du ihn findest, bin ich hoffentlich daneben und lache. Falls nicht: Du warst die schönste Kartografin von Hamburg bis Husum. Das gilt auch mit siebzig. H.' };
+LETTERS.r7l2 = { region: 'r7', title: 'Brief für später (1971)', text: 'Ilse, falls du eines Tages vergisst, wer ich bin: Das ist nicht schlimm. Ich war der Mann, der das Licht angemacht hat. Du warst die Frau, die wusste, wo es hinscheint. Wenn du meinen Namen nicht mehr weißt, nimm einfach deinen. Wir haben ja denselben. H.' };
+MEMORIES.r7 = { title: 'Omas Karte', text: 'Ein Zimmer im Haus Abendrot, Sonntag, 16 Uhr. Ein Mädchen, vielleicht sieben, legt der alten Frau im Sessel ein Blatt auf die Decke: eine Karte mit Inseln, einem Leuchtturm in der Mitte und einem Schiff. „Das ist deine Karte, Oma. Ich hab sie für dich gemacht.“ Die alte Frau weiß nicht, wer das Kind ist. Aber sie nimmt den Bleistift und zeichnet eine Kompassrose in die Ecke. Ganz genau. Wie früher.' };
+TRACES.r7 = { name: 'Gepäckschein vom Hotel Nachtrand', text: 'Nummer 13, ein Koffer, „abzuholen bei Abreise“. Der Koffer wurde nie abgeholt. Die Abreise auch nicht.' };
+DECISIONS.r7 = {
+  title: 'Der Tag, an dem Ilse Anke nicht erkannte',
+  scene: 'Ein Sonntag im Haus Abendrot. Anke kommt mit Blumen und Kuchen. Ilse fragt freundlich: „Sind Sie die Neue von der Station?“ Anke lächelt, stellt die Blumen ins Wasser und geht danach lange im Auto sitzen, bevor sie losfährt.',
+  keep: 'Der Tag bleibt auf der Karte. Und mit ihm, dass Anke trotzdem jeden Sonntag wiederkam.',
+  release: 'Die Radiererin nimmt den Tag. Ilse weiß nicht mehr, dass sie ihre Tochter einmal nicht erkannt hat. Anke weiß es noch.',
+  keepUp: 'threadFast',
+  keepToast: 'Der Tag bleibt auf der Karte. Der Ariadnefaden zieht dich jetzt doppelt so schnell. Unter der Anzeigetafel liegt ein Brief.',
+  releaseToast: 'Die Radiererin hat den Tag ausgewischt. In der Halle hat sich die graue Tür der Gepäckaufgabe geöffnet.',
+};
+// Was der Ariadnefaden an alten Ankerpunkten früherer Regionen öffnet
+export const THREAD_SECRETS = {
+  kranseil: 'Du knotest den Faden an den Haken und ziehst dich zum zweiten Kran. Oben im Führerhaus liegt eine Thermoskanne, noch warm, und ein Zettel: „Für den Mann vom Leuchtturm“.',
+  moorringe: 'Der Faden spannt sich zwischen den Ringen. Am anderen Ende, im Schilf, liegt ein Taktstock aus Bernstein.',
+  treibanker: 'Du ziehst dich über den Treibsand. Drüben liegt ein Kompass, dessen Nadel auf das Haus am Deich zeigt, egal wo man steht.',
+  deichpfahl: 'Über den Faden auf die Kirschinsel, ohne Jahreszeit. Unter dem Baum steht ein Puppenstuhl. Er ist Anke zu klein geworden, sie hat ihn trotzdem behalten.',
+  masttau: 'Der Faden hält, wo das Tau gerissen ist. Du ziehst dich zur Klippe. Dort klemmt eine Blechdose mit trockenen Streichhölzern.',
+  pfahlring: 'Vom Möwenpfahl spannt sich der Faden zum Meeresgrund. Unten im Sand steckt ein Paddel mit eingeschnitzten Strichen: einer für jede Nacht, die jemand gewartet hat.',
+};
+HINTS.r7 = [
+  { id: 'r7ball', title: 'Die Strickerin', when: q => q.at('r7_main', 'arrive') || q.at('r7_main', 'ball'),
+    steps: ['Ihr Wollknäuel ist in die Gepäckaufbewahrung gerollt. Die ist verschlossen, die Wände sind aus Glas.', 'Im Dampf der Lokomotive wirst du durchsichtig. Durchsichtig gehst du durch Glas, kannst aber nichts greifen. Namenskarten machen dich wieder fest.', 'Stell dich in den Dampf neben der Lok, bis du durchsichtig bist, geh durch die Glaswand in die Gepäckaufbewahrung, nimm dort eine Namenskarte, dann das Knäuel. Der Hebel an der Tür öffnet sie von innen.'] },
+  { id: 'r7letters', title: 'I, L, S, E', when: q => q.at('r7_main', 'letters'),
+    steps: ['Vier Holzbuchstaben, jeder an einem anderen Ort: Halle, Flure, Speisesaal, Garten.', 'Oben auf der Anzeigetafel, am Ende des Flurlabyrinths, im Personalraum hinter der Pflegerin, auf der Insel im Gartenteich.', 'I: Von der Galerie mit dem Faden auf die Tafel. L: Im Labyrinth dem alten roten Faden folgen (nur mit eigenem Faden sichtbar). S: Im Küchendampf durchsichtig werden, an der Pflegerin vorbei, drinnen Namenskarte. E: Im Nebel am Gartenzaun durch das Glas, Namenskarte, mit dem Faden zur Insel.'] },
+  { id: 'r7board', title: 'Die Anzeigetafel', when: q => q.at('r7_main', 'board'),
+    steps: ['Vier Namen, vier Zeiten. Jede Zeit gehört zu genau einem Menschen.', 'Die Pflegerin weiß, wann Besuch kommt. Der Mann am Gleis weiß, wann sein Zug fährt. Die Uhr ohne Zeiger kennt Ilses Zeit. Henriks Zeit kennst du aus der Sturmnacht.', 'Henrik 2:17, Ilse 2:31, Anke 16:00, Walter Brandt 19:62. Die Hebel am Stellpult vor der Tafel schalten die Zeiten weiter.'] },
+  { id: 'r7visit', title: 'Besuch', when: q => q.at('r7_main', 'visit'),
+    steps: ['Jemand ist mit dem Zug gekommen.', 'Die Besucherin geht zur alten Dame auf der Bank.', 'Sprich mit der Besucherin bei der alten Dame in der Mitte der Halle.'] },
+  { id: 'r7mem', title: 'Die Zeichnung', when: q => q.at('r7_main', 'memory'),
+    steps: ['Auf der Bank liegt jetzt etwas.', 'Ein Blatt Papier, neben der alten Dame.', 'Sieh dir die Kinderzeichnung auf der Bank der alten Dame an (E).'] },
+  { id: 'r7ticket', title: 'Die Fahrkarte', when: q => q.active('r7_ticket'),
+    steps: ['Herr Brandt hat seine Fahrkarte beim Essen verloren.', 'Im Speisesaal, unter einem der Tische.', 'Im Speisesaal unter dem vorderen Tisch auf der Nordseite.'] },
+  { id: 'r7pendel', title: 'Das Pendel', when: q => q.active('r7_pendel'),
+    steps: ['Das Pendel der Uhr hängt woanders.', 'Jemand hat es im Garten als Gewicht für eine Wäscheleine benutzt.', 'An den Wäscheleinen im Garten, am mittleren Pfosten.'] },
+  { id: 'r7waiter', title: 'Der Kellner aus Papier', when: q => q.active('r7_waiter'),
+    steps: ['Der Wind hat ihn in den Garten geweht.', 'Er folgt dir, aber er reißt bei Wind leicht. Geh nicht zu schnell.', 'Führ ihn vom Garten zur Tür des Speisesaals östlich der Halle.'] },
 ];

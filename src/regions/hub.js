@@ -247,7 +247,19 @@ export class Hub extends Region {
       const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.002, 0.002, 0.2, 4), M(0x1a1a1a)); cord.position.y = 0.42; c.add(cord);
       this.updaters.push((dt, t) => { flames.forEach((f, k) => f.scale.setScalar(0.8 + 0.4 * Math.sin(t * 11 + k))); lamp.rotation.z = Math.sin(t * 0.8) * 0.05; });
     }
-    if (v.id === 'r6') {
+    if (v.id === 'r7') {
+      // Diorama: Bank in einer Halle, darauf zwei Figuren, eine davon fast durchsichtig; eine Tafel mit Lichtpunkten, ein roter Faden
+      const c = v.content, M = (col, e = 0, op = 1) => new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: e, roughness: 0.7, transparent: op < 1, opacity: op });
+      const floor = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.02, 0.44), M(0xe0d0b0)); c.add(floor);
+      const bench = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.02, 0.07), M(0x8a6a48)); bench.position.set(-0.05, 0.06, 0.05); c.add(bench);
+      for (const [x, col, op] of [[-0.1, 0x6a7a8a, 0.35], [0.0, 0x7a6248, 1]]) { const b = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.07, 8), M(col, 0, op)); b.position.set(x, 0.1, 0.05); c.add(b); const h = new THREE.Mesh(new THREE.SphereGeometry(0.013, 8, 6), M(0xe0c0a0, 0, op)); h.position.set(x, 0.145, 0.05); c.add(h); }
+      const board = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.1, 0.01), M(0x111111)); board.position.set(0, 0.24, -0.18); c.add(board);
+      const dots = []; for (let k = 0; k < 4; k++) { const d = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.008, 0.002), M(0xf0d060, 2)); d.position.set(0, 0.27 - k * 0.02, -0.174); c.add(d); dots.push(d); }
+      const pts = []; for (let k = 0; k <= 20; k++) pts.push(new THREE.Vector3(-0.25 + k * 0.025, 0.012, 0.15 - Math.sin(k * 0.6) * 0.05));
+      const th = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.003, 4), M(0xc8302a, 0.6)); c.add(th);
+      this.updaters.push((dt, t) => { dots.forEach((d, k) => { d.visible = Math.sin(t * 1.3 + k) > -0.6; }); });
+    }
+        if (v.id === 'r6') {
       // Diorama: Hallig mit kleinem rot-weißem Turm, ein Funkgerät mit glimmender Skala, daneben die Laterne; ab und zu ein Blitz
       const c = v.content, M = (col, e = 0) => new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: e, roughness: 0.6 });
       const sea = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.02, 24), M(0x1a2438, 0.1)); c.add(sea);
@@ -450,6 +462,13 @@ export class Hub extends Region {
         for (let k = 0; k < 5; k++) { const b = new THREE.Mesh(new THREE.BoxGeometry(16, 12 + (k % 2) * 6, 12), brick); b.position.set(x - 60 + k * 30, 18 + (k % 2) * 5, z + (k % 2) * 12); this.add(b); const rf = new THREE.Mesh(new THREE.ConeGeometry(12, 8, 4), brick); rf.position.set(x - 60 + k * 30, 28 + (k % 2) * 8, z + (k % 2) * 12); rf.rotation.y = Math.PI / 4; this.add(rf); }
         for (let k = 0; k < 4; k++) { const st = new THREE.Mesh(new THREE.BoxGeometry(14, 1.5, 2), brick); st.position.set(x - 45 + k * 30, 22, z + 6); st.rotation.z = (k % 2 ? 0.25 : -0.25); this.add(st); }
         this.sprite(V3(x, 26, z + 12), 6, 0xffd890, 0.7);
+      }
+      if (rg.id === 'r7') {
+        // eine lange Halle mit gewölbtem Glasdach, Gleise ins Meer, eine helle Tafel
+        const pale = new THREE.MeshStandardMaterial({ color: 0x6a6458, roughness: 1 });
+        const hall = new THREE.Mesh(new THREE.CylinderGeometry(22, 22, 90, 16, 1, false, 0, Math.PI), pale); hall.rotation.z = Math.PI / 2; hall.scale.set(1, 1, 0.55); hall.position.set(x, 14, z); this.add(hall);
+        for (let k = 0; k < 3; k++) { const r = new THREE.Mesh(new THREE.BoxGeometry(2, 1, 70), pale); r.position.set(x - 20 + k * 20, 2, z + 40); this.add(r); }
+        this.sprite(V3(x - 40, 26, z), 6, 0xf0d060, 0.6);
       }
       if (rg.id === 'r6') {
         // flache Hallig mit kleinem Turm, darüber eine dunkle Wolkenbank, in der es wetterleuchtet

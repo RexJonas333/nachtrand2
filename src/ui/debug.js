@@ -51,7 +51,7 @@ export class Debug {
     this.el.innerHTML = `<b>Debug</b> · ${R ? R.name : ''}
       <h4>Tageszeit</h4><label><input type="range" id="dbHour" min="0" max="24" step="0.05" value="${g.hour}"> <span id="dbHourV">${g.clockText()}</span></label>
       <label>Tempo <input type="range" id="dbSpeed" min="0" max="200" step="1" value="${g.timeScale}"></label>
-      <h4>Region</h4><button data-r="hub">Leuchtturm-Insel</button><button data-r="r1">Wäscheleinen-Weiden</button><button data-r="r2">Hafenstadt</button><button data-r="r3">Tanzwald</button><button data-r="r4">Papierwüste</button><button data-r="r5">Haus am Deich</button><button data-r="r6">Sturmnacht</button>
+      <h4>Region</h4><button data-r="hub">Leuchtturm-Insel</button><button data-r="r1">Wäscheleinen-Weiden</button><button data-r="r2">Hafenstadt</button><button data-r="r3">Tanzwald</button><button data-r="r4">Papierwüste</button><button data-r="r5">Haus am Deich</button><button data-r="r6">Sturmnacht</button><button data-r="r7">Wartezimmer</button>
       <h4>Teleport</h4>${places.map((p, i) => `<button data-tp="${i}">${p[0]}</button>`).join('')}
       <h4>Qualität</h4>${PRESET_ORDER.map(k => `<button data-q="${k}">${PRESETS[k].label}</button>`).join('')}
       <h4>Figur</h4><button data-a="noclip">Flugmodus: ${g.player.noclip ? 'an' : 'aus'}</button><button data-a="stamina">Ausdauer voll</button>
@@ -62,6 +62,7 @@ export class Debug {
       ${R && R.id === 'r4' ? `<h4>Papierwüste</h4><button data-a="stamp">Stempelsatz</button><button data-a="ink">Tinte voll</button><button data-a="bridgeE6">Brücke E6</button><button data-a="gate">Tor im Sand</button><button data-a="caravan">Karawane los</button><button data-a="toOasis">Zur Oase</button>` : ''}
       ${R && R.id === 'r5' ? `<h4>Haus am Deich</h4><button data-a="sail">Kartensegel</button><button data-a="s_fruehling">Frühling</button><button data-a="s_sommer">Sommer</button><button data-a="s_herbst">Herbst</button><button data-a="s_winter">Winter</button><button data-a="ingr">Alle Zutaten</button><button data-a="toAttic">Auf den First</button><button data-a="toKitchen">In die Küche</button>` : ''}
       ${R && R.id === 'r6' ? `<h4>Sturmnacht</h4><button data-a="lantern">Laterne</button><button data-a="frags">Alle Wörter</button><button data-a="calm">Sturm still</button><button data-a="flash">Blitz jetzt</button><button data-a="toWreck">Zum Wrack</button><button data-a="toHallig">Zur Hallig</button><button data-a="toHut">In den Funkraum</button><button data-a="toGallery">Auf die Galerie</button><button data-a="toGrund">Zum Meeresgrund</button>` : ''}
+      ${R && R.id === 'r7' ? `<h4>Wartezimmer</h4><button data-a="thread">Faden</button><button data-a="ghost">Durchsichtig</button><button data-a="solid">Fest</button><button data-a="glyphs">I L S E</button><button data-a="board7">Tafel richtig</button><button data-a="toMaze">Ins Labyrinth</button><button data-a="toSaal">In den Speisesaal</button><button data-a="toGarden">In den Garten</button><button data-a="toRidge">Aufs Dach</button>` : ''}
       <h4>Insel</h4><button data-a="sand">Schlafsand +100</button><button data-a="allUpg">Alle Ausbauten</button>
       <h4>Spielstand</h4><button data-a="save">Speichern</button><button data-a="wipe">Stand löschen</button>
       <h4>Ansicht</h4><button data-a="hud">HUD an/aus</button>`;
@@ -114,6 +115,17 @@ export class Debug {
         if (a === 'toHut') g.teleport(13, -47.4, Math.PI / 2, '', R.hutY + 0.05);
         if (a === 'toGallery') g.teleport(8 - 2.6, -54 - 1.4, 0, '', R.galleryY + 0.05);
         if (a === 'toGrund') g.player.place(-84, -46, -Math.PI / 2);
+      }
+      if (R?.id === 'r7') {
+        if (a === 'thread') { S.tools.thread = true; S.toolSel = 'thread'; }
+        if (a === 'ghost') g.setGhost(true);
+        if (a === 'solid') g.setGhost(false);
+        if (a === 'glyphs') { if (!g.quests.reached('r7_main', 'letters')) { if (!g.quests.active('r7_main')) g.quests.start('r7_main', true); g.quests.set('r7_main', 'letters', true); } for (const k of ['I', 'L', 'S', 'E']) if (!R.save.glyphs[k]) R.addGlyph(k); }
+        if (a === 'board7' && g.quests.at('r7_main', 'board')) { R.save.board = [0, 1, 2, 3]; R.solveBoard(); }
+        if (a === 'toMaze') g.teleport(-44, -10, -Math.PI / 2, '', R.gy + 0.05);
+        if (a === 'toSaal') g.teleport(47, -20, Math.PI / 2, '', R.gy + 0.05);
+        if (a === 'toGarden') g.player.place(44, 60, Math.PI / 2);
+        if (a === 'toRidge') g.teleport(20, -10, 0, '', R.ridgeY + 0.05);
       }
       if (a === 'sand') S.sand += 100;
       if (a === 'allUpg') for (const id of ['lanterns', 'rake', 'inkwell', 'resonator', 'boatyard', 'lens', 'dovecote', 'cabinet', 'cistern', 'greenhouse', 'chimes', 'signal']) { S.upgrades[id] = true; if (R?.buildUpgrade) R.buildUpgrade(id, false); }

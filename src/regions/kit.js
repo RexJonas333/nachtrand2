@@ -231,6 +231,10 @@ const SHAPES = {
   drawing: R => [new THREE.BoxGeometry(0.36, 0.01, 0.26), new THREE.MeshStandardMaterial({ color: 0xf6efe0, roughness: 0.9, emissive: 0x806040, emissiveIntensity: 0.25 })],
   shard: R => [new THREE.OctahedronGeometry(0.14, 0), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff0b0, emissiveIntensity: 3 })],
   tag: R => [new THREE.BoxGeometry(0.06, 0.012, 0.12), R.mats.brass],
+  glyph: R => [new THREE.BoxGeometry(0.22, 0.3, 0.07), new THREE.MeshStandardMaterial({ map: R.mats.wood.map, color: 0xd8b070, roughness: 0.7, emissive: 0x402810, emissiveIntensity: 0.4 })],
+  wool: R => [new THREE.SphereGeometry(0.14, 12, 10), new THREE.MeshStandardMaterial({ color: 0xc8302a, roughness: 1 })],
+  ticket: R => [new THREE.BoxGeometry(0.16, 0.01, 0.08), new THREE.MeshStandardMaterial({ color: 0xe8d8a0, roughness: 0.9, emissive: 0x403010, emissiveIntensity: 0.3 })],
+  pendulum: R => { const g = mergeGeometries([new THREE.CylinderGeometry(0.11, 0.11, 0.03, 16).rotateX(Math.PI / 2).toNonIndexed(), new THREE.BoxGeometry(0.02, 0.4, 0.02).translate(0, 0.2, 0).toNonIndexed()]); return [g, R.mats.brass]; },
 };
 
 // Ein aufhebbares Ding. kind: 'find' | 'letter' | 'trace' | 'quest' ; onTake(g) entscheidet, was passiert
@@ -401,4 +405,42 @@ export function buildGlideTarget(R, { id, x, z, top, r = 4.5, kind = 'none', bas
       g.persist();
     }
   });
+}
+
+// ------------------------------------------------------------------ Ankerpunkte für den Ariadnefaden
+// Zwei Pfähle mit Eisenring. Mit dem Faden zieht man sich von einem zum anderen (in beide Richtungen).
+const _threadMat = () => new THREE.MeshStandardMaterial({ color: 0xc8302a, roughness: 0.9, emissive: 0x501008, emissiveIntensity: 0.6 });
+export function buildAnchor(R, { id, a, b, name = 'Eisenring', postH = 1.6 }) {
+  const ends = [a, b].map(p => V3(p.x, p.y ?? R.ground(p.x, p.z), p.z));
+  for (const p of ends) {
+    const pole = R.mesh(new THREE.CylinderGeometry(0.09, 0.12, postH, 7), R.mats.woodDark); pole.position.set(p.x, p.y + postH / 2, p.z);
+    const ring = R.mesh(new THREE.TorusGeometry(0.16, 0.035, 6, 14), R.mats.iron); ring.position.set(p.x, p.y + postH + 0.12, p.z);
+    R.cyl(p.x, p.z, 0.14, p.y, p.y + postH, 'wood');
+  }
+  // gespannter Faden zwischen den Ringen (nur sichtbar, wenn man selbst einen hat)
+  const A = ends[0].clone().setY(ends[0].y + postH + 0.12), B = ends[1].clone().setY(ends[1].y + postH + 0.12), L = A.distanceTo(B);
+  const curve = new THREE.CatmullRomCurve3([A, A.clone().lerp(B, 0.5).setY((A.y + B.y) / 2 - Math.min(1.2, L * 0.04)), B]);
+  const tube = R.dyn(R.mesh(new THREE.TubeGeometry(curve, 24, 0.025, 5, false), _threadMat(), { shadow: false }));
+  R.updaters.push(() => { tube.visible = !!R.G.tools.thread; });
+  const path = from => {
+    const s = ends[from], e = ends[1 - from], pts = [], n = Math.max(8, Math.ceil(s.distanceTo(e) / 1.2));
+    for (let i = 0; i <= n; i++) {
+      const t = i / n, p = s.clone().lerp(e, t);
+      p.y -= Math.min(0.8, s.distanceTo(e) * 0.03) * 4 * t * (1 - t);
+      if (i > 0 && i < n) p.y = Math.max(p.y, R.ground(p.x, p.z) + 0.15);
+      pts.push(p);
+    }
+    const o = e.clone().sub(s).setY(0).normalize();     // hinter dem Pfahl absetzen, nicht darauf
+    pts[pts.length - 1] = e.clone().addScaledVector(o, 0.7);
+    return pts;
+  };
+  ends.forEach((p, i) => R.interact({
+    id: `anchor_${id}_${i}`, pos: V3(p.x, p.y + 1, p.z), radius: 2.2,
+    label: () => R.G.tools.thread ? `${name}: am Faden hinüberziehen` : `${name} (Faden nötig)`,
+    action: g => {
+      if (!g.save.data.tools.thread) { g.toast(name, 'Zwei Ringe, zwischen denen nichts gespannt ist. Mit einem Faden könnte man sich hinüberziehen.', 5); return; }
+      g.pullAlong(path(i));
+    },
+  }));
+  return { ends, path };
 }

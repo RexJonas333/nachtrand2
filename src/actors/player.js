@@ -97,6 +97,7 @@ class PlayerModel {
     const lr = new THREE.Mesh(new THREE.TorusGeometry(0.04, 0.008, 4, 10), lc.material); lr.position.y = 0.19;
     lan.add(lf, lg, lc, lr); lan.position.set(0, -0.2, 0.02); lan.visible = false;
     this.arms[0].hand.add(lan);
+    this.ghostK = 0;
     // Kopf: Kompassrose als Gesicht, Nadel zeigt immer nach Norden
     const neck = this.neck = new THREE.Group(); neck.position.y = 0.52; spine.add(neck);
     const head = this.head = new THREE.Group(); head.position.y = 0.15; neck.add(head);
@@ -131,6 +132,21 @@ class PlayerModel {
   addToScene(scene) { scene.add(this.root); for (const s of this.scarfMeshes) scene.add(s); }
 
   // Animation aus dem Bewegungszustand
+  // Durchsichtig werden (Wartezimmer): k = 0 fest, 1 ganz durchsichtig
+  setGhost(k) {
+    if (Math.abs(k - this.ghostK) < 0.01) return;
+    this.ghostK = k;
+    const op = 1 - k * 0.72;
+    this.root.traverse(o => {
+      if (!o.isMesh) return;
+      const ms = Array.isArray(o.material) ? o.material : [o.material];
+      for (const m of ms) {
+        if (m.userData.op0 === undefined) { m.userData.op0 = m.opacity; m.userData.tr0 = m.transparent; m.userData.dw0 = m.depthWrite; }
+        const tr = k > 0.01 || m.userData.tr0; if (tr !== m.transparent) { m.transparent = tr; m.needsUpdate = true; } m.opacity = m.userData.op0 * op; m.depthWrite = k < 0.5 ? m.userData.dw0 : false;
+      }
+      o.castShadow = k < 0.5;
+    });
+  }
   animate(dt, st) {
     const { speed, mode, yaw, vy, lean, time, climbMove } = st;
     const run = clamp((speed - PHYS.walk) / (PHYS.run - PHYS.walk), 0, 1);
@@ -243,6 +259,7 @@ export class Player {
     this.stepAcc = 0;
     this.fallStartY = 0;
     this.noclip = false;
+    this.ghost = false; this.fade = 0;   // Wartezimmer: durchsichtig (Nebel) und wie weit
   }
 
   place(x, z, yaw = 0) {
@@ -329,6 +346,7 @@ export class Player {
     const ceil = C.ceiling(this.position.x, this.position.z, this.position.y + PHYS.height, prevY);
     if (this.position.y + PHYS.height > ceil && this.vel.y > 0) { this.position.y = ceil - PHYS.height; this.vel.y = 0; }
 
+    C.ghost = !!this.ghost;
     C.push(this.position, PHYS.radius, PHYS.height, PHYS.stepUp);
     // Weltrand: unsichtbare Wand weit draußen im Meer
     const lim = WORLD.half - 4;

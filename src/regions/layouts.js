@@ -364,3 +364,49 @@ export const R6 = {
   cork: { x: -39, z: -26 }, lady: { x: 6, z: 3 },
   labels: [{ x: 0, z: 165, name: 'Sandbank' }, { x: 0, z: 60, name: 'Erstarrte Brandung' }, { x: 0, z: -95, name: 'Hallig' }, { x: -106, z: -90, name: 'Meeresgrund' }],
 };
+
+// Region 7: Das Wartezimmer. Eine riesige Wartehalle auf einem Strand, Gleise laufen ins Meer.
+// Westlich das Flurlabyrinth, östlich der Speisesaal, im Südosten der Heimgarten mit Teich und Glaszaun.
+export const R7 = {
+  id: 'r7', name: 'Wartezimmer', seed: 7717, radius: 210,
+  coast: { steep: 20, gentle: 30, warp: 6, lobes: 2 },
+  base: { h: 0, amp: 0.25, amp2: 0, freq: 0.03 },
+  cliffRise: 0, cliffRidge: 0, terrace: 0,
+  isles: [
+    { id: 'garten', x: 58, z: 56, r: 30, h: 2.9, shore: 10, warp: 2 },
+    { id: 'strand', x: -8, z: -6, r: 128, h: 1.3, shore: 16, warp: 4 },
+  ],
+  bowls: [{ x: 64, z: 60, r: 10, level: 1.7, depth: 2.2 }],
+  meadows: [{ x: 58, z: 56, r: 26 }],
+  forests: [], trees: { groves: 0 }, flowers: 0.6, rockiness: 0.2,
+  solitary: [[80, 44, 0, 1.3], [40, 76, 0, 1.2], [80, 74, 1, 1.2]],
+  paths: [[[6, 118], [4, 60], [0, 12]], [[30, 14], [44, 40], [50, 56]]],
+  rects: [
+    { x0: -42, z0: -32, x1: 42, z1: 12, h: 1.3, edge: 6, clear: true },        // Hallenboden
+    { x0: -136, z0: -17, x1: -44, z1: -3, h: 1.3, edge: 6, clear: true },      // Flurlabyrinth
+    { x0: 48, z0: -34, x1: 84, z1: -6, h: 1.3, edge: 6, clear: true },         // Speisesaal
+  ],
+  flatten: [{ x: 64, z: 60, r: 2.4, h: 2.9, edge: 1.2 }],
+  keepClear: [[64, 60, 18], [40, 45, 14], [0, 60, 8]],
+  noGrass: [],
+  pier: { x: 6, angle: Math.PI / 2, scan: 100 },
+  // ---- Orte ----
+  hall: { x0: -40, x1: 40, z0: -30, z1: 10 },
+  tracks: [-14, 0, 14],
+  loco: { x: 14, z: -12 },
+  steam: { x: 22, z: -1, r: 4.2 },
+  luggage: { x0: 26, x1: 36, z0: -6, z1: 4 },
+  board: { x: -37, z0: -20, z1: 0 },
+  panel: { x: -30, z: -10 },
+  gallery: { x0: -34, x1: 25, z0: 7, z1: 10, h: 7 },
+  stairs: { x0: 39, x1: 25, z: 8.5 },
+  lady: { x: -8, z: -2 },
+  knitter: { x: -20, z: 3 },
+  brandt: { x: -6, z: -22 },
+  clock: { x: 6, z: -26 },
+  maze: { x0: -46, rooms: [-56, -74, -92, -110, -128], z: -10, half: 4.5, doors: [-13, -10, -7], sol: [0, 2, 1, 0] },
+  saal: { x0: 50, x1: 82, z0: -32, z1: -8, part: 72, door: -20 },
+  garden: { x: 64, z: 60, fence: 15, fog: { x: 48.6, z: 60, r: 3.4 }, card: { x: 53.6, z: 64 }, anchorA: { x: 54.2, z: 58 }, anchorB: { x: 62.4, z: 60 } },
+  lines: { x0: 28, x1: 48, z0: 32, z1: 50 },
+  labels: [{ x: 0, z: -40, name: 'Wartehalle' }, { x: -92, z: -24, name: 'Flure' }, { x: 66, z: -40, name: 'Speisesaal' }, { x: 58, z: 86, name: 'Heimgarten' }],
+};

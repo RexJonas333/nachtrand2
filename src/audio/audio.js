@@ -246,7 +246,12 @@ export class Audio {
       if (k % 4 === 0) this.tone({ f: 440 * Math.pow(2, (m - 81) / 12), type: 'sine', dur: 2.4, gain: 0.04, bus: 'music', rev: 0.9 });
       this.nextPiano = t + S[2] * (k % 8 === 7 ? 3.5 : 1);
     }
-    const quiet = this.theme === 'r6' || this.theme === 'r6calm';
+    // Region 7: Uhrticken (ohne Zeiger), selten ein einzelner Klavierton, sehr viel Stille
+    if (this.theme === 'r7') {
+      if (t > (this.nextTick7 || 0)) { this.tone({ f: (this.tock = !this.tock) ? 1760 : 1480, type: 'triangle', dur: 0.04, gain: 0.012, bus: 'ambience' }); this.nextTick7 = t + 1; }
+      if (t > (this.nextPiano7 || 0)) { const m = [64, 67, 71, 72, 69, 67][(this.p7 = ((this.p7 || 0) + 1)) % 6]; this.tone({ f: 440 * Math.pow(2, (m - 69) / 12), dur: 3.5, gain: 0.03, bus: 'music', rev: 1 }); if (this.p7 % 3 === 0) this.tone({ f: 440 * Math.pow(2, (m - 81) / 12), dur: 4, gain: 0.025, bus: 'music', rev: 1, delay: 0.4 }); this.nextPiano7 = t + 6 + this.r() * 5; }
+    }
+    const quiet = this.theme === 'r6' || this.theme === 'r6calm' || this.theme === 'r7';
     if (this.theme !== 'r3' && !quiet && t > this.nextChord) {
       const chords = [[50, 57, 62, 65], [48, 55, 60, 64], [53, 57, 60, 65], [45, 52, 57, 60], [50, 53, 57, 64]];
       const ch = chords[this.chordIdx++ % chords.length];

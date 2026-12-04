@@ -2,7 +2,7 @@
 
 Ein surrealistisches Traum-Spiel im Browser. Du bist eine Kartografin mit einer Kompassrose als Gesicht. Inseln aus Erinnerungen treiben auf einem Meer aus Tinte. Was du vermisst, bleibt. Was du nicht vermisst, verschiebt sich, sobald du wegsiehst.
 
-Stand: **Phase 6 – Region 6 „Die Sturmnacht“** (Version 0.7.0). Leuchtturm-Insel und die Regionen 1 bis 6 sind vom Steg bis zur Lichtscherbe durchspielbar.
+Stand: **Phase 7 – Region 7 „Das Wartezimmer“** (Version 0.8.0). Leuchtturm-Insel und die Regionen 1 bis 7 sind vom Steg bis zur Lichtscherbe durchspielbar.
 
 ![Titel](docs/screenshots/titel.jpg)
 
@@ -19,6 +19,8 @@ Stand: **Phase 6 – Region 6 „Die Sturmnacht“** (Version 0.7.0). Leuchtturm
 | ![Blütenbrücke zur Kirschinsel](docs/screenshots/r5-bluete.jpg) | ![Dachfirst im Herbstwind](docs/screenshots/r5-first.jpg) |
 | ![Brandung im Blitz](docs/screenshots/r6-blitz.jpg) | ![Weg aus Licht zum Meeresgrund](docs/screenshots/r6-lichtweg.jpg) |
 | ![Henriks Turm im Sturm](docs/screenshots/r6-turm.jpg) | ![Morgengrauen nach dem Sturm](docs/screenshots/r6-morgen.jpg) |
+| ![Wartehalle mit Gleisen ins Meer](docs/screenshots/r7-halle.jpg) | ![Durchsichtig im Dampf vor der Glaswand](docs/screenshots/r7-dampf.jpg) |
+| ![Anzeigetafel mit Namen statt Zügen](docs/screenshots/r7-tafel.jpg) | ![Flurlabyrinth mit rotem Faden](docs/screenshots/r7-flur.jpg) |
 
 ## Spielen
 
@@ -44,6 +46,8 @@ Empfohlen: Chrome, Edge oder Firefox (aktuell) mit WebGL 2. Ziel ist 60 FPS auf 
 | Umschalt | Rennen (kostet Ausdauer) |
 | Leertaste | Springen. Mit dem Kartensegel (ab Region 5): in der Luft festhalten zum Gleiten |
 | (keine Taste) | Henriks Laterne (ab Region 6) brennt von selbst, sobald es dunkel ist |
+| E an zwei Eisenringen | Am Ariadnefaden hinüberziehen (ab Region 7) |
+| F mit dem Faden | Im Flurlabyrinth am eigenen Faden zurück zum Eingang |
 | Gegen Steilhang laufen | Klettern (kostet Ausdauer) |
 | E | Benutzen, aufheben, sprechen, Leitern steigen |
 | Maus / Mausrad | Umsehen / Kameraabstand, im Fernrohr: Zoom |
@@ -52,7 +56,7 @@ Empfohlen: Chrome, Edge oder Firefox (aktuell) mit WebGL 2. Ziel ist 60 FPS auf 
 | E im Faltboot | Anlegen, wo ein Kai, eine Treppe oder ein Steg nah genug ist |
 | H | Muschelhorn: jederzeit zurück zum Steg |
 | F | Gewähltes Werkzeug benutzen: Messfernrohr frei, Stimmgabel anschlagen, an einer Druckstelle stempeln |
-| Tab | Werkzeug wechseln (Messfernrohr, Stimmgabel, Stempelsatz) |
+| Tab | Werkzeug wechseln (Messfernrohr, Stimmgabel, Stempelsatz, Ariadnefaden) |
 | 1–4 | Antwort im Gespräch wählen |
 | V | Ansicht wechseln (Schulter / Ich) |
 | Esc | Menü, im Gespräch: überspringen |
@@ -61,6 +65,18 @@ Empfohlen: Chrome, Edge oder Firefox (aktuell) mit WebGL 2. Ziel ist 60 FPS auf 
 | F9 | Entwicklermenü, nur mit `?debug` in der Adresse |
 
 Gamepad: linker Stick gehen, rechter Stick sehen, A springen, X benutzen, B Menü, RT rennen.
+
+## Was in Phase 7 dazukommt
+
+**Region 7: Das Wartezimmer**
+- Eine riesige Wartehalle auf einem Strand, zugleich Bahnhof: Glasdach auf Eisenbögen, Sand auf dem Boden, Uhren ohne Zeiger, drei Gleise, die ins Meer laufen, eine dampfende Lok. Dazu das Flurlabyrinth, der Speisesaal mit Gästen aus Scherenschnitt und der Heimgarten mit Wäscheleinen (ein Echo aus Region 1), Teich und Glaszaun. Licht fast überbelichtet, Beige, Uhrticken, sehr sparsame Musik.
+- **Traumregel: Wer seinen Namen vergisst, wird durchsichtig.** Im Nebel (Dampf der Lok, Küchendampf, Sprühnebel im Garten) verblasst die Kartografin. Durchsichtig geht sie durch Glaswände und an der Pflegerin aus Licht vorbei, kann aber nichts greifen. Namenskarten machen sie wieder fest. Türen, die man so erreicht, gehen von innen per Hebel auf.
+- **Der Ariadnefaden**: an zwei Eisenringen festmachen und hinüberziehen (Galerie zur Anzeigetafel, Galerie aufs Hallendach, über den Gartenteich). Im Flurlabyrinth zeigt er den alten roten Faden der Strickerin, der durch die richtigen Türen führt. Falsche Flure führen unbemerkt zurück zum Eingang. F zieht am eigenen Faden zurück zum Eingang.
+- Hauptweg: Wollknäuel der Strickerin aus der Gepäckaufbewahrung holen (Faden), die Buchstaben I, L, S, E finden, bis die alte Dame wieder sichtbar ist, die Anzeigetafel richtig stellen (Namen und Zeiten, Hinweise von Bewohnern), Anke kommt zu Besuch, Ilse erkennt sie nicht. Entscheidung „Der Tag, an dem Ilse Anke nicht erkannte“, Kernerinnerung „Omas Karte“, Lichtscherbe.
+- Bewohner: die Strickerin, Herr Brandt (wartet seit 1962 auf den Zug um 19:62), die Uhr ohne Zeiger, die Pflegerin aus Licht, Gäste aus Papier, ein Kellner aus Papier, Anke, die Radiererin, die alte Dame.
+- Nebenaufgaben: Herrn Brandts Fahrkarte, das Pendel der Uhr, den Kellner aus dem Garten zurückführen.
+- Sammeln: 12 Fundstücke, 2 Briefe, 14 Schlafsand, Nachtrand-Spur, Sternbild „Die Stricknadeln“ (Deckenbild im Speisesaal), 3 Vermessungspunkte (Anzeigetafel, Hallendach, Uhrturm), 4 Leuchtfeuer, 3 Geheimnisse für den Radiergummi.
+- Die Faden-Geheimnisse in den Regionen 2 bis 6 lassen sich jetzt öffnen (je 10 Schlafsand).
 
 ## Was in Phase 6 dazukommt
 
@@ -173,7 +189,7 @@ vendor/three/         Three.js r187 (MIT-Lizenz) mit benötigten Zusatzmodulen
 src/core/             Konfiguration, Mathe/Rauschen, Eingabe, Speichern, Einstellungen
 src/worker/           Inselgenerator (Web Worker), gesteuert über Regions-Layouts
 src/world/            Höhenkarte, Gelände, Gras, Bäume, Meer, Bach, Himmel, Jahreszeiten, Laterne, Kollision, Texturen
-src/regions/          Region-Basis, Baukasten, Leuchtturm-Insel, Region 1, Hafenstadt mit Stadtraster, Tanzwald, Papierwüste, Haus am Deich, Sturmnacht, Layouts
+src/regions/          Region-Basis, Baukasten, Leuchtturm-Insel, Region 1, Hafenstadt mit Stadtraster, Tanzwald, Papierwüste, Haus am Deich, Sturmnacht, Wartezimmer, Layouts
 src/systems/          Gespräche, Aufgaben, Kartografie, Laken-Tore, Faltboot, Takt, Stempelsatz
 src/actors/           Spielfigur, Bewohner, Kamera
 src/data/             Texte, Gespräche, Aufgaben
@@ -195,6 +211,7 @@ python tools/phase3_bot.py           # Playwright: spielt den Tanzwald durch, Ta
 python tools/phase4_bot.py           # Playwright: Papierwüste, Stempelsatz, Druckstellen in allen Regionen, Ausbauten, Hinweise
 python tools/phase5_bot.py           # Playwright: Haus am Deich, vier Jahreszeiten, Kartensegel, Verfolgung, Segel-Ziele in Region 1, 3, 4
 python tools/phase6_bot.py           # Playwright: Sturmnacht, Blitz-Rhythmus, Laterne, Brandung, beide Entscheidungen, Laternen-Geheimnisse in Region 2 bis 5
+python tools/phase7_bot.py           # Playwright: Wartezimmer, Durchsichtigkeit, Ariadnefaden, Labyrinth, Anzeigetafel, beide Entscheidungen, Faden-Geheimnisse
 python tools/stadtlogik.py           # durchsucht alle Gezeiten-Zustände der Hafenstadt auf Sackgassen
 python tools/sackgassen.py           # prüft jeden erhöhten oder abgeschlossenen Ort auf einen Ausweg
 ```

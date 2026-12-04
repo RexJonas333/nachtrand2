@@ -54,7 +54,7 @@ export class Collision {
     let hit = false;
     const feet = pos.y;
     for (const c of this.near(pos.x, pos.z)) {
-      if (c.type === 'ramp' || c.off || c.noPush) continue;
+      if (c.type === 'ramp' || c.off || c.noPush || (c.glass && this.ghost)) continue;   // durchsichtig: durch Glas
       if (feet >= c.y1 - stepUp || feet + height <= c.y0) continue; // drüber oder drunter
       if (c.type === 'cyl') {
         const dx = pos.x - c.x, dz = pos.z - c.z, d = Math.hypot(dx, dz), min = c.r + radius;

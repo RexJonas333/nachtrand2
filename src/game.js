@@ -30,13 +30,14 @@ import { Stamps } from './systems/stamp.js';
 import { Papierwueste } from './regions/r4.js';
 import { HausAmDeich } from './regions/r5.js';
 import { Sturmnacht } from './regions/r6.js';
+import { Wartezimmer } from './regions/r7.js';
 import { resetSeasonLook } from './world/season.js';
 import { lanternUniforms } from './world/lantern.js';
 import { Boat } from './systems/boat.js';
 import { Rain } from './world/rain.js';
 import { makeFerry } from './regions/kit.js';
 import { DIALOGUES } from './data/dialogues.js';
-import { LETTERS, MEMORIES, TRACES, DECISIONS, HINTS, SHEETS, UPGRADES, LANTERN_SECRETS } from './data/texts.js';
+import { LETTERS, MEMORIES, TRACES, DECISIONS, HINTS, SHEETS, UPGRADES, LANTERN_SECRETS, THREAD_SECRETS } from './data/texts.js';
 
 const $ = id => document.getElementById(id);
 // Namen der Leuchtfeuer je Region (für den Signalmast, ohne die Region zu laden)
@@ -46,6 +47,7 @@ const BEACON_NAMES = {
   r4: { lager: 'Lagerfeuer', canyon: 'Canyonfeuer', nadel: 'Nadelfeuer', oase: 'Oasenfeuer' },
   r5: { deich: 'Deichfeuer', herd: 'Herdfeuer', kamin: 'Kaminfeuer', dach: 'Dachfeuer' },
   r6: { wrack: 'Wrackfeuer', ufer: 'Uferfeuer', warft: 'Warftfeuer', grund: 'Grundfeuer' },
+  r7: { halle: 'Hallenfeuer', flur: 'Flurfeuer', saal: 'Saalfeuer', garten: 'Gartenfeuer' },
 };
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 export const REGIONS = {
@@ -56,6 +58,7 @@ export const REGIONS = {
   r4: { name: 'Papierwüste', make: g => new Papierwueste(g), open: g => !!g.save.data.shardsPlaced.r3, atmos: { fogMul: 0.45, timeScale: 0.2, heat: 1 } },
   r5: { name: 'Haus am Deich', make: g => new HausAmDeich(g), open: g => !!g.save.data.shardsPlaced.r4, atmos: { fogMul: 0.9, timeScale: 0 } },
   r6: { name: 'Sturmnacht', make: g => new Sturmnacht(g), open: g => !!g.save.data.shardsPlaced.r5, atmos: { fogMul: 1.0, timeScale: 0, rain: true } },
+  r7: { name: 'Wartezimmer', make: g => new Wartezimmer(g), open: g => !!g.save.data.shardsPlaced.r5 && !!g.save.data.shardsPlaced.r6, atmos: { fogMul: 0.8, timeScale: 0 } },
 };
 
 export class Game {
@@ -145,6 +148,7 @@ export class Game {
     if (this.region) { this.boat.store(); this.region.dispose(); this.region = null; }
     this.vehicle = null; this.boat.R = null; this.boat.mesh = null;
     const R = REGIONS[id].make(this);
+    this.setGhost(false, true);
     const A = REGIONS[id].atmos || {};
     this.atmos.fogMul = A.fogMul ?? 1; this.timeScale = A.timeScale ?? 1; this.rain.set(!!A.rain);
     resetSeasonLook(this);
@@ -159,7 +163,8 @@ export class Game {
     this.mapView.setRegion(R);
     const sp = spawn || (RS.pos ? { x: RS.pos[0], z: RS.pos[2], yaw: RS.pos[3] } : null) || { x: R.pier.start.x, z: R.pier.start.z, yaw: R.pier.yaw + Math.PI };
     this.player.place(sp.x, sp.z, sp.yaw);
-    if (RS.pos && !spawn) this.player.position.y = Math.max(this.player.position.y, RS.pos[1]);
+    // gespeicherte Höhe: der Boden unter der Figur, nicht das Dach darüber (Hallen, Flure, Hütten)
+    if (RS.pos && !spawn) { this.player.position.y = this.collision.ground(sp.x, sp.z, RS.pos[1] + 0.6).y + 0.02; this.player.lastSafe.copy(this.player.position); }
     this.cameraRig.yaw = sp.yaw; this.cameraRig.target.copy(this.player.position).y += 1.5;
     if (this.carry && this.carry.region !== id) this.dropCarry(true);
     if (this.region.terrain) this.region.terrain.setLodScale(this.settings.preset.lod);
@@ -235,6 +240,7 @@ export class Game {
     if (id === 'r4' && !this.quests.active('r4_main') && !this.quests.done('r4_main')) this.dialogue.run(d => DIALOGUES.faehrmann_r4_arrive(d, this));
     if (id === 'r5' && !this.quests.active('r5_main') && !this.quests.done('r5_main')) this.dialogue.run(d => DIALOGUES.faehrmann_r5_arrive(d, this));
     if (id === 'r6' && !this.quests.active('r6_main') && !this.quests.done('r6_main')) this.dialogue.run(d => DIALOGUES.faehrmann_r6_arrive(d, this));
+    if (id === 'r7' && !this.quests.active('r7_main') && !this.quests.done('r7_main')) this.dialogue.run(d => DIALOGUES.faehrmann_r7_arrive(d, this));
     this.persist();
   }
 
@@ -505,11 +511,13 @@ export class Game {
     const fwd = V3(Math.sin(this.player.yaw), 0, Math.cos(this.player.yaw));
     const cf = this.cameraRig.forward();
     let best = null, bestScore = 1e9;
+    let ghostBlocked = false;
     for (const it of this.region.interactables) {
       if (it.enabled && !it.enabled()) continue;
       const pos = it.posFn ? it.posFn() : it.pos;
       const d = Math.hypot(pos.x - p.x, pos.z - p.z);
       if (d > it.radius || Math.abs(pos.y - (p.y + 1)) > 2.2) continue;
+      if (this.player.ghost && !it.ghostOk) { ghostBlocked = true; continue; }   // durchsichtig: nichts greifen
       const dir = V3(pos.x - p.x, 0, pos.z - p.z).normalize();
       const facing = Math.max(dir.dot(fwd), dir.dot(cf));
       if (facing < -0.2 && d > 1.2) continue;
@@ -523,7 +531,7 @@ export class Game {
       this.hud.prompt(best ? best.label() : this.canLand ? 'Anlegen' : '');
       return;
     }
-    this.hud.prompt(best && !this.player.frozen ? best.label() : '');
+    this.hud.prompt(best && !this.player.frozen ? best.label() : ghostBlocked && !this.player.frozen ? 'Durchsichtig: Du kannst nichts greifen. Eine Namenskarte macht dich wieder fest.' : '');
   }
   interact() {
     if (this.player.frozen) return;
@@ -664,6 +672,56 @@ export class Game {
     };
   }
 
+  // Durchsichtig (Wartezimmer): Nebel macht durchsichtig, Namenskarten machen fest
+  setGhost(on, quiet = false) {
+    const P = this.player;
+    P.ghost = !!on; P.fade = on ? 1 : 0;
+    P.model.setGhost(on ? 1 : 0);
+    if (quiet) return;
+    if (on) {
+      this.audio.play('glide');
+      if (!this.save.data.flags.ghost) { this.save.data.flags.ghost = true; this.toast('Du bist durchsichtig.', 'Durch Glas gehst du jetzt hindurch, aber greifen kannst du nichts. Eine Namenskarte macht dich wieder fest.', 7); }
+    } else this.audio.play('paper');
+  }
+  // Am Faden entlang ziehen: Punkte (Füße) nacheinander, danach normal auf dem Boden
+  pullAlong(pts, { speed } = {}) {
+    if (this.player.frozen || this.climbTick || pts.length < 2) return;
+    if (this.player.ghost) { this.toast('Durchsichtig.', 'Den Faden kann man nur festhalten, wenn man fest ist.', 4); return; }
+    const P = this.player, v = (speed || 9) * (this.save.data.upgrades.threadFast ? 2 : 1);
+    const segs = []; let total = 0;
+    for (let i = 1; i < pts.length; i++) { const l = pts[i].distanceTo(pts[i - 1]); segs.push(l); total += l; }
+    P.frozen = true; P.vel.set(0, 0, 0); P.mode = 'climb';
+    this.audio.play('whoosh');
+    let d = 0;
+    const end = pts[pts.length - 1];
+    this.climbTick = dt => {
+      d = Math.min(total, d + v * dt * Math.min(1, 0.35 + d / 3));
+      let k = 0, acc = 0; while (k < segs.length - 1 && acc + segs[k] < d) { acc += segs[k]; k++; }
+      const t = segs[k] ? (d - acc) / segs[k] : 1;
+      P.position.lerpVectors(pts[k], pts[k + 1], t);
+      const dir = pts[k + 1].clone().sub(pts[k]);
+      if (dir.x * dir.x + dir.z * dir.z > 1e-4) P.yaw = Math.atan2(dir.x, dir.z);
+      P.model.root.position.copy(P.position); P.model.root.rotation.y = P.yaw;
+      P.model.animate(dt, { speed: 0, mode: 'climb', yaw: P.yaw, vy: 0, lean: 0, time: this.time, climbMove: 1 });
+      if (d >= total) {
+        this.climbTick = null;
+        const g = this.region.collision.ground(end.x, end.z, end.y + 0.6);
+        P.position.set(end.x, g.y + 0.02, end.z);
+        P.mode = 'walk'; P.frozen = false; P.vel.set(0, 0, 0); P.onGround = true; P.lastSafe.copy(P.position);
+        this.audio.play('land', { strength: 0.3 });
+      }
+    };
+  }
+  useThread() {
+    const R = this.region;
+    if (this.player.ghost) { this.toast('Durchsichtig.', 'Den Faden kann man nur festhalten, wenn man fest ist.', 4); return; }
+    if (R.threadHome && R.threadHome()) return;
+    const P = this.player.position;
+    const a = R.interactables.find(i => i.id.startsWith('anchor_') && Math.hypot(i.pos.x - P.x, i.pos.z - P.z) < 3);
+    if (a) return a.action(this);
+    this.toast('Ariadnefaden', 'Hier ist kein Ring, an dem man ihn festmachen kann. Im Flurlabyrinth zieht dich F am eigenen Faden zurück zum Eingang.', 5);
+  }
+
   // Durch ein Laken in ein anderes
   sheetJump(out, yawDelta) {
     const P = this.player;
@@ -711,17 +769,18 @@ export class Game {
   giveTool(id) {
     this.save.data.tools[id] = true;
     this.audio.play('pickup');
-    const names = { scope: 'Messfernrohr', boat: 'Faltboot', fork: 'Stimmgabel', stamp: 'Stempelsatz', sail: 'Kartensegel', lantern: 'Henriks Laterne' };
-    const info = { scope: 'Damit kannst du an Vermessungspunkten Landmarken anpeilen. F: freier Blick durchs Fernrohr.', boat: 'Fährt auf Tinte, die tief genug steht. Zu Wasser lassen an Slipanlagen und Anlegern, anlegen mit E.', fork: 'Tab wählt das Werkzeug, F schlägt sie an. Hält fünf Sekunden fest, was tanzt, und bringt Glas zum Zerspringen. Öffnet auch Glas in früheren Regionen.', stamp: 'An Druckstellen (Rahmen aus Tinte im Boden) entsteht, was du stempelst: Brücke, Treppe oder Laterne. Jeder Abdruck kostet einen Tropfen Tinte. Tinte gibt es an Tintenquellen und an jedem entzündeten Leuchtfeuer. Druckstellen gibt es auch in früheren Regionen.', sail: 'Spring ab und halt in der Luft die Leertaste: Die alte Seekarte wird zum Segel. Rückenwind und Aufwinde tragen weiter. Es funktioniert in allen Regionen, auch dort, wo vorher etwas zu weit weg war.', lantern: 'Sie brennt von selbst, sobald es dunkel ist. In ihrem Licht erscheinen Tintenschrift und Wege aus Licht, die sonst unsichtbar sind. Dunkle Stellen in früheren Regionen kann man jetzt ausleuchten.' };
+    const names = { scope: 'Messfernrohr', boat: 'Faltboot', fork: 'Stimmgabel', stamp: 'Stempelsatz', sail: 'Kartensegel', lantern: 'Henriks Laterne', thread: 'Ariadnefaden' };
+    const info = { scope: 'Damit kannst du an Vermessungspunkten Landmarken anpeilen. F: freier Blick durchs Fernrohr.', boat: 'Fährt auf Tinte, die tief genug steht. Zu Wasser lassen an Slipanlagen und Anlegern, anlegen mit E.', fork: 'Tab wählt das Werkzeug, F schlägt sie an. Hält fünf Sekunden fest, was tanzt, und bringt Glas zum Zerspringen. Öffnet auch Glas in früheren Regionen.', stamp: 'An Druckstellen (Rahmen aus Tinte im Boden) entsteht, was du stempelst: Brücke, Treppe oder Laterne. Jeder Abdruck kostet einen Tropfen Tinte. Tinte gibt es an Tintenquellen und an jedem entzündeten Leuchtfeuer. Druckstellen gibt es auch in früheren Regionen.', sail: 'Spring ab und halt in der Luft die Leertaste: Die alte Seekarte wird zum Segel. Rückenwind und Aufwinde tragen weiter. Es funktioniert in allen Regionen, auch dort, wo vorher etwas zu weit weg war.', lantern: 'Sie brennt von selbst, sobald es dunkel ist. In ihrem Licht erscheinen Tintenschrift und Wege aus Licht, die sonst unsichtbar sind. Dunkle Stellen in früheren Regionen kann man jetzt ausleuchten.', thread: 'An zwei Eisenringen (E) ziehst du dich am Faden hinüber, auch in früheren Regionen. Im Flurlabyrinth zeigt er, wo schon jemand durchgegangen ist, und F zieht dich am eigenen Faden zurück zum Eingang. Tab wählt das Werkzeug.' };
     if (id === 'fork') this.save.data.toolSel = 'fork';
     if (id === 'stamp') { this.save.data.toolSel = 'stamp'; this.save.data.ink = this.stamps.max(); }
+    if (id === 'thread') this.save.data.toolSel = 'thread';
     this.toast(`Werkzeug: ${names[id] || id}`, info[id] || '', 7);
     this.persist();
   }
   // Werkzeuge, die man mit F benutzt; Tab schaltet weiter
-  fTools() { return ['scope', 'fork', 'stamp'].filter(t => this.save.data.tools[t]); }
+  fTools() { return ['scope', 'fork', 'stamp', 'thread'].filter(t => this.save.data.tools[t]); }
   currentTool() { const l = this.fTools(); const s = this.save.data.toolSel; return l.includes(s) ? s : l[0] || null; }
-  toolLabel() { const t = this.currentTool(); return t ? t === 'stamp' ? `✦ Stempelsatz <span class="ink">${this.stamps.dots()}</span>` : { scope: '◎ Messfernrohr', fork: '♪ Stimmgabel' }[t] : ''; }
+  toolLabel() { const t = this.currentTool(); return t ? t === 'stamp' ? `✦ Stempelsatz <span class="ink">${this.stamps.dots()}</span>` : { scope: '◎ Messfernrohr', fork: '♪ Stimmgabel', thread: '∞ Ariadnefaden' }[t] : ''; }
   nextTool() {
     const l = this.fTools(); if (l.length < 2) return;
     this.save.data.toolSel = l[(l.indexOf(this.currentTool()) + 1) % l.length];
@@ -732,6 +791,7 @@ export class Game {
     if (!this.save.data.tools.scope) { this.toast('Noch kein Werkzeug.', 'Das erste Werkzeug bekommst du in den Wäscheleinen-Weiden.'); return; }
     if (this.currentTool() === 'fork') return this.useFork();
     if (this.currentTool() === 'stamp') return this.stamps.use();
+    if (this.currentTool() === 'thread') return this.useThread();
     this.carto.startSurvey(this.region, { id: '_frei', name: 'Messfernrohr', x: this.player.position.x, z: this.player.position.z, eye: this.player.headPos, radius: 0, landmarks: [] }, true);
   }
 
@@ -817,6 +877,7 @@ export class Game {
     if (pend.includes('r1') && !this.save.data.shardsPlaced.r2) setTimeout(() => this.toast('Der Fährmann kennt einen neuen Weg.', 'Am Steg wartet er: Die Hafenstadt bei Ebbe ist jetzt erreichbar.', 7), 7500);
     else if (pend.includes('r2') && !this.save.data.shardsPlaced.r3) setTimeout(() => this.toast('Der Fährmann kennt einen neuen Weg.', 'Am Steg wartet er: Der Tanzwald ist jetzt erreichbar. Man hört von dort eine Spieluhr.', 7), 7500);
     else if (pend.includes('r3') && !this.save.data.shardsPlaced.r4) setTimeout(() => this.toast('Der Fährmann kennt einen neuen Weg.', 'Am Steg wartet er: Die Papierwüste ist jetzt erreichbar. Von dort weht Papier herüber.', 7), 7500);
+    else if ((pend.includes('r5') || pend.includes('r6')) && this.save.data.shardsPlaced.r5 && this.save.data.shardsPlaced.r6 && !this.save.data.shardsPlaced.r7) setTimeout(() => this.toast('Der Fährmann kennt einen neuen Weg.', 'Am Steg wartet Henrik: Das Wartezimmer ist jetzt erreichbar. Von dort hört man Uhren ticken, die keine Zeiger haben.', 7), 7500);
     else if (pend.includes('r5') && !this.save.data.shardsPlaced.r6) setTimeout(() => this.toast('Der Fährmann kennt einen neuen Weg.', 'Am Steg wartet er, aber er schaut nicht hin: Die Sturmnacht ist jetzt erreichbar. Von dort hört man Donner.', 7), 7500);
     else if (pend.includes('r4') && !this.save.data.shardsPlaced.r5) setTimeout(() => this.toast('Der Fährmann kennt einen neuen Weg.', 'Am Steg wartet er: Das Haus am Deich ist jetzt erreichbar. Von dort hört man ein Klavier, mal hell, mal dunkel.', 7), 7500);
     this.persist();
@@ -895,6 +956,13 @@ export class Game {
       (R.save.secretsOpened ||= {})[sec.id] = true; R.save.secretsSeen[sec.id] = true;
       this.save.data.sand += 10; this.audio.play('shard');
       this.toast(sec.name, `${LANTERN_SECRETS[sec.id] || 'Im Laternenlicht zeigt sich, was im Dunkeln lag.'} Schlafsand +10`, 8);
+      this.persist(); return;
+    }
+    if (sec.tool === 'thread' && this.save.data.tools.thread) {
+      if (this.player.ghost) { this.toast(sec.name, 'Durchsichtig kann man keinen Faden festmachen.', 4); return; }
+      (R.save.secretsOpened ||= {})[sec.id] = true; R.save.secretsSeen[sec.id] = true;
+      this.save.data.sand += 10; this.audio.play('whoosh');
+      this.toast(sec.name, `${THREAD_SECRETS[sec.id] || 'Der Faden spannt sich, und du ziehst dich hinüber.'} Schlafsand +10`, 8);
       this.persist(); return;
     }
     if (sec.tool === 'sail' && this.save.data.tools.sail) { R.save.secretsSeen[sec.id] = true; this.toast(sec.name, `${sec.text} Mit dem Kartensegel: Hier abspringen und die Leertaste halten.`, 7); this.audio.play('paper'); return; }

@@ -757,5 +757,149 @@ export const DIALOGUES = {
     q.start('r6_lady');
     npc.follow = true; npc.trail = [];
   },
+
+  // ================================================================ Region 7: Das Wartezimmer
+  async faehrmann_r7_arrive(d, g) {
+    await d.say('Henrik', '(Er hat die Kapuze nicht mehr auf. Die Mütze sitzt schief, die Laterne am Stab brennt ruhig.)', { voice: 'low' });
+    await d.say('Henrik', 'Das Wartezimmer. Hier sitzt sie jetzt. Ich war nie drin. Ich fahre nur bis zum Steg und warte draußen.', { voice: 'low' });
+    const c = await d.choose(['Wer sitzt hier?', 'Warum gehst du nicht rein?', 'Was ist das für ein Ort?']);
+    if (c === 0) await d.say('Henrik', 'Ilse. Sie wartet. Sie weiß nur nicht mehr, worauf.', { voice: 'low' });
+    if (c === 1) await d.say('Henrik', 'Wer drinnen seinen Namen vergisst, wird durchsichtig. Ich habe meinen gerade erst wiedergefunden. Den gebe ich nicht so schnell her.', { voice: 'low' });
+    if (c === 2) await d.say('Henrik', 'Ein Bahnhof, ein Strand und ein Flur, alles auf einmal. Die Uhren haben keine Zeiger. Du wirst sehen.', { voice: 'low' });
+    g.quests.start('r7_main', true);
+  },
+  async strickerin(d, g, R) {
+    const q = g.quests, S = R.save;
+    if (q.at('r7_main', 'arrive') || (q.at('r7_main', 'ball') && !S.ball)) {
+      if (q.at('r7_main', 'arrive')) {
+        await d.say('Strickerin', '(Eine Frau mit grauem Dutt und drei Paar Stricknadeln. Sie strickt einen Schal, der schon bis zum Gleis reicht.)', { voice: 'mid' });
+        await d.say('Strickerin', 'Ach, Kind, gut, dass Sie kommen. Mein Knäuel ist weggerollt. In die Gepäckaufbewahrung, da drüben hinter der Lok. Die ist zu, und die Wände sind aus Glas.', { voice: 'mid' });
+        const c = await d.choose(['Wie komme ich da rein?', 'Was stricken Sie?', 'Wer ist die Frau auf der Bank?']);
+        if (c === 0) await d.say('Strickerin', 'Im Dampf von der Lok wird man durchsichtig. Dann geht man durch Glas wie durch Luft. Nur greifen kann man nichts. Dafür gibt es die Namenskarten. Eine Karte, und man ist wieder wer.', { voice: 'mid' });
+        if (c === 1) await d.say('Strickerin', 'Einen Faden, der nach Hause führt. Mehr stricke ich nicht. Aber der wird lang.', { voice: 'mid' });
+        if (c === 2) await d.say('Strickerin', 'Die sitzt schon so lange hier, dass man sie kaum noch sieht. Sie hat ihren Namen verlegt. Buchstabe für Buchstabe.', { voice: 'mid' });
+        q.set('r7_main', 'ball', true);
+        return;
+      }
+      await d.say('Strickerin', 'Hinter der Lok, in der Gepäckaufbewahrung. Erst in den Dampf, dann durch die Scheibe, dann eine Namenskarte. Sonst rutscht Ihnen das Knäuel durch die Finger.', { voice: 'mid' });
+      return;
+    }
+    if (q.at('r7_main', 'ball') && S.ball) {
+      await d.say('Strickerin', 'Da ist es ja. Danke, Kind.', { voice: 'mid' });
+      await d.say('Strickerin', '(Sie bricht den roten Faden vom Knäuel ab, ein Ende wickelt sie Ihnen ums Handgelenk.) Den nehmen Sie mit. Das ist ein Ariadnefaden. In den Fluren hier verläuft man sich, die wiederholen sich. Mit dem Faden sehen Sie, wo schon einmal jemand durchgegangen ist.', { voice: 'mid' });
+      await d.say('Strickerin', 'Und wo zwei Ringe sind, machen Sie ihn fest und ziehen sich hinüber. Auch auf den anderen Inseln.', { voice: 'mid' });
+      g.giveTool('thread');
+      q.set('r7_main', 'letters', true);
+      g.persist();
+      return;
+    }
+    const c = await d.choose(['Wie geht es dem Schal?', 'Kennen Sie Henrik?', 'Danke für den Faden.']);
+    if (c === 0) await d.say('Strickerin', 'Er reicht jetzt bis zum Meer. Wenn er drüben ankommt, höre ich auf.', { voice: 'mid' });
+    if (c === 1) await d.say('Strickerin', 'Der Leuchtturmmann? Für den habe ich mal einen Pullover gestrickt. Mit Zopfmuster. Den hat er in der Nacht angehabt, als um zwei Uhr siebzehn der Funk abriss.', { voice: 'mid' });
+    if (c === 2) await d.say('Strickerin', 'Ziehen Sie nicht zu fest. Ein Faden, der reißt, ist schwer wieder anzuknoten.', { voice: 'mid' });
+  },
+  async dame_r7(d, g, R, npc) {
+    const q = g.quests, n = Object.keys(R.save.glyphs).length;
+    if (q.at('r7_main', 'arrive') || q.at('r7_main', 'ball')) {
+      await d.say('Alte Dame', '(Sie ist so blass, dass man die Bank durch sie hindurch sieht.) Ist das hier der Hafen? Ich warte auf jemanden. Ich weiß nur gerade nicht mehr, auf wen. Und wie ich heiße, weiß ich auch nicht.', { voice: 'high' });
+      return;
+    }
+    if (q.at('r7_main', 'letters')) {
+      const have = ['I', 'L', 'S', 'E'].filter(k => R.save.glyphs[k]).join(' ');
+      await d.say('Alte Dame', n ? `Sie haben schon etwas gefunden. ${have}. Das klingt vertraut. Wie ein Lied, von dem man nur den Anfang weiß.` : 'Mein Name. Er war kurz. Vier Buchstaben, glaube ich. Einer hing ganz oben, einer lag in einem langen Flur, einer beim Essen, einer im Garten.', { voice: 'high' });
+      return;
+    }
+    if (q.reached('r7_main', 'memory') && !q.done('r7_main')) { await d.say('Ilse', 'Die Frau war nett. Sie hat Blumen gebracht. Ich glaube, sie war traurig. Wissen Sie, warum?', { voice: 'high' }); return; }
+    await d.say('Ilse', 'Ilse. Ich heiße Ilse. Hartwig. Ich habe Karten gemacht. Von Häfen. Und Sie? Sie haben einen Kompass im Gesicht. Wie praktisch.', { voice: 'high' });
+  },
+  async brandt(d, g, R) {
+    const q = g.quests, S = R.save;
+    if (q.done('r7_ticket')) { await d.say('Herr Brandt', 'Neunzehn Uhr zweiundsechzig. Ich weiß, die Uhr hat keine zweiundsechzig. Deshalb warte ich ja.', { voice: 'low' }); return; }
+    if (q.active('r7_ticket') && S.ticket) {
+      await d.say('Herr Brandt', 'Meine Fahrkarte! Hin und zurück, zweite Klasse, Gleis 3. Dann ist ja alles in Ordnung.', { voice: 'low' });
+      q.finish('r7_ticket', true); g.save.data.sand += 10;
+      g.toast(`Erledigt: ${q.def('r7_ticket').title}`, 'Schlafsand +10', 5); g.persist();
+      return;
+    }
+    if (q.active('r7_ticket')) { await d.say('Herr Brandt', 'Im Speisesaal, glaube ich. Ich habe dort zu Mittag gegessen, 1962. Die Suppe war gut.', { voice: 'low' }); return; }
+    await d.say('Herr Brandt', '(Ein Mann in Mantel und Hut, den Koffer zwischen den Füßen. Der Hut ist sehr gerade.) Walter Brandt. Ich warte auf meinen Zug. Seit 1962. Neunzehn Uhr zweiundsechzig, Gleis 3.', { voice: 'low' });
+    const c = await d.choose(['Neunzehn Uhr zweiundsechzig gibt es nicht.', 'Wohin fahren Sie?', 'Kann ich helfen?']);
+    if (c === 0) await d.say('Herr Brandt', 'Eben. Deshalb ist der Zug auch nie zu spät. Er kommt nur nicht.', { voice: 'low' });
+    if (c === 1) await d.say('Herr Brandt', 'Nach Hause. Ich wüsste gern, wo das ist. Auf der Fahrkarte steht es. Aber die habe ich verloren.', { voice: 'low' });
+    if (c === 2) await d.say('Herr Brandt', 'Meine Fahrkarte. Beim Essen verloren, im Speisesaal. Ohne Fahrkarte darf man nicht einsteigen, selbst wenn der Zug kommt.', { voice: 'low' });
+    q.start('r7_ticket');
+  },
+  async uhr(d, g, R) {
+    const q = g.quests, S = R.save;
+    if (q.active('r7_pendel') && S.pendel) {
+      await d.say('Uhr ohne Zeiger', 'Mein Pendel! Tick. Tack. Hören Sie das? So klingt es, wenn Zeit vergeht. Ich hatte es fast vergessen.', { voice: 'mid' });
+      q.finish('r7_pendel', true); g.save.data.sand += 8;
+      g.toast(`Erledigt: ${q.def('r7_pendel').title}`, 'Schlafsand +8', 5); g.persist();
+      return;
+    }
+    await d.say('Uhr ohne Zeiger', '(Eine Standuhr mit leerem Zifferblatt. Sie spricht, wenn man nah genug steht.) Ich habe keine Zeiger. Ich zeige trotzdem. Nur nicht auf Zahlen, sondern auf Menschen.', { voice: 'mid' });
+    const c = await d.choose(['Welche Zeit hat die alte Dame?', 'Wo sind Ihre Zeiger?', 'Fehlt Ihnen etwas?']);
+    if (c === 0) await d.say('Uhr ohne Zeiger', 'Zwei Uhr einunddreißig. In einer Sturmnacht hat sie da ein Licht angemacht. Vierzehn Minuten nach ihm. Seitdem ist das ihre Zeit.', { voice: 'mid' });
+    if (c === 1) await d.say('Uhr ohne Zeiger', 'Weggegeben. Hier will keiner wissen, wie spät es ist. Es ist immer gleich spät.', { voice: 'mid' });
+    if (c === 2 || !q.active('r7_pendel') && !q.done('r7_pendel')) {
+      if (!q.active('r7_pendel') && !q.done('r7_pendel')) {
+        await d.say('Uhr ohne Zeiger', 'Mein Pendel. Jemand hat es in den Garten getragen und an eine Wäscheleine gehängt, als Gewicht. Ohne Pendel weiß ich nicht einmal, dass Zeit vergeht.', { voice: 'mid' });
+        q.start('r7_pendel');
+      }
+    }
+  },
+  async pflegerin(d, g, R) {
+    await d.say('Pflegerin', '(Eine Frau aus Licht, man kann nicht genau sagen, wo sie aufhört.) Hier ist nur für Personal. Wer sichtbar ist, muss draußen warten.', { voice: 'high' });
+    const c = await d.choose(['Wann kommt Besuch?', 'Und wer nicht sichtbar ist?', 'Wer sind Sie?']);
+    if (c === 0) await d.say('Pflegerin', 'Für Frau Hartwig? Sonntags um vier. Sechzehn Uhr, pünktlich. Die Tochter. Sie bringt Kuchen und sagt jedes Mal ihren Namen, gleich an der Tür.', { voice: 'high' });
+    if (c === 1) await d.say('Pflegerin', 'Die sehe ich ja nicht. Ich kann niemanden aufhalten, den ich nicht sehe.', { voice: 'high' });
+    if (c === 2) await d.say('Pflegerin', 'Ich mache das Licht morgens an und abends aus. Dazwischen bin ich da. Mehr muss man über mich nicht wissen.', { voice: 'high' });
+  },
+  async kellner(d, g, R, npc) {
+    const q = g.quests;
+    if (q.done('r7_waiter')) { await d.say('Kellner', '(Er verbeugt sich, ein kleines Rascheln.) Der Herr wünscht? Wir hätten Luft. Mit oder ohne Zucker.', { voice: 'mid' }); return; }
+    if (q.active('r7_waiter')) { await d.say('Kellner', 'Nicht so schnell, bitte. Ich bin nur aus Papier.', { voice: 'mid' }); return; }
+    await d.say('Kellner', '(Ein Kellner aus schwarzem Scherenschnitt. Er flattert ein wenig, als wäre ihm kalt.) Verzeihung. Der Wind hat mich hergetragen. Ich müsste eigentlich servieren. Im Speisesaal.', { voice: 'mid' });
+    await d.say('Kellner', 'Würden Sie vorausgehen? Ich folge. Ich bin sehr leicht, das ist mein Problem.', { voice: 'mid' });
+    q.start('r7_waiter');
+    npc.follow = true; npc.trail = [];
+  },
+  async scherenschnitt(d, g, R, npc) {
+    const lines = ['(Ein Herr aus Papier hebt die Tasse.) Sie ist leer. Aber sie war voll, als ich mich hingesetzt habe. 1958.', '(Eine Dame aus Papier.) Hier gibt es jeden Tag dasselbe. Das ist das Schöne. Man muss sich nichts merken.', '(Ein Kind aus Papier.) Wenn ich mich zur Seite drehe, sieht man mich nicht. Guck! … Siehst du?'];
+    await d.say('Gast', lines[(npc.def?.i || 0) % lines.length], { voice: 'mid' });
+  },
+  async anke_r7(d, g, R) {
+    const q = g.quests;
+    if (!q.at('r7_main', 'visit')) {
+      await d.say('Anke', q.reached('r7_main', 'memory') ? 'Ich komme nächsten Sonntag wieder. Um vier. Ich sage ihr dann wieder meinen Namen. Gleich an der Tür.' : 'Ich bin gleich wieder da.', { voice: 'mid' });
+      return;
+    }
+    await d.say('Anke', '(Eine Frau um die vierzig, im Regenmantel, mit Blumen und einer Kuchenschachtel. Sie hat Ilses Augen.) Hallo, Mama. Ich bin es.', { voice: 'mid' });
+    await d.say('Ilse', 'Ach, wie nett. Sind Sie die Neue von der Station? Die Blumen sind schön. Stellen Sie die ruhig ins Wasser.', { voice: 'high' });
+    await d.say('Anke', '(Sie lächelt. Es dauert einen Moment.) Ja. Ich stelle sie ins Wasser.', { voice: 'mid' });
+    const a = await d.choose(['Sie ist Ihre Tochter, Ilse.', '(Nichts sagen.)', 'Anke, alles in Ordnung?']);
+    if (a === 0) await d.say('Ilse', 'Eine Tochter? Ich? Wie schön. Die hätte ich gern kennengelernt.', { voice: 'high' });
+    if (a === 1) await d.say('', '(Anke schneidet den Kuchen. Zwei Stücke. Ilse isst ihres mit der Gabel verkehrt herum und lacht darüber.)', { voice: 'low' });
+    if (a === 2) await d.say('Anke', 'Nein. Aber so ist es eben jetzt. Sie ist trotzdem meine Mutter. Auch wenn sie es nicht weiß.', { voice: 'mid' });
+    if (!R.eraserIn) R.eraserEnters();
+    await d.say('Radiererin', '(Das Mädchen im gelben Regenmantel sitzt plötzlich auf der Rückenlehne der Bank.) Das hier war der Tag, an dem sie es zum ersten Mal nicht wusste. Den kann ich wegmachen. Dann hat es ihn nie gegeben. Für sie.', { voice: 'high' });
+    await d.say('', `(${g.decisionScene('r7')})`, { voice: 'low' });
+    await d.say('', 'Diese Entscheidung verändert das Ende der Geschichte. Beide Wege sind gleich viel wert.', { voice: 'low' });
+    const c = await d.choose(['Behalten. Auch dieser Tag gehört zu ihr.', 'Loslassen. Radier ihn aus.']);
+    if (c === 0) {
+      await d.say('Anke', 'Ich komme nächsten Sonntag wieder. Um vier. Ich sage ihr dann wieder meinen Namen.', { voice: 'mid' });
+      g.decide('r7', 'keep');
+    } else {
+      await d.say('Radiererin', 'Halt still. Das geht schnell. Bei ihr ist schon so viel weg, da fällt einer mehr nicht auf.', { voice: 'high' });
+      g.decide('r7', 'release');
+      await d.say('Anke', 'Komisch. Ich wollte gerade etwas sagen. Ach, egal. Bis Sonntag, Mama.', { voice: 'mid' });
+    }
+    await d.say('', '(Auf der Bank neben Ilse liegt jetzt ein Blatt Papier. Eine Kinderzeichnung.)', { voice: 'low' });
+    q.set('r7_main', 'memory', true);
+  },
+  async radiererin_r7(d, g) {
+    const S = g.save.data;
+    await d.say('Radiererin', S.decisions.r7 === 'release' ? 'Jetzt ist nur noch eins übrig. Unten. Auf der Rückseite von allem. Da komme ich her.' : 'Du behältst auch die schlimmen Tage. Dann bist du bald so schwer wie die Karte. Komm mich unten besuchen, auf der Rückseite.', { voice: 'high' });
+  },
 };
 function DECISIONS_TEXT(g, id) { return g.decisionScene(id); }
