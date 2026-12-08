@@ -51,7 +51,7 @@ export class Debug {
     this.el.innerHTML = `<b>Debug</b> · ${R ? R.name : ''}
       <h4>Tageszeit</h4><label><input type="range" id="dbHour" min="0" max="24" step="0.05" value="${g.hour}"> <span id="dbHourV">${g.clockText()}</span></label>
       <label>Tempo <input type="range" id="dbSpeed" min="0" max="200" step="1" value="${g.timeScale}"></label>
-      <h4>Region</h4><button data-r="hub">Leuchtturm-Insel</button><button data-r="r1">Wäscheleinen-Weiden</button><button data-r="r2">Hafenstadt</button><button data-r="r3">Tanzwald</button><button data-r="r4">Papierwüste</button><button data-r="r5">Haus am Deich</button><button data-r="r6">Sturmnacht</button><button data-r="r7">Wartezimmer</button>
+      <h4>Region</h4><button data-r="hub">Leuchtturm-Insel</button><button data-r="r1">Wäscheleinen-Weiden</button><button data-r="r2">Hafenstadt</button><button data-r="r3">Tanzwald</button><button data-r="r4">Papierwüste</button><button data-r="r5">Haus am Deich</button><button data-r="r6">Sturmnacht</button><button data-r="r7">Wartezimmer</button><button data-r="r8">Unterseite</button>
       <h4>Teleport</h4>${places.map((p, i) => `<button data-tp="${i}">${p[0]}</button>`).join('')}
       <h4>Qualität</h4>${PRESET_ORDER.map(k => `<button data-q="${k}">${PRESETS[k].label}</button>`).join('')}
       <h4>Figur</h4><button data-a="noclip">Flugmodus: ${g.player.noclip ? 'an' : 'aus'}</button><button data-a="stamina">Ausdauer voll</button>
@@ -63,6 +63,8 @@ export class Debug {
       ${R && R.id === 'r5' ? `<h4>Haus am Deich</h4><button data-a="sail">Kartensegel</button><button data-a="s_fruehling">Frühling</button><button data-a="s_sommer">Sommer</button><button data-a="s_herbst">Herbst</button><button data-a="s_winter">Winter</button><button data-a="ingr">Alle Zutaten</button><button data-a="toAttic">Auf den First</button><button data-a="toKitchen">In die Küche</button>` : ''}
       ${R && R.id === 'r6' ? `<h4>Sturmnacht</h4><button data-a="lantern">Laterne</button><button data-a="frags">Alle Wörter</button><button data-a="calm">Sturm still</button><button data-a="flash">Blitz jetzt</button><button data-a="toWreck">Zum Wrack</button><button data-a="toHallig">Zur Hallig</button><button data-a="toHut">In den Funkraum</button><button data-a="toGallery">Auf die Galerie</button><button data-a="toGrund">Zum Meeresgrund</button>` : ''}
       ${R && R.id === 'r7' ? `<h4>Wartezimmer</h4><button data-a="thread">Faden</button><button data-a="ghost">Durchsichtig</button><button data-a="solid">Fest</button><button data-a="glyphs">I L S E</button><button data-a="board7">Tafel richtig</button><button data-a="toMaze">Ins Labyrinth</button><button data-a="toSaal">In den Speisesaal</button><button data-a="toGarden">In den Garten</button><button data-a="toRidge">Aufs Dach</button>` : ''}
+      ${R && R.id === 'r8' ? `<h4>Unterseite</h4><button data-a="eraser">Radiergummi</button><button data-a="echoes">Alle Echos</button><button data-a="toShore">Zum Ufer</button><button data-a="toRanzen">In den Ranzen</button><button data-a="toEdge">Zur Papierkante</button><button data-a="talk8">Gespräch fertig</button>` : ''}
+      <h4>Finale</h4><button data-a="all8">Alles für das Finale</button><button data-a="toLamp">Lampenraum</button><button data-a="endL">Ende Licht</button><button data-a="endF">Ende Flut</button><button data-a="endK">Ende Karte</button><button data-a="hotel">Hotel</button>
       <h4>Insel</h4><button data-a="sand">Schlafsand +100</button><button data-a="allUpg">Alle Ausbauten</button>
       <h4>Spielstand</h4><button data-a="save">Speichern</button><button data-a="wipe">Stand löschen</button>
       <h4>Ansicht</h4><button data-a="hud">HUD an/aus</button>`;
@@ -127,6 +129,24 @@ export class Debug {
         if (a === 'toGarden') g.player.place(44, 60, Math.PI / 2);
         if (a === 'toRidge') g.teleport(20, -10, 0, '', R.ridgeY + 0.05);
       }
+      if (R?.id === 'r8') {
+        if (a === 'eraser') { S.tools.eraser = true; S.toolSel = 'eraser'; }
+        if (a === 'echoes') { for (const k of [0, 1, 2]) R.save.echoes[k] = true; if (g.quests.at('r8_main', 'echoes')) g.quests.set('r8_main', 'ufer', true); }
+        if (a === 'toShore') g.player.place(-88, 2, -Math.PI / 2);
+        if (a === 'toRanzen') g.teleport(0, -54, Math.PI, '', R.ranzen.y + 0.05);
+        if (a === 'toEdge') g.player.place(108, 30, Math.PI / 2);
+        if (a === 'talk8') { S.flags.r8talk = true; S.flags.r8topics = { henrik: true, anke: true, karte: true, ende: true }; }
+      }
+      if (a === 'all8') {
+        for (const r of ['r1', 'r2', 'r3', 'r4', 'r5', 'r6', 'r7', 'r8']) { S.shards[r] = S.shardsPlaced[r] = S.memories[r] = S.memoriesPlaced[r] = S.traces[r] = S.known[r] = true; }
+        for (const r of ['r2', 'r5', 'r6', 'r7']) S.decisions[r] ||= 'keep';
+        S.flags.r8talk = true; S.tools.eraser = true; S.horn = true;
+      }
+      if (a === 'toLamp') g.finale.ascend();
+      if (a === 'endL') g.finale.start('licht');
+      if (a === 'endF') g.finale.start('flut');
+      if (a === 'endK') g.finale.start('karte');
+      if (a === 'hotel') { S.tools.eraser = true; for (const r of ['r1', 'r2', 'r3', 'r4', 'r5', 'r6', 'r7', 'r8']) S.traces[r] = true; g.finale.inkStain(); }
       if (a === 'sand') S.sand += 100;
       if (a === 'allUpg') for (const id of ['lanterns', 'rake', 'inkwell', 'resonator', 'boatyard', 'lens', 'dovecote', 'cabinet', 'cistern', 'greenhouse', 'chimes', 'signal']) { S.upgrades[id] = true; if (R?.buildUpgrade) R.buildUpgrade(id, false); }
       if (a === 'save') g.persist();

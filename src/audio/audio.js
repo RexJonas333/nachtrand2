@@ -251,7 +251,33 @@ export class Audio {
       if (t > (this.nextTick7 || 0)) { this.tone({ f: (this.tock = !this.tock) ? 1760 : 1480, type: 'triangle', dur: 0.04, gain: 0.012, bus: 'ambience' }); this.nextTick7 = t + 1; }
       if (t > (this.nextPiano7 || 0)) { const m = [64, 67, 71, 72, 69, 67][(this.p7 = ((this.p7 || 0) + 1)) % 6]; this.tone({ f: 440 * Math.pow(2, (m - 69) / 12), dur: 3.5, gain: 0.03, bus: 'music', rev: 1 }); if (this.p7 % 3 === 0) this.tone({ f: 440 * Math.pow(2, (m - 81) / 12), dur: 4, gain: 0.025, bus: 'music', rev: 1, delay: 0.4 }); this.nextPiano7 = t + 6 + this.r() * 5; }
     }
-    const quiet = this.theme === 'r6' || this.theme === 'r6calm' || this.theme === 'r7';
+    // Region 8: Soloklavier mit den Motiven aller Regionen, dazwischen Bleistiftkratzen
+    if (this.theme === 'r8') {
+      if (t > (this.nextPiano8 || 0)) {
+        const MOT = [[69, 71, 72, 74], [50, 53, 55, 57], [74, 77, 81, 79], [74, 77, 79, 81], [64, 66, 68, 71], [62, 65, 69, 65], [64, 67, 71, 72], [72, 71, 69, 67]];
+        const k = (this.p8 = (this.p8 || 0) + 1), mot = MOT[Math.floor(k / 4) % 8], m = mot[k % 4] + (mot[0] < 60 ? 12 : 0);
+        this.tone({ f: 440 * Math.pow(2, (m - 69) / 12), type: 'triangle', dur: 2.6, gain: 0.04, bus: 'music', rev: 1 });
+        if (k % 4 === 0) this.tone({ f: 440 * Math.pow(2, (m - 81) / 12), type: 'sine', dur: 3.2, gain: 0.035, bus: 'music', rev: 1 });
+        this.nextPiano8 = t + (k % 4 === 3 ? 3.4 + this.r() * 2 : 0.85);
+      }
+      if (t > (this.nextScratch || 0)) { for (let i = 0; i < 3; i++) this.burst({ type: 'highpass', f: 3200 + this.r() * 1500, dur: 0.14, gain: 0.012, delay: i * 0.18, attack: 0.03, bus: 'ambience' }); this.nextScratch = t + 5 + this.r() * 7; }
+    }
+    // Lampenraum: ein einzelner warmer Akkord, sehr langsam
+    if (this.theme === 'lampe' && t > (this.nextLamp || 0)) { [50, 57, 62, 66].forEach((m, i) => this.tone({ f: 440 * Math.pow(2, (m - 69) / 12), dur: 9, gain: i ? 0.018 : 0.028, attack: 3, bus: 'music', rev: 1 })); this.nextLamp = t + 8; }
+    // Echte Welt: keine Musik. Uhr, Vögel vor dem Fenster, ab und zu ein Auto in der Ferne.
+    if (this.theme === 'welt') {
+      if (t > (this.nextTickW || 0)) { this.tone({ f: (this.tockW = !this.tockW) ? 2100 : 1900, type: 'square', dur: 0.015, gain: 0.006, bus: 'ambience' }); this.nextTickW = t + 1; }
+      if (t > (this.nextBirdW || 0)) { const f = 2600 + this.r() * 1400; for (let i = 0; i < 2 + this.r() * 5; i++) this.tone({ f: f * (1 + (this.r() - 0.5) * 0.25), dur: 0.07, gain: 0.018, delay: i * 0.11, slide: 1.25, bus: 'ambience' }); this.nextBirdW = t + 1.5 + this.r() * 4; }
+      if (t > (this.nextCar || 0)) { this.burst({ type: 'lowpass', f: 300, dur: 3, gain: 0.01, attack: 1.4, bus: 'ambience' }); this.nextCar = t + 25 + this.r() * 30; }
+    }
+    // Versunkenes Hotel: gedämpft, Blasen, eine Spieluhr unter Wasser
+    if (this.theme === 'hotel' && t > (this.nextHotel || 0)) {
+      const m = [67, 71, 74, 79, 78, 74, 71, 72][(this.ph = (this.ph || 0) + 1) % 8];
+      this.tone({ f: 440 * Math.pow(2, (m - 69) / 12), type: 'sine', dur: 2.2, gain: 0.03, bus: 'music', rev: 1, detune: 12 });
+      if (this.r() < 0.4) this.burst({ type: 'bandpass', f: 600 + this.r() * 900, q: 6, dur: 0.06, gain: 0.02, bus: 'ambience' });
+      this.nextHotel = t + 0.95;
+    }
+    const quiet = this.theme === 'r6' || this.theme === 'r6calm' || this.theme === 'r7' || this.theme === 'r8' || this.theme === 'lampe' || this.theme === 'welt' || this.theme === 'hotel';
     if (this.theme !== 'r3' && !quiet && t > this.nextChord) {
       const chords = [[50, 57, 62, 65], [48, 55, 60, 64], [53, 57, 60, 65], [45, 52, 57, 60], [50, 53, 57, 64]];
       const ch = chords[this.chordIdx++ % chords.length];
@@ -269,7 +295,7 @@ export class Audio {
       this.nextBox = t + 0.8 + this.r() * 3;
     }
     // Vögel am Tag (im Wald mehr), Grillen in der Nacht
-    if (st.night < 0.3 && t > this.nextBird) {
+    if (st.night < 0.3 && !quiet && t > this.nextBird) {
       const f = 2200 + this.r() * 1600;
       for (let i = 0; i < 3 + this.r() * 4; i++) this.tone({ f: f * (1 + (this.r() - 0.5) * 0.2), dur: 0.08, gain: 0.02 + st.forest * 0.03, delay: i * 0.12, slide: 1.3, bus: 'ambience' });
       this.nextBird = t + 3 + this.r() * (8 - st.forest * 5);

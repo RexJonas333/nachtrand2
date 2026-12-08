@@ -395,3 +395,60 @@ HINTS.r7 = [
   { id: 'r7waiter', title: 'Der Kellner aus Papier', when: q => q.active('r7_waiter'),
     steps: ['Der Wind hat ihn in den Garten geweht.', 'Er folgt dir, aber er reißt bei Wind leicht. Geh nicht zu schnell.', 'Führ ihn vom Garten zur Tür des Speisesaals östlich der Halle.'] },
 ];
+
+// ================================================================ Region 8: Die Unterseite der Karte
+export const R8_FINDS = [
+  { id: 'r8f1', at: 'pier', shape: 'pin', name: 'Bleistiftspitze', text: 'Abgebrochen, sehr spitz. Mit ihr wurde die Küste gezeichnet, an der du gerade stehst.' },
+  { id: 'r8f2', at: 'crack', shape: 'paper', name: 'Papierschnipsel mit Küstenlinie', text: 'Er passt in keine der Karten, die du kennst. Vielleicht in eine, die es noch nicht gibt.' },
+  { id: 'r8f3', at: 'shadow', shape: 'marble', name: 'Graphitkugel', text: 'Schwer und weich zugleich. Sie färbt die Finger grau, die Gedanken nicht.' },
+  { id: 'r8f4', at: 'tower', shape: 'feather', name: 'Gezeichnete Feder', text: 'Mit drei Strichen. Sie fliegt trotzdem ein Stück, wenn man pustet.' },
+  { id: 'r8f5', at: 'islet', shape: 'shell', name: 'Muschel aus Bleistift', text: 'Innen schraffiert. Hält man sie ans Ohr, hört man jemanden radieren.' },
+  { id: 'r8f6', at: 'glass', shape: 'button', name: 'Knopf eines gelben Regenmantels', text: 'Gelb, das einzig Farbige weit und breit. Die Radiererin vermisst ihn nicht, sagt sie.' },
+  { id: 'r8f7', at: 'ledge', shape: 'drawing', name: 'Skizze einer Fähre', text: 'Ein Boot mit einer Laterne am Stab. Jemand hat das Licht dreimal nachgezogen.' },
+  { id: 'r8f8', at: 'shore', shape: 'ribbon', name: 'Haarband, verblasst', text: 'Es lag zwischen zwei Abdrücken. Einmal war es rot. Jetzt erinnert es sich nur noch daran.' },
+  { id: 'r8f9', at: 'plateau', shape: 'spoon', name: 'Anspitzer-Späne', text: 'Eine Locke aus Holz mit einem schwarzen Rand. Sie riecht nach erstem Schultag.' },
+  { id: 'r8f10', at: 'edge', shape: 'tag', name: 'Seitenzahl', text: 'Eine einzelne Zahl, von der Papierkante abgerissen: 8. Dahinter kommt keine Seite mehr.' },
+  { id: 'r8f11', at: 'grey', shape: 'key', name: 'Schlüssel zur Kartenschublade', text: 'Er lag unter einem grauen Fleck. Die Schublade gehört zu einem Tisch ganz oben im Leuchtturm.' },
+  { id: 'r8f12', at: 'beach', shape: 'cup', name: 'Kakaobecher mit Namen', text: '„Ilse“, in Kinderschrift. Der Kakao ist kalt, die Haut obenauf ist gezeichnet.' },
+];
+LETTERS.r8l1 = { region: 'r8', title: 'Brief an die Kleine (1941)', text: 'Liebe Ilse, zum ersten Schultag bekommst du von mir einen Radiergummi. Er ist für Fehler, nicht für alles. Wenn du etwas falsch gezeichnet hast, darfst du es wegmachen. Wenn du etwas richtig gezeichnet hast, das nur wehtut, lass es lieber stehen. Dein Vater.' };
+LETTERS.r8l2 = { region: 'r8', title: 'Der letzte Brief von Henrik', text: 'Ilse, ich habe dir siebzehn Briefe geschrieben und nie einen abgeschickt, weil du ja immer da warst. Dieser ist der letzte. Ich schreibe ihn auf die Rückseite einer deiner Karten, weil das Papier hier so gut ist. Wenn du ihn findest, dreh die Karte wieder um. Vorne ist alles, was wir hatten. H.' };
+MEMORIES.r8 = { title: 'Der erste Radiergummi', text: 'Ein Klassenzimmer in Husum, August 1941. Ein Mädchen im gelben Regenmantel zeichnet die Küste ab, die an der Tafel hängt. Sie macht die Halbinsel zu lang und radiert so fest, dass ein Loch ins Papier kommt. Die Lehrerin sieht es und sagt: „Eine Karte darf sich irren. Sie muss nur merken, wo.“ Ilse Brandt, 6 Jahre.' };
+TRACES.r8 = { name: 'Portiersglocke aus Papier', text: 'Klein, gefaltet, mit einem Stempel: „Hotel Nachtrand, bitte läuten“. Wenn man sie drückt, klingelt sie leise, irgendwo unter dem Meer.' };
+export const ERASER_SECRETS = {
+  scheune: 'Die graue Scheune wird blass und dann zu Luft. Wo sie stand, liegt ein Kinderfahrrad mit einem Korb voller Buntstifte.',
+  klecks: 'Der Klecks geht ab wie Bleistift. Dahinter ist die Wand hohl, und in der Höhlung steckt ein gerollter Zirkel, ganz neu.',
+  grauer_giebel: 'Der graue Fleck verschwindet. Im Giebel sitzt ein Schwalbennest aus Zeitungspapier, und darin liegt ein Ehering, ein bisschen zu groß für einen Finger.',
+  grauer_stein: 'Du radierst den grauen Stein weg. Darunter liegt ein Kompass, dessen Nadel nicht nach Norden zeigt, sondern auf die Hallig.',
+  grauer_koffer: 'Der Koffer wird blass und verschwindet. Was darin war, bleibt liegen: ein Strickmuster für einen Pullover mit Zopfmuster.',
+  grauer_fahrplan: 'Unter dem grauen Fahrplan steht mit Bleistift: „Ilse, 2:31“. Sonst nichts.',
+  graue_mauer: 'Die Mauer verschwindet, der Flur dahinter auch. Übrig bleibt eine Türklinke, die warm ist.',
+};
+export const ENDINGS = {
+  licht: { title: 'Das Licht', choice: 'Das Licht anzünden (mit allen behaltenen Erinnerungen)', text: 'Du zündest die Lampe an. Jede behaltene Erinnerung ist ein Funke darin. Der Strahl legt sich über das Tintenmeer, und Henriks Fähre fährt auf ihm nach Hause.' },
+  flut: { title: 'Die Flut', choice: 'Die Karte der Flut geben', text: 'Du legst die Karte ins Wasser. Die Inseln lösen sich sanft vom Papier und treiben davon. Von unten leuchten sie, eine nach der anderen, bis sie hinter dem Horizont sind.' },
+  karte: { title: 'Die gemeinsame Karte', choice: 'Gemeinsam die letzte Insel zeichnen', text: 'Die alte Dame nimmt dir den Stift aus der Hand. Ihre Hand zittert, deine nicht. Zusammen zeichnet ihr eine kleine Insel, die noch auf keiner Karte war.' },
+};
+// Epilog: stilles Bild je Region
+export const EPILOG = {
+  r1: { img: 'docs/screenshots/r1-weizen.jpg', text: 'Die Wäscheleinen-Weiden. Die erste Karte hängt noch immer am Kühlschrank.' },
+  r2: { img: 'docs/screenshots/r2-markt.jpg', keep: 'Die Hafenstadt. Der Streit mit dem Vater bleibt auf der Karte. Der Koffer steht noch neben der Tür, aber die Tür ist offen.', release: 'Die Hafenstadt. Wo der Streit war, liegt jetzt ein blasser Abdruck. Er tut nicht mehr weh, aber er fehlt.' },
+  r3: { img: 'docs/screenshots/r3-kapelle.jpg', text: 'Der Tanzwald. Irgendwo tritt jemand jemandem auf den Fuß, und beide lachen.' },
+  r4: { img: 'docs/screenshots/r4-oase.jpg', text: 'Die Papierwüste. Die Insel, die es nicht gibt, steht noch immer auf der Seekarte.' },
+  r5: { img: 'docs/screenshots/r5-jahreszeiten.jpg', keep: 'Das Haus am Deich. Der leere Stuhl am Fenster bleibt stehen. Man darf ihn ansehen.', release: 'Das Haus am Deich. Am Fenster steht kein Stuhl mehr. Die Küche ist ein bisschen größer geworden.' },
+  r6: { img: 'docs/screenshots/r6-morgen.jpg', keep: 'Die Sturmnacht. Das Licht dreht sich bis zum Morgen. Die Nacht bleibt, und mit ihr, dass sie es geschafft hat.', release: 'Die Sturmnacht. Über der Hallig ist der Himmel still. Was in jener Nacht war, liegt jetzt auf der Unterseite.' },
+  r7: { img: 'docs/screenshots/r7-halle.jpg', keep: 'Das Wartezimmer. Anke kommt jeden Sonntag um vier und sagt ihren Namen, gleich an der Tür.', release: 'Das Wartezimmer. Ilse weiß nicht, dass sie ihre Tochter einmal nicht erkannt hat. Anke weiß es noch.' },
+  r8: { img: 'docs/screenshots/r8-skizze.jpg', text: 'Die Unterseite der Karte. Nichts ist verloren, nur woanders.' },
+};
+HINTS.r8 = [
+  { id: 'r8echo', title: 'Skizzen-Echos', when: q => q.at('r8_main', 'echoes'),
+    steps: ['Drei farbige Tupfer liegen in Echos früherer Regionen. Jeder zeichnet einen Abschnitt der Treppe zum Ranzen.', 'Ein Echo hinter dem Riss im Osten (Stempel und Laterne). Eins auf einer schwebenden Papierinsel im Westen (Segel und Faden). Eins hinter einer Glaswand im Süden (Nebel und Laken).', 'Osten: an der Druckstelle eine Brücke stempeln, im Graphitschatten die Laterne nutzen. Westen: auf den Krümelturm, zur Papierinsel gleiten, mit dem Faden zurück. Süden: im Nebel durchsichtig durch das Glas, Namenskarte, durch das Laken.'] },
+  { id: 'r8ufer', title: 'Das Ufer der Abdrücke', when: q => q.at('r8_main', 'ufer'),
+    steps: ['Oben am Ranzen hängt ein Zettel.', 'Die Radiererin ist am Ufer im Westen, bei den blassen Abdrücken der Inseln.', 'Geh an den Westrand des Papiers zu den Inselabdrücken und sprich mit der Radiererin.'] },
+  { id: 'r8talk', title: 'Im Ranzen', when: q => q.at('r8_main', 'talk'),
+    steps: ['Die Radiererin wartet in ihrem Schulranzen.', 'Der Ranzen steht oben auf dem Graphitgebirge, über die gezeichnete Treppe.', 'Sprich mit der Radiererin im Ranzen. Danach liegt ein grauer Fleck auf ihrem Pult: Radiergummi wählen (Tab) und F drücken.'] },
+  { id: 'r8stub', title: 'Der Bleistiftstummel', when: q => q.active('r8_stub'),
+    steps: ['Er braucht seinen Anspitzer.', 'Der liegt unter einem grauen Fleck im Südwesten.', 'Mit dem Radiergummi den grauen Block im Südwesten wegradieren, dann den Anspitzer zum Stummel bringen.'] },
+  { id: 'r8lady', title: 'Die alte Dame mit dem Stadtplan', when: q => q.active('r8_lady'),
+    steps: ['Sie sucht den Steg.', 'Sie folgt dir, wenn du nicht zu schnell gehst.', 'Führ sie vom Ufer im Westen zum Steg im Süden.'] },
+];

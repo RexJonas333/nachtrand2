@@ -1,7 +1,7 @@
 // Titelbild, Pausenmenü, Einstellungen, Steuerung, Tagebuch, Auswahlfenster und Fehlerbericht.
 import { VERSION, DEBUG } from '../core/config.js';
 import { PRESETS, PRESET_ORDER } from '../core/save.js';
-import { LETTERS, MEMORIES, TRACES, HINTS, R1_FINDS, R2_FINDS, R3_FINDS, R4_FINDS, R5_FINDS, R6_FINDS, R7_FINDS, BEACH_POOL, DECISIONS, SHEETS, UPGRADES } from '../data/texts.js';
+import { LETTERS, MEMORIES, TRACES, HINTS, R1_FINDS, R2_FINDS, R3_FINDS, R4_FINDS, R5_FINDS, R6_FINDS, R7_FINDS, R8_FINDS, ENDINGS, BEACH_POOL, DECISIONS, SHEETS, UPGRADES } from '../data/texts.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -171,8 +171,10 @@ export class Menus {
       if (dec.length) body += '<h3>Entscheidungen</h3>' + dec.map(([id, c]) => `<div class="entry"><i class="ic" style="background:${c === 'keep' ? '#b07a3a' : '#c8c8c8'}"></i><div><b>${esc(DECISIONS[id].title)}</b> <small>(${c === 'keep' ? 'behalten' : 'losgelassen'})</small><br>${esc(c === 'keep' ? DECISIONS[id].scene : 'Ausradiert. Wo die Erinnerung war, ist jetzt ein heller Fleck auf der Karte.')}</div></div>`).join('');
       const tr = Object.entries(TRACES).filter(([id]) => S.traces[id]);
       if (tr.length) body += '<h3>Nachtrand-Spuren</h3>' + tr.map(([, t]) => `<div class="entry"><i class="ic" style="background:#c89a52"></i><div><b>${esc(t.name)}</b><br>${esc(t.text)}</div></div>`).join('');
-      const CON = { r1: ['Die Wäscheklammer', 'Sechs Sterne über dem Leinenhügel.'], r2: ['Der Anker', 'Sieben Sterne über dem Hafen, sichtbar nur, wenn der Regen eine Lücke lässt.'], r3: ['Die Geige', 'Acht Sterne über dem Tanzwald. Der Bogen liegt quer über dem Mammutbaum.'], r4: ['Der Zirkel', 'Sieben Sterne über der Papierwüste. Eine Spitze steht immer still, die andere zieht den Kreis.'], r5: ['Die Kerze', 'Acht Sterne über dem Haus am Deich. Die Flamme flackert, auch wenn kein Wind geht.'], r6: ['Der Turm', 'Sieben Sterne über der Hallig. Im Sturm sieht man sie nur, wenn es blitzt.'], r7: ['Die Stricknadeln', 'Sieben Sterne an der Decke des Speisesaals. Zwei Nadeln über Kreuz und ein Knäuel.'] };
+      const CON = { r1: ['Die Wäscheklammer', 'Sechs Sterne über dem Leinenhügel.'], r2: ['Der Anker', 'Sieben Sterne über dem Hafen, sichtbar nur, wenn der Regen eine Lücke lässt.'], r3: ['Die Geige', 'Acht Sterne über dem Tanzwald. Der Bogen liegt quer über dem Mammutbaum.'], r4: ['Der Zirkel', 'Sieben Sterne über der Papierwüste. Eine Spitze steht immer still, die andere zieht den Kreis.'], r5: ['Die Kerze', 'Acht Sterne über dem Haus am Deich. Die Flamme flackert, auch wenn kein Wind geht.'], r6: ['Der Turm', 'Sieben Sterne über der Hallig. Im Sturm sieht man sie nur, wenn es blitzt.'], r7: ['Die Stricknadeln', 'Sieben Sterne an der Decke des Speisesaals. Zwei Nadeln über Kreuz und ein Knäuel.'] , r8: ['Der Radiergummi', 'Fünf Sterne im Skizzenhimmel über dem Graphitgebirge. Sie sind nur gezeichnet, aber sie leuchten.']};
       const got = Object.keys(CON).filter(k => S.constellations[k]);
+      const ends = Object.keys(S.endings || {});
+      if (ends.length) body += '<h3>Enden</h3>' + ends.map(k => `<div class="entry"><i class="ic" style="background:#f0d080"></i><div><b>${esc(ENDINGS[k].title)}</b><br>${esc(ENDINGS[k].text)}</div></div>`).join('');
       if (got.length) body += '<h3>Sternbilder</h3>' + got.map(k => `<div class="entry"><i class="ic" style="background:#6080c0"></i><div><b>${CON[k][0]}</b><br>${CON[k][1]}</div></div>`).join('');
     }
     if (tab === 'briefe') {
@@ -180,7 +182,7 @@ export class Menus {
     }
     if (tab === 'funde') {
       const R = g.region;
-      const rf = { r1: R1_FINDS, r2: R2_FINDS, r3: R3_FINDS, r4: R4_FINDS, r5: R5_FINDS, r6: R6_FINDS, r7: R7_FINDS }[R?.id] || [];
+      const rf = { r1: R1_FINDS, r2: R2_FINDS, r3: R3_FINDS, r4: R4_FINDS, r5: R5_FINDS, r6: R6_FINDS, r7: R7_FINDS, r8: R8_FINDS }[R?.id] || [];
       body = rf.length ? `<h3>${R.name}</h3>` + rf.map(f => g.save.region(R.id).finds[f.id] ? `<div class="entry"><i class="ic"></i><div><b>${esc(f.name)}</b><br>${esc(f.text)}</div></div>` : '<div class="entry unknown"><i class="ic"></i><div>Noch nicht gefunden.</div></div>').join('') : '';
       const beach = BEACH_POOL.filter(b => S.beachFound[b.id]);
       body += `<h3>Strandgut der Leuchtturm-Insel</h3>` + (beach.length ? beach.map(b => `<div class="entry"><i class="ic" style="background:#7fb6e0"></i><div><b>${esc(b.name)}</b><br>${esc(b.text)}</div></div>`).join('') : '<p class="hint">Jede Nacht spült das Meer etwas an.</p>');
@@ -210,7 +212,7 @@ export class Menus {
   showMapTable(tab = 'archipel') {
     const g = this.game, S = g.save.data;
     let body = '';
-    const RN = { hub: 'Leuchtturm-Insel', r1: 'Wäscheleinen-Weiden', r2: 'Hafenstadt bei Ebbe', r3: 'Tanzwald', r4: 'Papierwüste', r5: 'Haus am Deich', r6: 'Sturmnacht', r7: 'Wartezimmer' };
+    const RN = { hub: 'Leuchtturm-Insel', r1: 'Wäscheleinen-Weiden', r2: 'Hafenstadt bei Ebbe', r3: 'Tanzwald', r4: 'Papierwüste', r5: 'Haus am Deich', r6: 'Sturmnacht', r7: 'Wartezimmer', r8: 'Unterseite der Karte' };
     if (tab === 'archipel') {
       body = `<canvas id="archCanvas" width="640" height="420" style="width:100%;margin-top:8px"></canvas><p class="hint">Die Leuchtturm-Insel liegt in der Mitte. Bekannte Inseln sind gezeichnet, die anderen noch Nebel.</p>`;
     } else if (tab === 'hinweise') {
@@ -224,7 +226,7 @@ export class Menus {
       }).join('')).join('') : '<p class="hint">Gerade gibt es kein Rätsel, an dem du festhängst. Oder du hast es noch nicht gefunden.</p>';
     } else if (tab === 'inseln') {
       if (!S.upgrades.dovecote) body = '<p class="hint">Ohne Brieftauben weißt du nur, was du selbst gesehen hast. Mit einem Taubenschlag (Ausbau) bringen sie dir Nachricht von allen Inseln.</p>';
-      body += ['r1', 'r2', 'r3', 'r4', 'r5', 'r6', 'r7'].filter(id => S.known[id]).map(id => {
+      body += ['r1', 'r2', 'r3', 'r4', 'r5', 'r6', 'r7', 'r8'].filter(id => S.known[id]).map(id => {
         const R = S.regions[id] || {}, n = o => Object.keys(o || {}).length;
         const letters = Object.entries(LETTERS).filter(([, l]) => l.region === id), gotL = letters.filter(([k]) => S.letters[k]).length;
         const fin = n(R.finds), sur = n(R.surveyed), bea = n(R.beacons);

@@ -258,4 +258,24 @@ export const QUESTS = {
     steps: [{ id: 'lead', text: 'Ein Kellner aus Scherenschnitt ist in den Garten geweht worden. Er findet den Speisesaal nicht mehr.' }],
     doneText: 'Der Kellner steht wieder an seinem Platz. Er serviert Luft, sehr sorgfältig.',
   },
+  r8_main: {
+    region: 'r8', main: true, title: 'Die Unterseite der Karte',
+    steps: [
+      { id: 'echoes', text: 'Hier gilt nur, was gezeichnet ist. Drei farbige Tupfer in Echos früherer Regionen zeichnen die Treppe zum Schulranzen der Radiererin.', short: 'Skizzen-Echos' },
+      { id: 'ufer', text: 'Am Ranzen hängt ein Zettel: „Bin am Ufer.“ Im Westen liegen die Abdrücke der Inseln.', short: 'Ufer der Abdrücke', target: { x: -96, z: 0 } },
+      { id: 'talk', text: 'Die Radiererin wartet in ihrem Schulranzen oben auf dem Graphitgebirge.', short: 'Im Ranzen', target: { x: 0, z: -58 } },
+      { id: 'home', text: 'Acht Lichtscherben. Bring die letzte zum Leuchtturm. Das Muschelhorn (H) ruft den Fährmann.', short: 'Steg', target: { x: 0, z: 88 } },
+    ],
+    doneText: 'Die Unterseite ist kartiert. Was losgelassen wurde, ist nicht verloren, nur woanders.',
+  },
+  r8_stub: {
+    region: 'r8', title: 'Der Bleistiftstummel',
+    steps: [{ id: 'find', text: 'Ein Bleistiftstummel ist so stumpf, dass er nur noch Nebel zeichnet. Sein Anspitzer liegt unter einem grauen Fleck.' }],
+    doneText: 'Der Stummel ist spitz. Er zeichnet sofort eine kleine Möwe, die dir hinterherfliegt.',
+  },
+  r8_lady: {
+    region: 'r8', title: 'Zum Steg begleiten',
+    steps: [{ id: 'walk', text: 'Die alte Dame mit dem Stadtplan steht am Ufer der Abdrücke und sucht den Steg. Wie immer.' }],
+    doneText: 'Die alte Dame ist am Steg. „Dieses Mal“, sagt sie, „hätte ich ihn auch allein gefunden.“',
+  },
 };

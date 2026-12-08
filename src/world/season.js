@@ -168,5 +168,6 @@ export function resetSeasonLook(g) {
   seasonUniforms.uGrassTint.value.setRGB(1, 1, 1); seasonUniforms.uLeafTint.value.setRGB(1, 1, 1); seasonUniforms.uLeafTint2.value.setRGB(1, 1, 1);
   seasonUniforms.uSnow.value = 0; seasonUniforms.uBloom.value = 0;
   oceanUniforms.uWaveAmp.value = 1; oceanUniforms.uLevel.value = 0;
-  g.ocean.mesh.position.y = 0;
+  g.ocean.mesh.position.y = 0; g.ocean.mesh.visible = true;
+  F.uSketch.value = 0;
 }

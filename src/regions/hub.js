@@ -28,6 +28,7 @@ export class Hub extends Region {
     this.buildGarden();
     this.buildBeach();
     this.buildHorizon();
+    this.buildInkStain();
     buildBeacon(this, { id: 'hubfeuer', name: 'Gartenfeuer', x: -40, z: 46 });
     buildPerch(this, { id: 'moewenfels', x: -54, z: -30, h: 9, r: 3.2, dx: 15, label: 'Fels', hint: 'Ein Fels, auf dem nie eine Möwe sitzt. Oben liegt ein Blatt Papier und flattert nicht.',
       top: y => { const b = this.mesh(new THREE.BoxGeometry(1.4, 0.1, 0.45), this.mats.wood); b.position.set(-54.6, y + 0.45, -31.2); } });
@@ -159,8 +160,8 @@ export class Hub extends Region {
     this.light(V3(T.x, y0 + 2.6, T.z), 0xffe8b0, () => 3 + this.shardCount() * 2, 9);
     this.interact({
       id: 'socket', pos: V3(T.x, y0 + 1.1, T.z), radius: 1.9,
-      label: () => g.pendingShards().length ? 'Lichtscherbe einsetzen' : `Lichtsockel (${this.shardCount()} / 8 Scherben)`,
-      action: gm => gm.placeShards(),
+      label: () => g.pendingShards().length ? 'Lichtscherbe einsetzen' : this.shardCount() >= 8 ? 'Zum Lampenraum hinaufsteigen' : `Lichtsockel (${this.shardCount()} / 8 Scherben)`,
+      action: gm => (!gm.pendingShards().length && this.shardCount() >= 8) ? gm.finale.ascend() : gm.placeShards(),
     });
     // Regale für Briefe und Fundstücke
     const shelf = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.06, 0.4), vitMat); shelf.position.set(T.x - T.r + 0.6, y0 + 1.6, T.z - 1.6); shelf.rotation.y = Math.PI / 2; this.add(shelf);
@@ -271,6 +272,19 @@ export class Hub extends Region {
       const lan = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.016, 0.04, 6), M(0xffc070, 2)); lan.position.set(0.17, 0.03, -0.1); c.add(lan);
       const wave = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.012, 6, 16, Math.PI), M(0xb8d0e8, 0.2)); wave.position.set(0.1, 0.01, -0.02); wave.rotation.y = 0.6; c.add(wave);
       this.updaters.push((dt, t) => { const f = Math.max(0, Math.sin(t * 0.9) - 0.94) * 16; wave.material.emissiveIntensity = 0.2 + f * 2; lamp.material.emissiveIntensity = 2.5 + Math.sin(t * 2) * 0.8; });
+    }
+    if (v.id === 'r8') {
+      // Diorama: graues Papier mit einem Schulranzen, davor ein Mädchen im gelben Regenmantel mit einem Radiergummi; ein Abdruck, der farbig leuchtet
+      const c = v.content, M = (col, e = 0) => new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: e, roughness: 0.8 });
+      const sheet = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.01, 0.42), M(0xd8d4cc)); c.add(sheet);
+      const bag = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.12, 0.08), M(0x7a5a3a)); bag.position.set(-0.12, 0.07, -0.08); c.add(bag);
+      const flap = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.15, 12, 1, false, 0, Math.PI), M(0x5a4028)); flap.rotation.z = Math.PI / 2; flap.position.set(-0.12, 0.13, -0.08); c.add(flap);
+      const girl = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.07, 8), M(0xf0c020, 0.3)); girl.position.set(0.04, 0.045, 0.04); c.add(girl);
+      const hd = new THREE.Mesh(new THREE.SphereGeometry(0.013, 8, 6), M(0xe8c8a8)); hd.position.set(0.04, 0.088, 0.04); c.add(hd);
+      const er = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.016, 0.014), M(0xe88a9a)); er.position.set(0.065, 0.05, 0.05); c.add(er);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.003, 4, 24), M(0x2a2a2a)); ring.rotation.x = Math.PI / 2; ring.position.set(0.16, 0.007, 0.08); c.add(ring);
+      const orb = new THREE.Mesh(new THREE.SphereGeometry(0.014, 10, 8), M(0xff7a20, 2.5)); orb.position.set(0.16, 0.03, 0.08); c.add(orb);
+      this.updaters.push((dt, t) => { orb.position.y = 0.03 + Math.sin(t * 1.4) * 0.008; er.rotation.z = Math.sin(t * 2) * 0.3; });
     }
     if (animate) v.content.scale.setScalar(0.01);
     if (animate) this.updaters.push(dt => { if (v.content.scale.x < 1) v.content.scale.setScalar(Math.min(1, v.content.scale.x + dt * 0.4)); });
@@ -426,6 +440,17 @@ export class Hub extends Region {
     for (const sd of S.sand || []) { if (this.beachBuilt.has(sd.id)) continue; this.beachBuilt.add(sd.id); buildSand(this, { id: sd.id, x: sd.x, z: sd.z, amount: this.G.upgrades.rake ? 4 : 2 }); this.marker({ id: 'bs_' + sd.id, x: sd.x, z: sd.z, color: '#b0a0ff', name: 'Schlafsand', when: () => !!this.G.upgrades.lanterns && !this.save.sand?.[sd.id] }); }
   }
 
+  // ---------------- Versunkenes Hotel: ein Tintenfleck im Meer, nahe dem Stegende ----------------
+  buildInkStain() {
+    const pe = this.pier.end, d = this.pier.dir, p = V3(pe.x + d.x * 4.5, 0, pe.z + d.z * 4.5);
+    const mat = new THREE.MeshBasicMaterial({ color: 0x05060c, transparent: true, opacity: 0.85, depthWrite: false });
+    const stain = this.dyn(this.mesh(new THREE.CircleGeometry(2.6, 24), mat, { shadow: false })); stain.rotation.x = -Math.PI / 2; stain.position.set(p.x, 0.12, p.z); stain.renderOrder = 4;
+    this.updaters.push((dt, t) => { stain.position.y = this.game.ocean.heightAt(p.x, p.z, this.game.time) + 0.06; stain.scale.setScalar(1 + Math.sin(t * 0.7) * 0.04); mat.color.setHex(this.G.flags.hotel ? 0x2a6a8a : 0x05060c); });
+    this.interact({ id: 'tintenfleck', pos: V3(p.x, 0.9, p.z), radius: 5.5, label: () => this.G.flags.hotel ? 'Zum versunkenen Hotel tauchen' : 'Ein Tintenfleck im Meer',
+      action: gm => gm.finale.inkStain() });
+    this.inkStain = p;
+  }
+
   // ---------------- Horizont: die acht Regionen als ferne Inseln ----------------
   buildHorizon() {
     const known = this.G.known;
@@ -469,6 +494,14 @@ export class Hub extends Region {
         const hall = new THREE.Mesh(new THREE.CylinderGeometry(22, 22, 90, 16, 1, false, 0, Math.PI), pale); hall.rotation.z = Math.PI / 2; hall.scale.set(1, 1, 0.55); hall.position.set(x, 14, z); this.add(hall);
         for (let k = 0; k < 3; k++) { const r = new THREE.Mesh(new THREE.BoxGeometry(2, 1, 70), pale); r.position.set(x - 20 + k * 20, 2, z + 40); this.add(r); }
         this.sprite(V3(x - 40, 26, z), 6, 0xf0d060, 0.6);
+      }
+      if (rg.id === 'r8') {
+        // ein riesiges, an einer Ecke umgeschlagenes Blatt Papier, darauf ein Berg aus Krümeln
+        const pap = new THREE.MeshStandardMaterial({ color: 0x8a8880, roughness: 1, side: THREE.DoubleSide });
+        const sh = new THREE.Mesh(new THREE.PlaneGeometry(160, 110), pap); sh.position.set(x, 30, z); sh.lookAt(0, 30, 0); sh.rotateX(-0.25); this.add(sh);
+        const corner = new THREE.Mesh(new THREE.BufferGeometry().setFromPoints([V3(0, 0, 0), V3(40, 0, 0), V3(0, 40, 0)]), pap); corner.geometry.computeVertexNormals(); corner.position.set(x, 62, z); corner.lookAt(0, 70, 0); corner.rotateY(0.9); this.add(corner);
+        const pile = new THREE.Mesh(new THREE.ConeGeometry(26, 30, 8), new THREE.MeshStandardMaterial({ color: 0x5a5450, roughness: 1, flatShading: true })); pile.position.set(x * 0.98, 18, z * 0.98); this.add(pile);
+        this.sprite(V3(x * 0.97, 36, z * 0.97), 6, 0xffc040, 0.6);
       }
       if (rg.id === 'r6') {
         // flache Hallig mit kleinem Turm, darüber eine dunkle Wolkenbank, in der es wetterleuchtet

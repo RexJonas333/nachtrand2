@@ -901,5 +901,108 @@ export const DIALOGUES = {
     const S = g.save.data;
     await d.say('Radiererin', S.decisions.r7 === 'release' ? 'Jetzt ist nur noch eins übrig. Unten. Auf der Rückseite von allem. Da komme ich her.' : 'Du behältst auch die schlimmen Tage. Dann bist du bald so schwer wie die Karte. Komm mich unten besuchen, auf der Rückseite.', { voice: 'high' });
   },
+
+  // ================================================================ Region 8: Die Unterseite der Karte
+  async faehrmann_r8_arrive(d, g) {
+    await d.say('Henrik', '(Das Boot ist hier nur eine Bleistiftlinie. Henrik selbst ist farbig geblieben, nur ein bisschen blasser.)', { voice: 'low' });
+    await d.say('Henrik', 'Die Unterseite. Hier liegt alles, was sie umgedreht hat. Hier gilt nur, was gezeichnet ist. Was nicht gezeichnet ist, trägt nicht.', { voice: 'low' });
+    const c = await d.choose(['Wer wohnt hier?', 'Kommst du mit?', 'Wie komme ich weiter?']);
+    if (c === 0) await d.say('Henrik', 'Die Kleine im gelben Regenmantel. Sie wohnt in einem Schulranzen, oben auf dem Berg aus Krümeln.', { voice: 'low' });
+    if (c === 1) await d.say('Henrik', 'Nein. Auf die Unterseite fahre ich nur bis zum Rand. Ich habe genug Sachen umgedreht.', { voice: 'low' });
+    if (c === 2) await d.say('Henrik', 'Die Treppe zum Ranzen ist nicht fertig gezeichnet. Drei Farbtupfer fehlen. Sie liegen in Echos von allem, was du schon kennst.', { voice: 'low' });
+    g.quests.start('r8_main', true);
+  },
+  async radiererin_r8(d, g, R) {
+    const q = g.quests, S = g.save.data, F = (S.flags.r8topics ||= {});
+    if (q.at('r8_main', 'echoes')) { await d.say('Radiererin', 'Du bist zu früh. Die Treppe ist noch nicht fertig. Ich zeichne nur, wenn du mir zeigst, dass du alles andere kannst.', { voice: 'high' }); return; }
+    if (q.at('r8_main', 'ufer')) {
+      await d.say('Radiererin', '(Sie sitzt im Sand aus Radiergummikrümeln und schaut auf die blassen Abdrücke.) Hier liegt alles, was ich weggemacht habe. Siehst du? Es ist nicht weg. Es ist nur woanders.', { voice: 'high' });
+      const rel = ['r2', 'r5', 'r6', 'r7'].filter(r => S.decisions[r] === 'release').length;
+      await d.say('Radiererin', rel ? `${rel} davon hast du mir gegeben. Die leuchten hier unten. Ich passe darauf auf.` : 'Du hast mir nichts gegeben. Alles ist oben geblieben. Das ist schwer zu tragen. Und trotzdem in Ordnung.', { voice: 'high' });
+      await d.say('Radiererin', 'Komm in meinen Ranzen. Oben auf dem Berg. Da kann man besser reden.', { voice: 'high' });
+      q.set('r8_main', 'talk', true);
+      return;
+    }
+    if (q.at('r8_main', 'talk') && !S.tools.eraser) {
+      await d.say('Radiererin', '(Im Ranzen riecht es nach Holz, Gummi und Kakao. Überall liegen Zeichnungen, auf allen ist dieselbe Küste, immer ein bisschen anders.) Du bist also bis hier unten gekommen.', { voice: 'high' });
+      let c = await d.choose(['Wer bist du wirklich?', 'Was ist das hier?', '(Sich hinsetzen und warten.)']);
+      if (c === 0) await d.say('Radiererin', 'Das weißt du doch schon. Ich bin sie. Ilse, sechs Jahre, erster Schultag, gelber Regenmantel.', { voice: 'high' });
+      if (c === 1) await d.say('Radiererin', 'Die Rückseite ihrer Karte. Jeder Mensch hat eine. Ihre ist nur sehr groß, weil sie so viel gezeichnet hat.', { voice: 'high' });
+      if (c === 2) await d.say('Radiererin', '(Sie wartet auch. Dann lacht sie.) Du bist geduldiger als ich. Ich bin sie, weißt du. Die Kleine. Die, die zuerst da war.', { voice: 'high' });
+      await d.say('Radiererin', 'Als sie alt wurde, ist ihr zu viel auf einmal eingefallen. Alles gleichzeitig, und alles laut. Da bin ich gekommen und habe angefangen wegzumachen. Ganz vorsichtig. Nur die Ränder.', { voice: 'high' });
+      c = await d.choose(['Warum radierst du?', 'Tut ihr das nicht weh?', 'Das war gut von dir.']);
+      if (c === 0) await d.say('Radiererin', 'Weil eine Karte, auf der alles steht, keine Karte mehr ist. Dann ist sie nur noch schwarz.', { voice: 'high' });
+      if (c === 1) await d.say('Radiererin', 'Doch. Manchmal. Aber weniger, als wenn alles bleibt. Glaube ich. Ich bin erst sechs.', { voice: 'high' });
+      if (c === 2) await d.say('Radiererin', '(Sie wird rot, das einzige Rot weit und breit.) Das hat noch keiner gesagt. Henrik sagt immer, ich soll aufhören.', { voice: 'high' });
+      await d.say('Radiererin', 'Und du? Du hast einen Kompass im Gesicht. Weißt du, wer du bist?', { voice: 'high' });
+      c = await d.choose(['Ich bin die Kartografin.', 'Ich weiß es nicht.', 'Ist das wichtig?']);
+      if (c === 0) await d.say('Radiererin', 'Das ist dein Beruf. Ich meine, wer du bist. Ach, du merkst es schon. Bald.', { voice: 'high' });
+      if (c === 1) await d.say('Radiererin', 'Gut. Dann bist du ehrlich. Du merkst es bald. Wenn du aufwachst.', { voice: 'high' });
+      if (c === 2) await d.say('Radiererin', 'Für dich nicht. Für sie schon. Sie wird deinen Namen sagen wollen, ganz am Ende.', { voice: 'high' });
+      await d.say('Radiererin', '(Sie kramt in ihrem Ranzen und gibt dir etwas Weiches, Graues, mit abgeriebenen Ecken.) Hier. Für Fehler. Nicht für alles. Das hat ihr Vater gesagt, als er ihn ihr geschenkt hat.', { voice: 'high' });
+      g.giveTool('eraser');
+      await d.say('Radiererin', 'Auf meinem Pult ist ein grauer Fleck. Probier ihn aus. Radiergummi wählen und F. Darunter liegt etwas für dich.', { voice: 'high' });
+      g.persist();
+      return;
+    }
+    // Weitere Themen (Gespräch vollständig für das dritte Ende)
+    const topics = [['henrik', 'Und Henrik?'], ['anke', 'Und Anke?'], ['karte', 'Was wird aus der Karte?'], ['ende', 'Was passiert am Ende?']].filter(([k]) => !F[k]);
+    if (!topics.length) { await d.say('Radiererin', 'Wir haben über alles geredet. Geh hoch. Die Lampe wartet. Und wenn du die alte Dame triffst: Gib ihr den Stift, wenn sie danach fragt.', { voice: 'high' }); return; }
+    await d.say('Radiererin', q.reached('r8_main', 'home') ? 'Noch etwas?' : 'Erst der graue Fleck auf dem Pult. Aber frag ruhig.', { voice: 'high' });
+    const c = await d.choose([...topics.map(t => t[1]), 'Nichts mehr.']);
+    if (c >= topics.length) return;
+    const k = topics[c][0];
+    const T = {
+      henrik: 'Henrik hat das Licht angelassen, und dann ist er hinausgefahren, weil es draußen jemanden gab, der es nicht sah. Er ist nie heimgekommen. Er fährt jetzt die Fähre. Ich glaube, er wartet darauf, dass ihn jemand heimfahren lässt.',
+      anke: 'Anke hat ihr Leben lang ihren Namen gesagt. An der Tür, am Telefon, auf Karten. Sie ist müde. Aber sie hört nicht auf. Sie ist wie Henrik, nur an Land.',
+      karte: 'Das entscheidest du. Oben, im Lampenraum. Du kannst sie anzünden, du kannst sie dem Meer geben. Oder du fragst die alte Dame, ob sie noch einmal zeichnen will.',
+      ende: 'Am Ende wachst du auf. Das ist nicht schlimm. Du wirst dich wundern, wie hell es ist.',
+    };
+    await d.say('Radiererin', T[k], { voice: 'high' });
+    F[k] = true;
+    if (['henrik', 'anke', 'karte', 'ende'].every(x => F[x]) && !S.flags.r8talk) { S.flags.r8talk = true; g.toast('Das Gespräch ist vollständig.', 'Die Radiererin hat dir alles gesagt, was sie weiß.', 5); }
+    g.persist();
+  },
+  async stummel(d, g, R) {
+    const q = g.quests, S = R.save;
+    if (q.done('r8_stub')) { await d.say('Bleistiftstummel', '(Er zeichnet dir eine kleine Möwe auf den Ärmel.) Spitz wie am ersten Tag!', { voice: 'high' }); return; }
+    if (q.active('r8_stub') && S.sharpener) {
+      await d.say('Bleistiftstummel', 'Mein Anspitzer! (Er dreht sich hinein, es knirscht, Späne fliegen.) Ah. Jetzt sehe ich wieder scharf.', { voice: 'high' });
+      q.finish('r8_stub', true); g.save.data.sand += 10;
+      g.toast(`Erledigt: ${q.def('r8_stub').title}`, 'Schlafsand +10', 5); g.persist();
+      return;
+    }
+    if (q.active('r8_stub')) { await d.say('Bleistiftstummel', 'Im Südwesten, unter dem grauen Fleck. Ohne Radiergummi kommst du nicht dran. Ich auch nicht, ich bin ja nur ein Stummel.', { voice: 'high' }); return; }
+    await d.say('Bleistiftstummel', '(Ein Bleistift, kaum länger als ein Daumen, mit Augen aus Graphit.) Ich bin so stumpf, ich zeichne nur noch Nebel. Mein Anspitzer ist unter einen grauen Fleck gerollt.', { voice: 'high' });
+    q.start('r8_stub');
+  },
+  async dame_r8(d, g, R, npc) {
+    const q = g.quests;
+    if (q.done('r8_lady')) { await d.say('Alte Dame', 'Der Steg. Natürlich. Er war die ganze Zeit hier.', { voice: 'high' }); return; }
+    if (q.active('r8_lady')) { await d.say('Alte Dame', 'Gehen Sie ruhig voraus. Ich bin gezeichnet, ich kann nicht so schnell.', { voice: 'high' }); return; }
+    await d.say('Alte Dame', '(Sie ist nur aus Bleistiftstrichen, nur der Stadtplan in ihrer Hand ist farbig.) Junge Frau! Wissen Sie, wo der Steg ist? Auf meinem Plan ist er eingezeichnet. Aber der Plan ist von oben, und wir sind unten.', { voice: 'high' });
+    const c = await d.choose(['Kommen Sie mit.', 'Wir kennen uns, oder?']);
+    if (c === 1) await d.say('Alte Dame', 'Ja. Von jeder Insel einmal. Sie haben mich immer hingebracht. Dieses Mal ist es das letzte Mal, glaube ich.', { voice: 'high' });
+    q.start('r8_lady');
+    npc.follow = true; npc.trail = [];
+  },
+  // ================================================================ Finale: der Lampenraum
+  async henrik_lampe(d, g) {
+    await d.say('Henrik', 'Da bist du. Acht Scherben, die ganze Karte. Ich habe hier oben nie gestanden, weißt du. Ich war immer unten, auf dem Wasser, und habe hochgeschaut.', { voice: 'low' });
+    const c = await d.choose(['Was soll ich tun?', 'Willst du nach Hause?', 'Danke fürs Fahren.']);
+    if (c === 0) await d.say('Henrik', 'Das sagt dir keiner. Der Tisch da. Die Karte. Du weißt schon, was du kannst.', { voice: 'low' });
+    if (c === 1) await d.say('Henrik', 'Seit dreiundfünfzig Jahren. Aber ich fahre nicht ohne Licht.', { voice: 'low' });
+    if (c === 2) await d.say('Henrik', '(Er tippt an die Mütze.) Gern geschehen. Für dich bin ich jede Strecke zweimal gefahren.', { voice: 'low' });
+  },
+  async radiererin_lampe(d, g) {
+    await d.say('Radiererin', '(Sie sitzt auf dem Kartentisch und baumelt mit den Beinen.) Ich habe nichts mehr zu radieren. Das ist ein komisches Gefühl. Wie Ferien.', { voice: 'high' });
+  },
+  async ilse_lampe(d, g) {
+    const S = g.save.data, all = g.finale ? g.finale.canShared() : false;
+    await d.say('Alte Dame', '(Sie hält den Stadtplan, aber sie schaut nicht hinein.) So hoch war ich lange nicht. Von hier sieht man alles, was man gezeichnet hat.', { voice: 'high' });
+    if (all) await d.say('Alte Dame', 'Haben Sie einen Stift? Ich glaube, ich könnte noch etwas zeichnen. Eine kleine Insel. Nur eine.', { voice: 'high' });
+    else await d.say('Alte Dame', 'Was immer Sie mit der Karte machen, Kind: Machen Sie es mit ruhiger Hand.', { voice: 'high' });
+    void S;
+  },
 };
 function DECISIONS_TEXT(g, id) { return g.decisionScene(id); }

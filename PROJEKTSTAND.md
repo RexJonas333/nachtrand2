@@ -434,6 +434,50 @@ Ziel waren 400 Draw-Calls. Nicht erreicht: Jede tanzende Planke, Seerose und jed
 - Am Steg sind es etwa 565 Draw-Calls (Planziel 400). Wie bei Region 5 liegt das an vielen Einzelteilen. Am echten PC mit F3 prüfen.
 - Die Uhrzeit steht im Wartezimmer still (15:24 Uhr). Beim Verlassen gilt wieder die Uhrzeit von vorher.
 
+## Phase 8 – Region 8 und Finale (erledigt, 08.12.2026)
+
+### Neu
+
+- **Skizzenbild**: neuer Abschnitt im Abschluss-Shader (`uSketch`): Kanten aus der Helligkeit (Sobel), diagonale Schraffur je nach Helligkeit, Papierfarbe mit Korn. Kräftige Farben (Sättigung über etwa 0,3) bleiben farbig. Wird beim Verlassen zurückgesetzt.
+- **Region 8** (`src/regions/r8.js`, Layout `R8`): Papierblatt ohne Meer, Riss im Osten und Graben im Westen als Leere, Krümelberge, Hochebene mit Schulranzen (offene Vorderseite, Pult, Fernrohr), Ufer der Abdrücke mit sieben Inselumrissen, Papierkante mit Rissstreifen.
+- **Skizzen-Echos**: A = Druckstelle `riss` (Brücke) plus Graphitschatten, in dem die Laterne auch am Tag zündet (`region.darkAt`). B = Krümelturm mit Leiter, Segelflug zur schwebenden Papierinsel, Faden-Anker zurück. C = Glasring mit Nebel, Namenskarte, Laken-Durchgang auf den Krümelvorsprung. Jedes gelöste Echo zeichnet einen Treppenflug (Kollider erst aktiv, wenn fertig gewachsen).
+- **Radiergummi** (`eraser`, Tab/F): graue Blöcke (`greyBlock`, gespeichert in `erased`) und Radiergummi-Geheimnisse in Region 1, 4, 5, 6, 7 (`ERASER_SECRETS`, je 10 Schlafsand). Nicht benutzbar, solange man durchsichtig ist.
+- Hauptweg: drei Echos, Ufer (losgelassene Entscheidungen leuchten farbig, behaltene zeigen „hier ist nichts“), Gespräch am Ufer, langes Gespräch im Ranzen (drei Antwortrunden, nur der Ton ändert sich), Radiergummi, grauer Fleck auf dem Pult, Brief „Der letzte Brief von Henrik“, Kernerinnerung „Der erste Radiergummi“, Lichtscherbe. Danach vier freie Themen (Henrik, Anke, Karte, Ende). Erst wenn alle gefragt sind, gilt das Gespräch als vollständig (`flags.r8talk`).
+- Nebenaufgaben: Anspitzer unter grauem Block für den Bleistiftstummel, die alte Dame mit dem Stadtplan zum Steg. Sammeln: 12 Funde, 2 Briefe, 14 Schlafsand, Nachtrand-Spur „Portiersglocke aus Papier“, 4 Leuchtfeuer, 3 Vermessungspunkte, Sternbild „Der Radiergummi“.
+- **Finale** (`src/systems/finale.js`): Lichtsockel mit acht Scherben führt in den Lampenraum (Szene `lampe`), dort Henrik, Radiererin, alte Dame, Kartentisch, Luke zurück. Drei Enden als Kamerafahrten: Licht (Linse zündet, Strahl, Henriks Fähre fährt heim, behaltene Inseln glühen), Flut (Karte sinkt, Inseln treiben leuchtend davon), Gemeinsame Karte (die letzte Insel wird auf die Karte gezeichnet, eine neue Insel steigt auf). Gesperrt mit genauer Angabe, was fehlt.
+- **Echte Welt** (Szene `welt`): Zimmer im Pflegeheim bei Morgengrauen. Kein Bloom, kein Korn, keine Vignette, keine Farbtönung, kein Nebel. Nur Umsehen mit der Maus. Pro Ende ein eigener Ablauf (Ilse sagt „Mira.“ / Mira faltet die Karte ein / Ilse zeichnet eine Insel und schreibt „Mira“).
+- Epilog als Bildfolge (ein Standbild je Region, Losgelassenes grau) und Abspann über dem Archipel. Danach weiterspielen auf der Leuchtturm-Insel, `endings` und `flags.finished` im Spielstand, Enden im Tagebuch. Leertaste überspringt.
+- **Versunkenes Hotel** (Szene `hotel`): Tintenfleck vor dem Steg der Leuchtturm-Insel. Mit Radiergummi und acht Nachtrand-Spuren. Eingangshalle unter Wasser mit Uhr, Portiersglocke, Schlüsselbrett, Postkarte „Für Mira, vom Hotel Nachtrand.“ und Ausgang „Auftauchen“.
+- Szenen-Regionen werden nie als Spielstand-Ort gespeichert. Ein Spielstand in einer Szene startet auf der Leuchtturm-Insel. Das Muschelhorn bleibt dort still.
+- Hub: Vitrine mit Ranzen und Radiererin, Horizont mit umgeschlagenem Papierblatt. Klang: Soloklavier mit Motiven aller Regionen (r8), Akkord (Lampenraum), Uhr, Vögel und Auto in der Ferne (echte Welt), Spieluhr und Blasen (Hotel). Debug-Menü: Unterseite-Knöpfe, „Alles für das Finale“, Lampenraum, alle drei Enden, Hotel.
+
+### Fehler gefunden und behoben
+
+- Szenen ohne Gelände-Boden: Die Figur landete auf dem Dach von Zimmer und Hotel. Sie wird jetzt auf den Boden innen gesetzt.
+- Gelände und Fußboden flimmerten im Zimmer und im Hotel. Fußboden liegt jetzt etwas höher.
+- Lampenraum hatte keinen Ausgang, wenn man „Noch nicht“ wählt. Luke ergänzt.
+- Lampenlicht war im Ende „Das Licht“ stark überstrahlt. Helligkeit gesenkt, Strahl zeigt jetzt in Fahrtrichtung der Fähre.
+
+### Tests
+
+- `tools/phase8_bot.py`: spielt die Unterseite vom Steg bis zur Scherbe (Riss ohne und mit Brücke, Laterne am Tag nur im Schatten, Segel, Faden, Glaswand fest und durchsichtig, Laken, Treppe, Ufer, Gespräche, Radiergummi, Nebenaufgaben, Sammeln), dann Hotel, Lampenraum und alle drei Enden im schnellen Ablauf. Prüft die Sperre des dritten Endes und die Radiergummi-Geheimnisse in Region 1, 4, 5, 6 und 7.
+- Stand 08.12.2026: phase8_bot 73 von 73 Prüfungen bestanden, alle drei Enden automatisch erreicht. phase1_bot bis phase7_bot und Sackgassen-Test ohne Fehler (phase5_bot hatte im ersten Lauf einen Zeitfehler an der kleinen Tür, im zweiten Lauf bestanden; die Tür selbst funktioniert, einzeln geprüft).
+- `tools/sackgassen.py`: 7 Orte in Region 8, Ausgänge von Lampenraum und Hotel.
+- `tools/r8_shots.py`: Bilder für README und Epilog (`docs/screenshots/r8-skizze.jpg` wird im Epilog gebraucht).
+
+### Leistung (Qualität hoch)
+
+| Ort | Draw-Calls | Dreiecke (alle Durchgänge) |
+|---|---|---|
+| Steg Unterseite | 389 | 1,9 Mio. |
+
+### Risiken
+
+- Die Enden sind im schnellen Ablauf geprüft und einzeln als Bilder angesehen, nicht in voller Länge mit echter Maus (Umsehen in der echten Welt).
+- Das Skizzenbild hängt von Helligkeit und Kanten ab. Auf sehr hellen Bildschirmen kann die Hochebene sehr weiß wirken.
+- Die Figuren im Zimmer sind einfache Modelle. Die echte Welt wirkt dadurch eher wie ein Modellzimmer als fotorealistisch.
+- Die Epilog-Bilder sind Screenshots aus den Tests. Eines davon (Hafenstadt) zeigt noch Reste der Anzeige.
+
 ## Nächste Phase
 
-Phase 8 laut Masterplan – Region 8 und Finale: Radiergummi, Skizzen-Echos, Gespräch mit der Radiererin, Lampenraum, echte Welt, drei Enden, Epilog, Abspann, versunkenes Hotel.
+Phase 9 – Feinschliff und Veröffentlichung: Neues Spiel+ (Tageskarte), Fotomodus, Gamepad, Barrierefreiheit komplett, Balancing, Leistungsdurchgang über alle Regionen und Stufen, README mit Bildern, Veröffentlichung unter RexJonas333/nachtrand2 auf GitHub Pages.

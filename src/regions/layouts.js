@@ -410,3 +410,39 @@ export const R7 = {
   lines: { x0: 28, x1: 48, z0: 32, z1: 50 },
   labels: [{ x: 0, z: -40, name: 'Wartehalle' }, { x: -92, z: -24, name: 'Flure' }, { x: 66, z: -40, name: 'Speisesaal' }, { x: 58, z: 86, name: 'Heimgarten' }],
 };
+
+// Region 8: Die Unterseite der Karte. Ein Blatt graues Papier über dem Nichts, Berge aus Radiergummikrümeln,
+// ein Riss im Osten, ein Graben im Westen, das Ufer der Abdrücke, der Schulranzen der Radiererin, die Papierkante.
+export const R8 = {
+  id: 'r8', name: 'Unterseite der Karte', seed: 8808, radius: 30,
+  coast: { steep: 6, gentle: 6, warp: 2, lobes: 1 },
+  base: { h: 0, amp: 0.05, amp2: 0, freq: 0.03 },
+  cliffRise: 0, cliffRidge: 0, terrace: 0,
+  isles: [],
+  rects: [{ x0: -120, z0: -90, x1: 120, z1: 92, h: 4, edge: 1.2, clear: true }],
+  canyons: [
+    { pts: [[44, -100], [40, -50], [46, -10], [42, 30], [48, 100]], width: 8, floor: -14, wall: 0.4 },   // Riss im Osten
+    { pts: [[-60, -36], [-58, -10], [-60, 16]], width: 16, floor: -14, wall: 0.4 },                       // Graben im Westen
+  ],
+  forests: [], trees: { groves: 0 }, flowers: 0, rockiness: 0, solitary: [],
+  keepClear: [], noGrass: [], paths: [],
+  pier: { x: 0, angle: Math.PI / 2, scan: 80, deckY: 4.05 },
+  // ---- Orte ----
+  paperY: 4,
+  print: { x: 34.5, z: 0, to: [55, 0] },
+  shadow: { x: 82, z: -30, r: 15 },
+  tower: { x: -30, z: -10, top: 18 },
+  islet: { x: -59, z: -12, y: 8 },
+  anchorGround: { x: -44, z: 14 },
+  glass: { x: -24, z: 46, r: 6.5 },
+  fog: { x: -24, z: 54.2, r: 3.4 },
+  ledge: { x: 26, z: -30, top: 16 },
+  stairs: [[[6, -8], [-6, -19]], [[-6, -22], [6, -31]], [[6, -34], [0, -40.5]]],
+  plateau: { x: 0, z: -58, r: 17, top: 18 },
+  shore: { x: -100, z0: -70, z1: 70 },
+  edgeX: 118,
+  stub: { x: 18, z: 66 },
+  sharpener: { x: -46, z: 70 },
+  lady: { x: -92, z: 58 },
+  labels: [{ x: 0, z: -60, name: 'Graphitgebirge' }, { x: -100, z: 0, name: 'Ufer der Abdrücke' }, { x: 112, z: 0, name: 'Papierkante' }],
+};

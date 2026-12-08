@@ -134,6 +134,24 @@ with sync_playwright() as p:
     spot("Teichinsel", "({x: 64.6, y: __nr2.region.ground(64.6, 60), z: 60})", [("Faden zurück", near('anchor_teich', 5))])
     spot("Im Glaszaun am Teich", "({x: 53.4, y: __nr2.region.ground(53.4, 62), z: 62})", [("Nebel am Zaun (durchsichtig hinaus)", "__nr2.region.fogZones.some(f => Math.hypot(f.x - 53.4, f.z - 62) < f.r + 3)")])
 
+    enter('r8')
+    js("(() => { const S = __nr2.save.data, R = __nr2.region; S.tools.sail = S.tools.thread = S.tools.eraser = S.tools.stamp = true; for (const k of [0, 1, 2]) R.save.echoes[k] = true; })()")
+    js("(() => { const R = __nr2.region; for (const f of R.flights) { f.grow = 1; f.cols.forEach(c => c.off = false); } })()")
+    spot("Krümelturm oben", "({x: __nr2.region.layout.tower.x, y: __nr2.region.layout.tower.top, z: __nr2.region.layout.tower.z + 1.2})", [("Krümelleiter", near('ladder_dn', 4)), ("Kante (Segel)", edge)])
+    spot("Papierinsel über dem Graben", "({x: __nr2.region.layout.islet.x, y: __nr2.region.layout.islet.y, z: __nr2.region.layout.islet.z})", [("Faden zum Boden", near('anchor_insel', 6))])
+    spot("Krümelvorsprung", "({x: __nr2.region.layout.ledge.x, y: __nr2.region.layout.ledge.top, z: __nr2.region.layout.ledge.z})", [("Kante (Segel)", edge)])
+    spot("Hochebene am Ranzen", "({x: 0, y: __nr2.region.layout.plateau.top, z: -48})", [("Gezeichnete Treppe", "__nr2.region.flights.every(f => f.cols.every(c => !c.off))"), ("Kante (Segel)", edge)])
+    spot("Im Schulranzen", "({x: __nr2.region.ranzen.x, y: __nr2.region.ranzen.y, z: __nr2.region.ranzen.z})", [("Offene Vorderseite", "__nr2.collision.ground(__nr2.region.ranzen.x, __nr2.region.ranzen.z + 5, 40).y < __nr2.region.ranzen.y + 0.6")])
+    spot("Ostseite hinter dem Riss", "({x: 70, y: __nr2.region.gy, z: 0})", [("Gestempelte Brücke (bleibt)", "true"), ("Muschelhorn", "true")])
+    spot("Im Glasring", "({x: __nr2.region.layout.glass.x, y: __nr2.region.gy, z: __nr2.region.layout.glass.z})", [("Nebel an der Glaswand (durchsichtig hinaus)", "__nr2.region.fogZones.length > 0"), ("Laken zum Vorsprung", "!!__nr2.region.portal")])
+
+    # Szenen ohne Steg und Horn: es muss einen eigenen Ausgang geben
+    for rid, x, z, y, ex in (('lampe', -1.5, -3.4, '40', 'luke'), ('hotel', 0, 4, '__nr2.region.floorY', 'auftauchen')):
+        js(f"__nr2.loadRegion('{rid}', {{silent:true}})"); w(5000)
+        js(f"__nr2.state='play'; __nr2.player.frozen=false; __nr2.player.place({x},{z},0); __nr2.player.position.y={y}+0.3; __nr2.player.vel.set(0,0,0)"); w(1800)
+        check(f"{rid}: steht stabil", abs(js("__nr2.player.position.y") - js(y)) < 1.2)
+        check(f"{rid}: eigener Ausgang ({ex})", js(near(ex, 7)))
+
     enter('hub')
     spot("Leuchtturm innen", "(() => { const T = __nr2.region.layout.tower; return {x: T.x, y: __nr2.region.ground(T.x, T.z) + 0.1, z: T.z + 2}; })()", [("Tür nach Süden", "(() => { const g = __nr2, T = g.region.layout.tower; return g.collision.ground(T.x, T.z + T.r + 2, 50).y < g.region.ground(T.x, T.z) + 1.5; })()")])
     print('Seitenfehler:', len(errs)); [print('  ', e[:200]) for e in errs[:5]]

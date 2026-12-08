@@ -22,11 +22,14 @@ const FinishShader = {
     uFade: { value: 0 },
     uInk: { value: 0 },
     uHeat: { value: 0 },
+    uSketch: { value: 0 },
+    uRes: { value: new THREE.Vector2(1920, 1080) },
   },
   vertexShader: /* glsl */`varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
   fragmentShader: /* glsl */`
     uniform sampler2D tDiffuse;
-    uniform float uTime, uGrain, uVignette, uAberr, uSat, uFade, uInk, uHeat;
+    uniform float uTime, uGrain, uVignette, uAberr, uSat, uFade, uInk, uHeat, uSketch;
+    uniform vec2 uRes;
     uniform vec3 uShadowTint, uHighTint;
     varying vec2 vUv;
     float h(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
@@ -44,6 +47,26 @@ const FinishShader = {
       col.g = texture2D(tDiffuse, uv).g;
       col.b = texture2D(tDiffuse, uv - off).b;
       float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
+      // Unterseite der Karte: Bleistiftskizze auf grauem Papier. Kräftige Farben (Kernerinnerungen) bleiben farbig.
+      if (uSketch > 0.0) {
+        const vec3 LUM = vec3(0.2126, 0.7152, 0.0722);
+        vec2 px = 1.0 / uRes;
+        float lx = dot(texture2D(tDiffuse, uv + vec2(px.x, 0.0)).rgb, LUM) - dot(texture2D(tDiffuse, uv - vec2(px.x, 0.0)).rgb, LUM);
+        float ly = dot(texture2D(tDiffuse, uv + vec2(0.0, px.y)).rgb, LUM) - dot(texture2D(tDiffuse, uv - vec2(0.0, px.y)).rgb, LUM);
+        float edgeS = smoothstep(0.035, 0.14, length(vec2(lx, ly)));
+        float chroma = max(col.r, max(col.g, col.b)) - min(col.r, min(col.g, col.b));
+        vec2 fc = gl_FragCoord.xy;
+        float d1 = smoothstep(0.32, 0.5, abs(fract((fc.x + fc.y) * 0.16) - 0.5));
+        float d2 = smoothstep(0.32, 0.5, abs(fract((fc.x - fc.y) * 0.16) - 0.5));
+        float tone = clamp(l * 1.2, 0.0, 1.0);
+        float hatch = (1.0 - smoothstep(0.45, 0.7, tone)) * d1 * 0.38 + (1.0 - smoothstep(0.18, 0.4, tone)) * d2 * 0.38;
+        vec3 paper = vec3(0.88, 0.87, 0.84) * (0.93 + 0.07 * vn(vUv * vec2(700.0, 400.0)));
+        vec3 sk = paper * (0.62 + 0.38 * tone) * (1.0 - hatch);
+        sk *= 1.0 - edgeS * 0.75;
+        float keep = smoothstep(0.22, 0.45, chroma);
+        col = mix(col, mix(sk, col * 1.1, keep), uSketch);
+        l = dot(col, LUM);
+      }
       col = mix(vec3(l), col, uSat);
       col *= mix(uShadowTint, uHighTint, smoothstep(0.1, 0.75, l));
       // Tinte, die vom Bildrand her einläuft (Traumrand)
@@ -136,6 +159,7 @@ export class Pipeline {
     // GTAO in halber Auflösung reicht
     const pr = this.renderer.getPixelRatio();
     this.gtao.setSize(Math.round(w * pr * 0.5), Math.round(h * pr * 0.5));
+    this.finish.uniforms.uRes.value.set(w * pr, h * pr);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
   }

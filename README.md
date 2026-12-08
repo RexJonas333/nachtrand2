@@ -2,7 +2,7 @@
 
 Ein surrealistisches Traum-Spiel im Browser. Du bist eine Kartografin mit einer Kompassrose als Gesicht. Inseln aus Erinnerungen treiben auf einem Meer aus Tinte. Was du vermisst, bleibt. Was du nicht vermisst, verschiebt sich, sobald du wegsiehst.
 
-Stand: **Phase 7 – Region 7 „Das Wartezimmer“** (Version 0.8.0). Leuchtturm-Insel und die Regionen 1 bis 7 sind vom Steg bis zur Lichtscherbe durchspielbar.
+Stand: **Phase 8 – Region 8 und Finale** (Version 0.9.0). Das Spiel ist von Anfang bis Ende durchspielbar: Leuchtturm-Insel, acht Regionen, Lampenraum, drei Enden, echte Welt, Epilog, Abspann und das versunkene Hotel.
 
 ![Titel](docs/screenshots/titel.jpg)
 
@@ -21,6 +21,11 @@ Stand: **Phase 7 – Region 7 „Das Wartezimmer“** (Version 0.8.0). Leuchttur
 | ![Henriks Turm im Sturm](docs/screenshots/r6-turm.jpg) | ![Morgengrauen nach dem Sturm](docs/screenshots/r6-morgen.jpg) |
 | ![Wartehalle mit Gleisen ins Meer](docs/screenshots/r7-halle.jpg) | ![Durchsichtig im Dampf vor der Glaswand](docs/screenshots/r7-dampf.jpg) |
 | ![Anzeigetafel mit Namen statt Zügen](docs/screenshots/r7-tafel.jpg) | ![Flurlabyrinth mit rotem Faden](docs/screenshots/r7-flur.jpg) |
+| ![Die gezeichnete Treppe zum Schulranzen](docs/screenshots/r8-skizze.jpg) | ![Ufer der Abdrücke](docs/screenshots/r8-ufer.jpg) |
+| ![Gestempelte Brücke über den Riss](docs/screenshots/r8-riss.jpg) | ![Glaswand im Nebel](docs/screenshots/r8-glas.jpg) |
+| ![Ende „Das Licht“](docs/screenshots/finale-licht.jpg) | ![Ende „Die Flut“](docs/screenshots/finale-flut.jpg) |
+| ![Ende „Die gemeinsame Karte“](docs/screenshots/finale-karte.jpg) | ![Die echte Welt im Morgengrauen](docs/screenshots/finale-welt.jpg) |
+| ![Epilog](docs/screenshots/finale-epilog.jpg) | ![Das versunkene Hotel Nachtrand](docs/screenshots/hotel-nachtrand.jpg) |
 
 ## Spielen
 
@@ -48,6 +53,8 @@ Empfohlen: Chrome, Edge oder Firefox (aktuell) mit WebGL 2. Ziel ist 60 FPS auf 
 | (keine Taste) | Henriks Laterne (ab Region 6) brennt von selbst, sobald es dunkel ist |
 | E an zwei Eisenringen | Am Ariadnefaden hinüberziehen (ab Region 7) |
 | F mit dem Faden | Im Flurlabyrinth am eigenen Faden zurück zum Eingang |
+| F mit dem Radiergummi | Graue Flecken und Hindernisse ausradieren (ab Region 8, auch in alten Regionen) |
+| Leertaste im Abspann | Abschnitt überspringen |
 | Gegen Steilhang laufen | Klettern (kostet Ausdauer) |
 | E | Benutzen, aufheben, sprechen, Leitern steigen |
 | Maus / Mausrad | Umsehen / Kameraabstand, im Fernrohr: Zoom |
@@ -56,7 +63,7 @@ Empfohlen: Chrome, Edge oder Firefox (aktuell) mit WebGL 2. Ziel ist 60 FPS auf 
 | E im Faltboot | Anlegen, wo ein Kai, eine Treppe oder ein Steg nah genug ist |
 | H | Muschelhorn: jederzeit zurück zum Steg |
 | F | Gewähltes Werkzeug benutzen: Messfernrohr frei, Stimmgabel anschlagen, an einer Druckstelle stempeln |
-| Tab | Werkzeug wechseln (Messfernrohr, Stimmgabel, Stempelsatz, Ariadnefaden) |
+| Tab | Werkzeug wechseln (Messfernrohr, Stimmgabel, Stempelsatz, Ariadnefaden, Radiergummi) |
 | 1–4 | Antwort im Gespräch wählen |
 | V | Ansicht wechseln (Schulter / Ich) |
 | Esc | Menü, im Gespräch: überspringen |
@@ -65,6 +72,22 @@ Empfohlen: Chrome, Edge oder Firefox (aktuell) mit WebGL 2. Ziel ist 60 FPS auf 
 | F9 | Entwicklermenü, nur mit `?debug` in der Adresse |
 
 Gamepad: linker Stick gehen, rechter Stick sehen, A springen, X benutzen, B Menü, RT rennen.
+
+## Was in Phase 8 dazukommt
+
+**Region 8: Die Unterseite der Karte**
+- Bleistiftskizze auf grauem Papier: Berge aus Radiergummikrümeln, blasse Abdrücke ausradierter Inseln, ein Schulranzen als Haus der Radiererin, am Ostrand die Papierkante. Alles wird als Skizze gezeichnet (Kanten, Schraffur, Papierkorn). Nur kräftige Farben bleiben: Erinnerungen und Farbtupfer. Kein Meer, ein Soloklavier mit den Motiven aller Regionen, Bleistiftkratzen.
+- **Traumregel: Hier gilt nur, was gezeichnet ist.** Drei Skizzen-Echos verlangen Werkzeuge früherer Regionen zugleich. Echo A: eine Brücke über den Riss stempeln, im Graphitschatten zündet die Laterne. Echo B: Krümelturm hinauf, mit dem Segel auf eine schwebende Papierinsel, am Faden zurück. Echo C: im Nebel durchsichtig durch eine Glaswand, Namenskarte, durch ein Laken auf einen Vorsprung. Jedes Echo zeichnet einen Flug der Treppe zum Ranzen.
+- Am Ufer der Abdrücke leuchten alle losgelassenen Erinnerungen in Farbe: nicht verloren, nur woanders.
+- Langes Gespräch mit der Radiererin. Die Antworten ändern den Ton, nicht das Ergebnis. Sie gibt den **Radiergummi**: Er nimmt graue Flecken weg, auch die Radiergummi-Geheimnisse in den Regionen 1, 4, 5, 6 und 7. Unter dem grauen Fleck auf ihrem Pult liegen der letzte Brief von Henrik, die Kernerinnerung „Der erste Radiergummi“ und die letzte Lichtscherbe.
+- Nebenaufgaben: ein Anspitzer für den Bleistiftstummel, die alte Dame mit dem Stadtplan zum Steg begleiten. Sammeln: 12 Fundstücke, 2 Briefe, 14 Schlafsand, Nachtrand-Spur, 4 Leuchtfeuer, 3 Vermessungspunkte, Sternbild „Der Radiergummi“.
+
+**Finale**
+- Mit acht Scherben führt der Lichtsockel hinauf in den Lampenraum. Dort warten Henrik, die Radiererin (die junge Ilse) und die alte Dame (Ilse). Auf dem Kartentisch liegt deine Karte. Eine Luke führt wieder hinunter.
+- Drei Enden: **Das Licht** (die Lampe brennt mit allem Behaltenen, Henriks Fähre fährt im Strahl heim), **Die Flut** (die Karte geht ans Meer, die Inseln treiben leuchtend davon), **Die gemeinsame Karte** (nur mit allen acht Kernerinnerungen, allen vier Entscheidungen und dem ganzen Gespräch mit der Radiererin: die alte Dame zeichnet mit dir die letzte Insel).
+- Danach die echte Welt: ein Zimmer im Pflegeheim im Morgengrauen, ohne Nebel und ohne Nachbearbeitung, Uhr und Vögel. Man kann sich nur umsehen. Was geschieht, hängt vom Ende ab.
+- Epilog: ein Standbild je Region, Losgelassenes grau. Abspann über dem Archipel. Danach spielt man auf der Leuchtturm-Insel weiter. Das Tagebuch zeigt erreichte Enden.
+- **Geheim: das versunkene Hotel.** Mit allen acht Nachtrand-Spuren und dem Radiergummi den Tintenfleck vor dem Steg ausradieren. Darunter die Eingangshalle des Hotel Nachtrand unter Wasser, mit Uhr, Portiersglocke und einer Postkarte.
 
 ## Was in Phase 7 dazukommt
 
@@ -189,8 +212,8 @@ vendor/three/         Three.js r187 (MIT-Lizenz) mit benötigten Zusatzmodulen
 src/core/             Konfiguration, Mathe/Rauschen, Eingabe, Speichern, Einstellungen
 src/worker/           Inselgenerator (Web Worker), gesteuert über Regions-Layouts
 src/world/            Höhenkarte, Gelände, Gras, Bäume, Meer, Bach, Himmel, Jahreszeiten, Laterne, Kollision, Texturen
-src/regions/          Region-Basis, Baukasten, Leuchtturm-Insel, Region 1, Hafenstadt mit Stadtraster, Tanzwald, Papierwüste, Haus am Deich, Sturmnacht, Wartezimmer, Layouts
-src/systems/          Gespräche, Aufgaben, Kartografie, Laken-Tore, Faltboot, Takt, Stempelsatz
+src/regions/          Region-Basis, Baukasten, Leuchtturm-Insel, Region 1, Hafenstadt mit Stadtraster, Tanzwald, Papierwüste, Haus am Deich, Sturmnacht, Wartezimmer, Unterseite der Karte, Szenen des Finales (Lampenraum, echte Welt, Hotel), Layouts
+src/systems/          Gespräche, Aufgaben, Kartografie, Laken-Tore, Faltboot, Takt, Stempelsatz, Finale (Enden, echte Welt, Epilog, Abspann, Hotel)
 src/actors/           Spielfigur, Bewohner, Kamera
 src/data/             Texte, Gespräche, Aufgaben
 src/render/           Bildpipeline und Nachbearbeitung
@@ -212,6 +235,7 @@ python tools/phase4_bot.py           # Playwright: Papierwüste, Stempelsatz, Dr
 python tools/phase5_bot.py           # Playwright: Haus am Deich, vier Jahreszeiten, Kartensegel, Verfolgung, Segel-Ziele in Region 1, 3, 4
 python tools/phase6_bot.py           # Playwright: Sturmnacht, Blitz-Rhythmus, Laterne, Brandung, beide Entscheidungen, Laternen-Geheimnisse in Region 2 bis 5
 python tools/phase7_bot.py           # Playwright: Wartezimmer, Durchsichtigkeit, Ariadnefaden, Labyrinth, Anzeigetafel, beide Entscheidungen, Faden-Geheimnisse
+python tools/phase8_bot.py           # Playwright: Unterseite der Karte, Skizzen-Echos, Radiererin, Radiergummi überall, Hotel, alle drei Enden
 python tools/stadtlogik.py           # durchsucht alle Gezeiten-Zustände der Hafenstadt auf Sackgassen
 python tools/sackgassen.py           # prüft jeden erhöhten oder abgeschlossenen Ort auf einen Ausweg
 ```
