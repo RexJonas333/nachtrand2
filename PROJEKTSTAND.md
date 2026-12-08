@@ -478,7 +478,7 @@ Ziel waren 400 Draw-Calls. Nicht erreicht: Jede tanzende Planke, Seerose und jed
 - Die Figuren im Zimmer sind einfache Modelle. Die echte Welt wirkt dadurch eher wie ein Modellzimmer als fotorealistisch.
 - Die Epilog-Bilder sind Screenshots aus den Tests. Eines davon (Hafenstadt) zeigt noch Reste der Anzeige.
 
-## Phase 9 – Feinschliff und Veröffentlichung (erledigt bis auf das Hochladen, 08.12.2026)
+## Phase 9 – Feinschliff und Veröffentlichung (erledigt, 08.12.2026)
 
 ### Neu
 
@@ -528,10 +528,10 @@ Stufe Niedrig: jetzt 127 bis 168 Draw-Calls (vorher bis 469). Alle Werte in `doc
 - Das Gamepad ist nur simuliert getestet, nicht mit einem echten Xbox-Controller.
 - Versetzte Vermessungspunkte im Neuen Spiel+ stehen auf ebenem, freiem Boden neben einem Leuchtfeuer. Ob jeder davon zu Fuß bequem erreichbar ist, prüft der Bot nicht (er setzt die Figur hin).
 - Die Tiefenschärfe im Fotomodus zeichnet die Szene ein zweites Mal. Auf schwachen Rechnern ruckelt der Fotomodus mit Tiefenschärfe.
-- Veröffentlichung offen: Das Repo RexJonas333/nachtrand2 gibt es noch nicht.
+- GitHub Pages muss noch einmal in den Repo-Einstellungen eingeschaltet werden.
 
-## Veröffentlichung (offen)
+## Veröffentlichung
 
-1. Leeres, öffentliches Repo `RexJonas333/nachtrand2` auf GitHub anlegen (ohne README, ohne Lizenz).
-2. „fertig“ schreiben. Dann wird der Stand hochgeladen und GitHub Pages (Branch `main`, Ordner `/`) eingeschaltet.
-3. Adresse danach: https://rexjonas333.github.io/nachtrand2/
+- 08.12.2026: Repo https://github.com/RexJonas333/nachtrand2 angelegt (von Jonas), kompletter Verlauf hochgeladen (Branch `main`).
+- GitHub Pages: muss einmal in den Repo-Einstellungen eingeschaltet werden (Settings > Pages > Source: Deploy from a branch, Branch `main`, Ordner `/ (root)`). Die Schnittstelle dafür ist von hier aus gesperrt.
+- Adresse danach: https://rexjonas333.github.io/nachtrand2/
