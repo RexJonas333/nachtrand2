@@ -220,6 +220,12 @@ export class Atmosphere {
     // Jahreszeit (Haus am Deich): Farben von Himmel und Sonne verschieben
     const M = this.mod;
     if (M) { z.r *= M.zen[0]; z.g *= M.zen[1]; z.b *= M.zen[2]; hz.r *= M.hor[0]; hz.g *= M.hor[1]; hz.b *= M.hor[2]; sunC.r *= M.sun[0]; sunC.g *= M.sun[1]; sunC.b *= M.sun[2]; U.uZenith.value.copy(z); U.uHorizon.value.copy(hz); }
+    // Neues Spiel+ „Die zweite Karte“: klarerer, blauerer Taghimmel, wärmere Sonne, weniger Dunst
+    if (this.dayLook) {
+      const k = this.dayLook * day;
+      z.r *= 1 - 0.12 * k; z.g *= 1 + 0.04 * k; z.b *= 1 + 0.2 * k; hz.r *= 1 + 0.06 * k; hz.g *= 1 + 0.06 * k; hz.b *= 1 + 0.02 * k;
+      sunC.r *= 1 + 0.05 * k; sunC.b *= 1 - 0.05 * k; U.uZenith.value.copy(z); U.uHorizon.value.copy(hz);
+    }
     U.uCloudCover.value = M ? M.cloud : 0.45;
     U.uSunColor.value.copy(sunC);
 
@@ -245,6 +251,7 @@ export class Atmosphere {
     this.fog.density = (lerp(0.0026, 0.0046, night) + twi * 0.0007) * (this.fogMul ?? 1);
     if ((this.fogMul ?? 1) > 1.2) this.fog.color.lerp(_fogBlue, 0.35);      // Hafennebel: blaugrau
     if (M) { _fogS.setRGB(M.fog[0], M.fog[1], M.fog[2]); this.fog.color.lerp(_fogS, M.fogK); this.fog.density *= M.fogD; }
+    if (this.dayLook) this.fog.density *= 1 - 0.35 * this.dayLook * day;
 
     // Sturmnacht: Blitz (Licht mit Schatten aus Richtung des Blitzes) und Wetterleuchten am Horizont
     if (M && (M.flash > 0.001 || M.glow > 0.001)) {

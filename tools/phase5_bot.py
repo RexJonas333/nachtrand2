@@ -218,8 +218,8 @@ with sync_playwright() as p:
     check('Kirschen gepflückt', js("!!__nr2.region.save.ing.kirschen"))
     check('Gummistiefel im trockenen Bach sichtbar', js("(() => { const i = __nr2.region.interactables.find(i => i.id === 'item_r5f4'); return !!i && i.enabled(); })()"))
     take('r5f4'); take('r5f8')
-    place(-163.0, 73.2, 0)
-    use('door_back'); wait(1200)
+    settle(3000); place(-163.0, 73.2, 0)
+    use('door_back'); wait(3000); settle(3000)
     p = pos()
     check('Kleine Tür führt in die Küche', math.hypot(p[0] - 13.5, p[2] - 22.5) < 2, p)
 

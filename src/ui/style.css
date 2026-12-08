@@ -204,3 +204,27 @@ body.reduce-motion * { transition: none !important; animation: none !important; 
 #tool .ink { color: #b8b0ff; letter-spacing: .12em; margin-left: 6px; }
 .hintBox { margin: 8px 0 12px; padding: 8px 10px; border-left: 3px solid #8a6d4566; }
 .hintBox .hintStep { margin: 6px 0; }
+
+/* ---------- Phase 9: Fotomodus, Untertitel, formsichere Markierungen, Gamepad-Fokus ---------- */
+#photoPanel { right: 18px; top: 18px; width: 330px; max-height: calc(100vh - 36px); overflow: auto; padding: 14px 18px; background: rgba(10,12,20,.82); border: 1px solid #d8b97a55; border-radius: 4px; color: var(--paper); backdrop-filter: blur(4px); }
+#photoPanel h3 { margin: 0 0 6px; font-weight: normal; letter-spacing: .16em; text-transform: uppercase; font-size: 14px; color: var(--brass); }
+#photoPanel .row { grid-template-columns: 1fr 140px; font-size: 13px; padding: 5px 0; }
+#photoPanel .hint { font-size: 12px; color: var(--muted); line-height: 1.5; margin: 10px 0 0; }
+#photoPanel.min > :not(h3) { display: none; }
+#photoPanel.min { width: auto; }
+#photoPanel.flash { box-shadow: 0 0 0 100vmax rgba(255,255,255,.35); }
+body[data-sub="klein"] #subtitle { font-size: .9em; }
+body[data-sub="mittel"] #subtitle { font-size: 1.15em; }
+body[data-sub="gross"] #subtitle { font-size: 1.55em; max-width: 84vw; }
+body[data-subbg="1"] #subtitle:not(:empty) { background: rgba(0,0,0,.5); padding: 4px 12px; }
+body[data-subbg="2"] #subtitle:not(:empty) { background: rgba(0,0,0,.92); padding: 6px 14px; }
+body.shape-marks #compass .m.sq { border-radius: 1px; }
+body.shape-marks #compass .m.dia { border-radius: 1px; transform: translateX(-50%) rotate(45deg); width: 8px; height: 8px; }
+body.shape-marks #compass .m.tri { width: 0; height: 0; border-radius: 0; background: transparent !important; border: 6px solid transparent; border-bottom: 10px solid currentColor; border-top: 0; box-shadow: none; top: 17px; }
+body.shape-marks #compass .m.ring { background: transparent !important; border: 2px solid currentColor; }
+body.shape-marks #compass .m.star::after { content: '✦'; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -54%); font-size: 9px; color: #000; }
+body.pad :focus { outline: 2px solid var(--glow, #ffd89a); outline-offset: 2px; }
+.keyBtn { min-width: 120px; }
+.keyBtn.wait { background: #d8b97a; color: #1a1410; }
+.sheet h3.sec { font-weight: normal; color: var(--brass); letter-spacing: .1em; font-size: 14px; text-transform: uppercase; margin: 18px 0 4px; }
+.sheet h3.sec small { display: block; text-transform: none; letter-spacing: 0; color: var(--muted); font-size: 12px; }

@@ -431,8 +431,8 @@ export const ENDINGS = {
 };
 // Epilog: stilles Bild je Region
 export const EPILOG = {
-  r1: { img: 'docs/screenshots/r1-weizen.jpg', text: 'Die Wäscheleinen-Weiden. Die erste Karte hängt noch immer am Kühlschrank.' },
-  r2: { img: 'docs/screenshots/r2-markt.jpg', keep: 'Die Hafenstadt. Der Streit mit dem Vater bleibt auf der Karte. Der Koffer steht noch neben der Tür, aber die Tür ist offen.', release: 'Die Hafenstadt. Wo der Streit war, liegt jetzt ein blasser Abdruck. Er tut nicht mehr weh, aber er fehlt.' },
+  r1: { img: 'docs/screenshots/r1-epilog.jpg', text: 'Die Wäscheleinen-Weiden. Die erste Karte hängt noch immer am Kühlschrank.' },
+  r2: { img: 'docs/screenshots/r2-kran.jpg', keep: 'Die Hafenstadt. Der Streit mit dem Vater bleibt auf der Karte. Der Koffer steht noch neben der Tür, aber die Tür ist offen.', release: 'Die Hafenstadt. Wo der Streit war, liegt jetzt ein blasser Abdruck. Er tut nicht mehr weh, aber er fehlt.' },
   r3: { img: 'docs/screenshots/r3-kapelle.jpg', text: 'Der Tanzwald. Irgendwo tritt jemand jemandem auf den Fuß, und beide lachen.' },
   r4: { img: 'docs/screenshots/r4-oase.jpg', text: 'Die Papierwüste. Die Insel, die es nicht gibt, steht noch immer auf der Seekarte.' },
   r5: { img: 'docs/screenshots/r5-jahreszeiten.jpg', keep: 'Das Haus am Deich. Der leere Stuhl am Fenster bleibt stehen. Man darf ihn ansehen.', release: 'Das Haus am Deich. Am Fenster steht kein Stuhl mehr. Die Küche ist ein bisschen größer geworden.' },
@@ -451,4 +451,24 @@ HINTS.r8 = [
     steps: ['Er braucht seinen Anspitzer.', 'Der liegt unter einem grauen Fleck im Südwesten.', 'Mit dem Radiergummi den grauen Block im Südwesten wegradieren, dann den Anspitzer zum Stummel bringen.'] },
   { id: 'r8lady', title: 'Die alte Dame mit dem Stadtplan', when: q => q.active('r8_lady'),
     steps: ['Sie sucht den Steg.', 'Sie folgt dir, wenn du nicht zu schnell gehst.', 'Führ sie vom Ufer im Westen zum Steg im Süden.'] },
+];
+
+// ---------------- Neues Spiel+: Die zweite Karte (Tagesfunde, je zwei pro Region) ----------------
+export const DAY_FINDS = [
+  { id: 'd1a', region: 'r1', shape: 'cup', name: 'Emaillebecher mit Sprung', text: 'Für Buttermilch beim Heuen. Der Sprung ist älter als der Becher alt aussieht.' },
+  { id: 'd1b', region: 'r1', shape: 'ribbon', name: 'Wäscheklammer mit Kreuzstich', text: 'Jemand hat ein I eingeritzt. Damit sie beim Nachbarn nicht verloren geht.' },
+  { id: 'd2a', region: 'r2', shape: 'key', name: 'Schlüssel zum Kontor', text: 'Messing, blank gegriffen. Das Kontor gibt es nicht mehr, den Schlüssel schon.' },
+  { id: 'd2b', region: 'r2', shape: 'paper', name: 'Fahrkarte Husum–Hamburg', text: 'Einfache Fahrt, 2. Klasse, nie entwertet. Sie ist dann doch geblieben.' },
+  { id: 'd3a', region: 'r3', shape: 'feather', name: 'Eichelhäherfeder', text: 'Blau gestreift wie ein Sonntagskleid. Am Tag tanzt der Wald nicht, er hört nur zu.' },
+  { id: 'd3b', region: 'r3', shape: 'button', name: 'Notenblatt-Klammer', text: 'Hielt im Pavillon die Noten fest, wenn der Wind das Lied umblättern wollte.' },
+  { id: 'd4a', region: 'r4', shape: 'shell', name: 'Glatter Kiesel aus Papier', text: 'Er ist warm von der Sonne. Papier kann sich das merken.' },
+  { id: 'd4b', region: 'r4', shape: 'spoon', name: 'Löffel aus dem Feldkessel', text: 'Für Tee in der Wüste. Die Karawane hat ihn vergessen, oder ihn dagelassen.' },
+  { id: 'd5a', region: 'r5', shape: 'drawing', name: 'Kinderzeichnung vom Deich', text: 'Ein Haus, ein Deich, drei Strichmännchen. Eins ist kleiner und hält eine Karte.' },
+  { id: 'd5b', region: 'r5', shape: 'marble', name: 'Einmachglas-Deckel', text: 'Mit Schrift: „Stachelbeere 1971“. Das letzte Jahr, in dem alle am Tisch saßen.' },
+  { id: 'd6a', region: 'r6', shape: 'pin', name: 'Abzeichen der Seenotretter', text: 'Bei Tag ist die Sturmnacht nur ein Ort, an dem es einmal gestürmt hat.' },
+  { id: 'd6b', region: 'r6', shape: 'tag', name: 'Handschuh aus Ölzeug', text: 'Nur der linke. Der rechte ist mit hinausgefahren.' },
+  { id: 'd7a', region: 'r7', shape: 'paper', name: 'Besuchsplan, Sonntag', text: 'In Kinderschrift eingetragen: „M., 15 Uhr“. Jede Woche, die ganze Seite voll.' },
+  { id: 'd7b', region: 'r7', shape: 'cup', name: 'Pappbecher mit Lippenstift', text: 'Kaffee aus dem Automaten im Flur. Kalt geworden, während jemand erzählt hat.' },
+  { id: 'd8a', region: 'r8', shape: 'drawing', name: 'Radierkrümel in Herzform', text: 'Beim Radieren entstanden, aus Versehen. Manche Fehler sehen hinterher aus wie Absicht.' },
+  { id: 'd8b', region: 'r8', shape: 'key', name: 'Spitzer aus Messing', text: 'Der gute. Den hat sie nur Mira ausgeliehen, und nur für schöne Karten.' },
 ];

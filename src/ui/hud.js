@@ -39,6 +39,8 @@ export class Hud {
     this.subTimer = dur;
   }
 
+  // Form je Art (für „Formen zusätzlich zur Farbe“): Ziel Dreieck, Leuchtfeuer Quadrat, Vermessung Raute, Steg Ring, Strand Stern
+  static shape(id) { return id === 'quest' ? 'tri' : id.startsWith('b_') ? 'sq' : id.startsWith('sv_') ? 'dia' : /^(pier|steg|slip_)/.test(id) ? 'ring' : /^(beach_|bs_)/.test(id) ? 'star' : 'dot'; }
   // Peilung 0..360°, Norden = -z, im Uhrzeigersinn
   static bearing(dx, dz) { let b = Math.atan2(dx, -dz) * 180 / Math.PI; return (b + 360) % 360; }
 
@@ -57,7 +59,7 @@ export class Hud {
     const seen = new Set();
     for (const m of markers) {
       let el = this.markEls.get(m.id);
-      if (!el) { el = document.createElement('i'); el.className = 'm'; this.marks.appendChild(el); this.markEls.set(m.id, el); }
+      if (!el) { el = document.createElement('i'); el.className = 'm ' + Hud.shape(m.id); this.marks.appendChild(el); this.markEls.set(m.id, el); }
       el.style.background = m.color; el.style.color = m.color;
       el.style.opacity = m.dim ? 0.45 : 1;
       el.title = m.name;

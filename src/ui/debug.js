@@ -64,7 +64,7 @@ export class Debug {
       ${R && R.id === 'r6' ? `<h4>Sturmnacht</h4><button data-a="lantern">Laterne</button><button data-a="frags">Alle Wörter</button><button data-a="calm">Sturm still</button><button data-a="flash">Blitz jetzt</button><button data-a="toWreck">Zum Wrack</button><button data-a="toHallig">Zur Hallig</button><button data-a="toHut">In den Funkraum</button><button data-a="toGallery">Auf die Galerie</button><button data-a="toGrund">Zum Meeresgrund</button>` : ''}
       ${R && R.id === 'r7' ? `<h4>Wartezimmer</h4><button data-a="thread">Faden</button><button data-a="ghost">Durchsichtig</button><button data-a="solid">Fest</button><button data-a="glyphs">I L S E</button><button data-a="board7">Tafel richtig</button><button data-a="toMaze">Ins Labyrinth</button><button data-a="toSaal">In den Speisesaal</button><button data-a="toGarden">In den Garten</button><button data-a="toRidge">Aufs Dach</button>` : ''}
       ${R && R.id === 'r8' ? `<h4>Unterseite</h4><button data-a="eraser">Radiergummi</button><button data-a="echoes">Alle Echos</button><button data-a="toShore">Zum Ufer</button><button data-a="toRanzen">In den Ranzen</button><button data-a="toEdge">Zur Papierkante</button><button data-a="talk8">Gespräch fertig</button>` : ''}
-      <h4>Finale</h4><button data-a="all8">Alles für das Finale</button><button data-a="toLamp">Lampenraum</button><button data-a="endL">Ende Licht</button><button data-a="endF">Ende Flut</button><button data-a="endK">Ende Karte</button><button data-a="hotel">Hotel</button>
+      <h4>Finale</h4><button data-a="all8">Alles für das Finale</button><button data-a="toLamp">Lampenraum</button><button data-a="endL">Ende Licht</button><button data-a="endF">Ende Flut</button><button data-a="endK">Ende Karte</button><button data-a="hotel">Hotel</button><button data-a="ngp">Neues Spiel+</button><button data-a="photo">Fotomodus</button>
       <h4>Insel</h4><button data-a="sand">Schlafsand +100</button><button data-a="allUpg">Alle Ausbauten</button>
       <h4>Spielstand</h4><button data-a="save">Speichern</button><button data-a="wipe">Stand löschen</button>
       <h4>Ansicht</h4><button data-a="hud">HUD an/aus</button>`;
@@ -147,6 +147,8 @@ export class Debug {
       if (a === 'endF') g.finale.start('flut');
       if (a === 'endK') g.finale.start('karte');
       if (a === 'hotel') { S.tools.eraser = true; for (const r of ['r1', 'r2', 'r3', 'r4', 'r5', 'r6', 'r7', 'r8']) S.traces[r] = true; g.finale.inkStain(); }
+      if (a === 'ngp') { S.flags.finished = true; S.tools.eraser = true; g.ngp.start(); }
+      if (a === 'photo') { g.state = 'play'; g.player.frozen = false; g.photo.open(); }
       if (a === 'sand') S.sand += 100;
       if (a === 'allUpg') for (const id of ['lanterns', 'rake', 'inkwell', 'resonator', 'boatyard', 'lens', 'dovecote', 'cabinet', 'cistern', 'greenhouse', 'chimes', 'signal']) { S.upgrades[id] = true; if (R?.buildUpgrade) R.buildUpgrade(id, false); }
       if (a === 'save') g.persist();

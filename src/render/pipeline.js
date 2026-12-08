@@ -23,12 +23,14 @@ const FinishShader = {
     uInk: { value: 0 },
     uHeat: { value: 0 },
     uSketch: { value: 0 },
+    uFilter: { value: 0 },
     uRes: { value: new THREE.Vector2(1920, 1080) },
   },
   vertexShader: /* glsl */`varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
   fragmentShader: /* glsl */`
     uniform sampler2D tDiffuse;
     uniform float uTime, uGrain, uVignette, uAberr, uSat, uFade, uInk, uHeat, uSketch;
+    uniform int uFilter;
     uniform vec2 uRes;
     uniform vec3 uShadowTint, uHighTint;
     varying vec2 vUv;
@@ -76,6 +78,15 @@ const FinishShader = {
       // Filmkorn
       float g = h(vUv * vec2(1920.0, 1080.0) + fract(uTime) * 137.0) - 0.5;
       col += g * uGrain * (1.0 - l * 0.6);
+      // Fotomodus: Filter
+      if (uFilter > 0) {
+        float L = dot(col, vec3(0.2126, 0.7152, 0.0722));
+        if (uFilter == 1) col = vec3(L);                                                                // Schwarzweiß
+        else if (uFilter == 2) col = vec3(L * 1.07, L * 0.92, L * 0.72) + vec3(0.04, 0.02, 0.0);         // Sepia
+        else if (uFilter == 3) col = mix(vec3(0.03, 0.12, 0.28), vec3(0.92, 0.96, 1.0), smoothstep(0.02, 0.9, L));   // Cyanotypie
+        else if (uFilter == 4) { col = pow(col, vec3(0.9)) * vec3(1.08, 1.0, 0.86); col = mix(vec3(L), col, 1.25); }   // Abendlicht
+        else if (uFilter == 5) { float q = floor(L * 5.0 + 0.5) / 5.0; col = mix(vec3(0.95, 0.92, 0.84), vec3(0.12, 0.1, 0.09), 1.0 - q); }   // Tuschezeichnung
+      }
       col = mix(col, vec3(0.0), uFade);
       gl_FragColor = vec4(col, 1.0);
     }`,
@@ -132,6 +143,32 @@ export class Pipeline {
     this.composer.addPass(this.output);
     this.smaa = new SMAAPass();
     this.composer.addPass(this.smaa);
+    // Tiefenschärfe (nur im Fotomodus): Tiefe in eigenem Durchgang, dann Scheibenunschärfe nach Abstand zum Fokus
+    this.depthRT = new THREE.WebGLRenderTarget(1, 1, { type: THREE.UnsignedByteType });
+    this.depthMat = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+    this.dof = new ShaderPass({
+      uniforms: { tDiffuse: { value: null }, tDepth: { value: null }, uFocus: { value: 10 }, uAperture: { value: 0.5 }, uNear: { value: 0.1 }, uFar: { value: 1000 }, uRes: { value: new THREE.Vector2(1, 1) } },
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `#include <packing>
+        uniform sampler2D tDiffuse, tDepth; uniform float uFocus, uAperture, uNear, uFar; uniform vec2 uRes; varying vec2 vUv;
+        float viewZ(vec2 uv) { float d = unpackRGBAToDepth(texture2D(tDepth, uv)); return -perspectiveDepthToViewZ(d, uNear, uFar); }
+        float coc(float z) { return clamp(abs(z - uFocus) / max(z, 0.1) * uAperture * 2.2, 0.0, 1.0); }
+        void main() {
+          float z = viewZ(vUv), c0 = coc(z);
+          vec3 acc = texture2D(tDiffuse, vUv).rgb; float w = 1.0;
+          float rad = c0 * 14.0;
+          for (int i = 0; i < 28; i++) {
+            float fi = float(i) + 0.5; float a = fi * 2.39996; float r = sqrt(fi / 28.0) * rad;
+            vec2 o = vec2(cos(a), sin(a)) * r / uRes; vec2 uv = vUv + o;
+            float cz = coc(viewZ(uv));
+            float ww = smoothstep(0.0, 1.0, cz * 14.0 - r + 1.0);   // Hintergrund blutet nicht in scharfen Vordergrund
+            acc += texture2D(tDiffuse, uv).rgb * ww; w += ww;
+          }
+          gl_FragColor = vec4(acc / w, 1.0);
+        }`,
+    });
+    this.dof.enabled = false;
+    this.composer.addPass(this.dof);
     this.finish = new ShaderPass(FinishShader);
     this.composer.addPass(this.finish);
   }
@@ -160,6 +197,8 @@ export class Pipeline {
     const pr = this.renderer.getPixelRatio();
     this.gtao.setSize(Math.round(w * pr * 0.5), Math.round(h * pr * 0.5));
     this.finish.uniforms.uRes.value.set(w * pr, h * pr);
+    this.dof.uniforms.uRes.value.set(w * pr, h * pr);
+    this.depthRT.setSize(Math.round(w * pr * 0.5), Math.round(h * pr * 0.5));
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
   }
@@ -168,6 +207,14 @@ export class Pipeline {
     const r = this.renderer;
     r.info.reset();
     this.finish.uniforms.uTime.value = time;
+    if (this.dof.enabled) {
+      const sc = this.scene, bg = sc.background, ov = sc.overrideMaterial, fog = sc.fog;
+      sc.overrideMaterial = this.depthMat; sc.background = null; sc.fog = null;
+      const cc = r.getClearColor(this._cc ||= new THREE.Color()).clone(), ca = r.getClearAlpha();
+      r.setRenderTarget(this.depthRT); r.setClearColor(0xffffff, 1); r.clear(); r.render(sc, this.camera);
+      r.setRenderTarget(null); r.setClearColor(cc, ca); sc.overrideMaterial = ov; sc.background = bg; sc.fog = fog;
+      const U = this.dof.uniforms; U.tDepth.value = this.depthRT.texture; U.uNear.value = this.camera.near; U.uFar.value = this.camera.far;
+    }
     this.composer.render(dt);
     this.stats.draws = r.info.render.calls;
     this.stats.tris = r.info.render.triangles;

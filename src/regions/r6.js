@@ -477,7 +477,7 @@ export class Sturmnacht extends Region {
     st.calmK = damp(st.calmK, S.calm ? 1 : 0, 0.35, dt);
     let flash = 0, glow = 0, solid;
     if (!S.calm) {
-      if (!this.hold) st.t += dt;     // hold: Debug/Bilder – Sturm anhalten
+      if (!this.hold) st.t += dt * (g.settings.data.slowRhythm ? 0.7 : 1);     // hold: Debug/Bilder – Sturm anhalten; langsamer: Barrierefreiheit
       const ph = this.stormPhase(st.t);
       st.phase = ph.phase;
       solid = ph.phase === 'solid';
@@ -491,8 +491,11 @@ export class Sturmnacht extends Region {
       }
       if (ph.phase === 'warn' && ph.u < dt * 1.5 && Math.hypot(pl.position.x, pl.position.z) < 260) g.audio.play('rumble');
     } else solid = true;
+    const noFlash = !!g.settings.data.noFlash;
     const soft = g.settings.data.reduceMotion ? 0.35 : 1;        // „Weniger Bewegung“ dämpft auch die Blitzhelligkeit
-    st.solid = solid; st.flash = flash * (1 - st.calmK) * soft; st.glow = glow * (1 - st.calmK);
+    // „Keine Blitze“: statt greller Blitze ein ruhiges Leuchten, solange die Wellen fest sind
+    st.soft = damp(st.soft || 0, solid && !S.calm ? 0.2 : 0, 2.5, dt);
+    st.solid = solid; st.flash = noFlash ? st.soft * (1 - st.calmK) : flash * (1 - st.calmK) * soft; st.glow = glow * (1 - st.calmK);
     st.solidK = damp(st.solidK, solid ? 1 : 0, solid ? 20 : 2.4, dt);
     if (st.thunderAt && t > st.thunderAt) { st.thunderAt = 0; g.audio.play('thunder'); }
     for (const c of this.glassCols) c.off = !solid;
@@ -542,7 +545,7 @@ export class Sturmnacht extends Region {
     const p = this.game.player.position, d = this.storm.flashDir;
     this.bolt.position.set(p.x + d.x / Math.hypot(d.x, d.z) * 170, -6, p.z + d.z / Math.hypot(d.x, d.z) * 170);
     this.storm.thunderAt = t + (second ? 0.3 : 0.55);
-    this.game.cameraRig.shake?.(second ? 0.05 : 0.08);
+    if (!this.game.settings.data.noFlash) this.game.cameraRig.shake?.(second ? 0.05 : 0.08);
   }
 
   // ================================================================ Bewohner

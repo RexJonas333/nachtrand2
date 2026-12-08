@@ -66,6 +66,15 @@ export class SaveStore {
     if (!r._ok) { for (const [k, v] of Object.entries(freshRegion())) if (!(k in r)) r[k] = v; Object.defineProperty(r, '_ok', { value: true, enumerable: false }); }   // nicht mitgespeichert
     return r;
   }
+  // Datei-Import: prüft Format und Version, alte Fassungen werden ergänzt
+  importText(text) {
+    let o; try { o = JSON.parse(text); } catch { return 'Die Datei ist kein gültiger Spielstand.'; }
+    const d = o && o.game === 'nachtrand2' ? o.data : o;
+    if (!d || typeof d !== 'object' || !d.regions || !d.tools) return 'Die Datei ist kein Spielstand von Nachtrand 2.';
+    if (d.v > SAVE_VERSION) return 'Der Spielstand stammt aus einer neueren Fassung des Spiels.';
+    this.data = Object.assign(freshSave(), d, { v: SAVE_VERSION });
+    return this.write() ? true : 'Speichern im Browser ist fehlgeschlagen.';
+  }
   wipe() { try { localStorage.removeItem(STORAGE.save); } catch { /* egal */ } this.reset(); }
 }
 
@@ -83,8 +92,9 @@ export function defaultSettings() {
     preset: 'hoch', autoQuality: true, resScale: 1.0,
     fov: 62, sensitivity: 1.0, invertY: false,
     master: 0.8, music: 0.6, sfx: 0.8, ambience: 0.8,
-    subtitles: true, subtitleBg: false, uiScale: 1.0,
-    reduceMotion: false, grain: true, showFps: false, slowRhythm: false,
+    subtitles: true, subtitleBg: 0, subtitleSize: 'mittel', uiScale: 1.0,
+    reduceMotion: false, grain: true, showFps: false, slowRhythm: false, noFlash: false, flashWarned: false, shapeMarkers: false,
+    binds: {},
     dayMinutes: 24,
   };
 }
@@ -94,6 +104,8 @@ export class Settings {
   load() {
     try { const raw = localStorage.getItem(STORAGE.settings); if (raw) Object.assign(this.data, JSON.parse(raw)); } catch { /* Standard */ }
     if (!PRESETS[this.data.preset]) this.data.preset = 'hoch';
+    if (typeof this.data.subtitleBg === 'boolean') this.data.subtitleBg = this.data.subtitleBg ? 1 : 0;
+    if (!this.data.binds || typeof this.data.binds !== 'object') this.data.binds = {};
   }
   write() { try { localStorage.setItem(STORAGE.settings, JSON.stringify(this.data)); } catch { /* egal */ } }
   get preset() { return PRESETS[this.data.preset]; }

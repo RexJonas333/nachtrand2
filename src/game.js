@@ -1,6 +1,6 @@
 // Spielablauf: lädt Regionen, verbindet alle Systeme und führt die Hauptschleife.
 import * as THREE from 'three';
-import { DAY, TEST, VERSION, WORLD, PHYS } from './core/config.js';
+import { DAY, TEST, VERSION, WORLD, PHYS, STORAGE } from './core/config.js';
 import { clamp, smoothstep, lerp, dampAngle, damp } from './core/math.js';
 import { Input } from './core/input.js';
 import { SaveStore, Settings, PRESETS, PRESET_ORDER, defaultSettings } from './core/save.js';
@@ -34,6 +34,9 @@ import { Wartezimmer } from './regions/r7.js';
 import { Unterseite } from './regions/r8.js';
 import { Lampenraum, EchteWelt, Hotel } from './regions/scenes.js';
 import { Finale } from './systems/finale.js';
+import { PadNav } from './ui/padnav.js';
+import { PhotoMode } from './systems/photo.js';
+import { NewGamePlus } from './systems/ngplus.js';
 import { resetSeasonLook } from './world/season.js';
 import { lanternUniforms } from './world/lantern.js';
 import { Boat } from './systems/boat.js';
@@ -134,6 +137,9 @@ export class Game {
     this.rain = new Rain(this.scene);
     this.boat = new Boat(this);
     this.finale = new Finale(this);
+    this.padNav = new PadNav(this);
+    this.photo = new PhotoMode(this);
+    this.ngp = new NewGamePlus(this);
     this.vehicle = null;
     if (this.save.exists()) this.save.load();
     await this.loadRegion(this.homeRegion(), { progress: (p, m) => progress(0.1 + p * 0.85, m), silent: true });
@@ -252,6 +258,7 @@ export class Game {
     if (id === 'r6' && !this.quests.active('r6_main') && !this.quests.done('r6_main')) this.dialogue.run(d => DIALOGUES.faehrmann_r6_arrive(d, this));
     if (id === 'r7' && !this.quests.active('r7_main') && !this.quests.done('r7_main')) this.dialogue.run(d => DIALOGUES.faehrmann_r7_arrive(d, this));
     if (id === 'r8' && !this.quests.active('r8_main') && !this.quests.done('r8_main')) this.dialogue.run(d => DIALOGUES.faehrmann_r8_arrive(d, this));
+    if (id === 'r6' && !this.settings.data.flashWarned && !TEST) this.flashWarning();
     this.persist();
   }
 
@@ -273,12 +280,17 @@ export class Game {
     this.audio.applyVolumes();
     document.documentElement.style.setProperty('--ui-scale', s.uiScale);
     document.body.classList.toggle('reduce-motion', !!s.reduceMotion);
+    document.body.dataset.sub = s.subtitleSize || 'mittel';
+    document.body.dataset.subbg = String(s.subtitleBg === true ? 1 : s.subtitleBg || 0);
+    document.body.classList.toggle('shape-marks', !!s.shapeMarkers);
+    this.input.setBinds(s.binds || {});
     this.debug.togglePerf(!!s.showFps);
     this.settings.write();
   }
   resetSettings() { this.settings.data = defaultSettings(); this.applySettings(); }
 
   // ================================================================ Ablauf
+  ngpAvailable() { try { const raw = localStorage.getItem(STORAGE.save); return !!raw && !!JSON.parse(raw).flags?.finished; } catch { return false; } }
   showTitle() {
     this.state = 'title';
     this.hud.show(false);
@@ -344,6 +356,8 @@ export class Game {
     this.input.onKey(code => {
       if (code === 'F3') { this.settings.data.showFps = !this.settings.data.showFps; this.debug.togglePerf(this.settings.data.showFps); this.settings.write(); return; }
       if (code === 'F9') { this.debug.toggle(); return; }
+      if (code.startsWith('Nav')) { this.padNav.handle(code); return; }
+      if (this.state === 'photo') { this.photo.key(code); return; }
       if (['loading', 'title', 'cine', 'dialog'].includes(this.state)) return;
       if (this.state === 'survey') { if (code === 'Escape' || code === 'KeyE' || code === 'KeyF') this.carto.cancel(); return; }
       if (this.state === 'stars') { if (code === 'Escape') this.stars.close(); return; }
@@ -367,6 +381,9 @@ export class Game {
       if (code === 'KeyE') this.interact();
       if (code === 'KeyF') this.useTool();
       if (code === 'Tab') this.nextTool();
+      if (code === 'ToolPrev') this.nextTool(-1);
+      if (/^Digit[1-8]$/.test(code)) this.selectTool(+code.slice(5) - 1);
+      if (code === 'KeyP') this.photo.open();
     });
     this.canvas.addEventListener('click', () => { if (this.state === 'play') this.input.lock(); this.audio.start(); });
     document.addEventListener('pointerlockchange', () => {
@@ -391,9 +408,12 @@ export class Game {
     const playing = this.state === 'play' || this.state === 'dialog';
     if (!['paused', 'panel', 'loading'].includes(this.state)) {
       const prev = this.hour;
-      this.hour = (this.hour + dt * 24 / (this.settings.data.dayMinutes * 60) * this.timeScale) % 24;
+      this.hour = (this.hour + dt * 24 / (this.settings.data.dayMinutes * 60) * this.timeScale * this.ngp.timeScale(this.hour)) % 24;
       if (prev > 23 && this.hour < 1) this.newDay();
     }
+    const st = this.state;
+    this.input.context = st === 'dialog' ? 'dialog' : ['paused', 'panel', 'title'].includes(st) ? 'menu' : st === 'cine' ? 'cine' : st === 'photo' ? 'photo' : 'play';
+    this.input.pollGamepad(dt);
     const inp = this.input.state();
     if (this.state === 'play') {
       if (this.input.locked || TEST) {
@@ -417,6 +437,7 @@ export class Game {
     if (this.state === 'play' && this.region) this.updateInteract();
     if (this.state === 'survey') this.carto.update(dt);
     else if (this.state === 'title') this.titleCamera(dt);
+    else if (this.state === 'photo') this.photo.update(dt);
     else if (this.state !== 'stars') { this.finale.update(dt); this.cameraRig.update(dt, this.player); }
     if (this.region && this.state !== 'loading') this.updateWorld(dt);
     if (this.state === 'stars') this.stars.update(dt);
@@ -457,12 +478,16 @@ export class Game {
     if (R) {
       R.terrain.update(cam);
       R.update(dt, this.time, this.camera, this.player);
+      // Kleinteile in der Ferne ausblenden; beim Vermessen, im Fotomodus und bei Sternbildern weiter sehen
+      const far = ['survey', 'stars', 'photo'].includes(this.state) ? 4 : 1;
+      R.updateCull?.(this.camera, 110 * (this.settings.preset.lod || 1) * far);
       this.carto.updateDrift(R, dt, this.camera, this.player);
       this.assignLights(R);
     }
     oceanUniforms.uInkGlow.value = 0.03 * Object.keys(this.save.data.shardsPlaced).length;
     const st = this.atmos.state;
-    this.pipeline.renderer.toneMappingExposure = lerp(1.0, 2.4, st.night) - 0.12 * st.day + (this.atmos.mod?.exposure || 0);
+    this.atmos.dayLook = this.region?.scene ? 0 : this.ngp.look();
+    this.pipeline.renderer.toneMappingExposure = lerp(1.0, 2.4, st.night) - 0.12 * st.day + (this.atmos.mod?.exposure || 0) + this.photo.exposure();
     this.pipeline.finish.uniforms.uInk.value = 0.18 + st.night * 0.25;
     this.pipeline.finish.uniforms.uVignette.value = 0.28 + st.night * 0.2;
     this.pipeline.bloom.strength = 0.28 + st.night * 0.35;
@@ -724,6 +749,19 @@ export class Game {
       }
     };
   }
+  // Lichtempfindlichkeit: einmal vor der Sturmnacht fragen
+  flashWarning() {
+    const s = this.settings.data;
+    const ask = () => this.dialogue.run(async d => {
+      await d.say('', 'Hinweis: In der Sturmnacht gibt es helle, schnelle Blitze. Sie können bei Lichtempfindlichkeit Anfälle auslösen.');
+      const c = await d.choose(['Blitze zeigen', 'Keine Blitze (ruhiges Leuchten)']);
+      s.noFlash = c === 1; s.flashWarned = true; this.settings.write();
+      await d.say('', 'Das lässt sich jederzeit ändern: Einstellungen > Barrierefreiheit > Keine Blitze.');
+    });
+    const wait = () => (this.dialogue.active || this.state !== 'play') ? setTimeout(wait, 400) : ask();
+    setTimeout(wait, 400);
+  }
+
   // Radiergummi (F): nächster grauer Fleck oder ein Geheimnis für den Radiergummi
   useEraser() {
     const R = this.region, P = this.player.position;
@@ -806,9 +844,13 @@ export class Game {
   fTools() { return ['scope', 'fork', 'stamp', 'thread', 'eraser'].filter(t => this.save.data.tools[t]); }
   currentTool() { const l = this.fTools(); const s = this.save.data.toolSel; return l.includes(s) ? s : l[0] || null; }
   toolLabel() { const t = this.currentTool(); return t ? t === 'stamp' ? `✦ Stempelsatz <span class="ink">${this.stamps.dots()}</span>` : { scope: '◎ Messfernrohr', fork: '♪ Stimmgabel', thread: '∞ Ariadnefaden', eraser: '▭ Radiergummi' }[t] : ''; }
-  nextTool() {
+  selectTool(i) {
+    const l = this.fTools(); if (!l[i] || l[i] === this.currentTool()) return;
+    this.save.data.toolSel = l[i]; this.audio.play('tick'); this.hud.flashTool?.();
+  }
+  nextTool(dir = 1) {
     const l = this.fTools(); if (l.length < 2) return;
-    this.save.data.toolSel = l[(l.indexOf(this.currentTool()) + 1) % l.length];
+    this.save.data.toolSel = l[(l.indexOf(this.currentTool()) + dir + l.length) % l.length];
     this.audio.play('tick');
     this.hud.flashTool?.();
   }

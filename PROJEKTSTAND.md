@@ -478,6 +478,60 @@ Ziel waren 400 Draw-Calls. Nicht erreicht: Jede tanzende Planke, Seerose und jed
 - Die Figuren im Zimmer sind einfache Modelle. Die echte Welt wirkt dadurch eher wie ein Modellzimmer als fotorealistisch.
 - Die Epilog-Bilder sind Screenshots aus den Tests. Eines davon (Hafenstadt) zeigt noch Reste der Anzeige.
 
-## Nächste Phase
+## Phase 9 – Feinschliff und Veröffentlichung (erledigt bis auf das Hochladen, 08.12.2026)
 
-Phase 9 – Feinschliff und Veröffentlichung: Neues Spiel+ (Tageskarte), Fotomodus, Gamepad, Barrierefreiheit komplett, Balancing, Leistungsdurchgang über alle Regionen und Stufen, README mit Bildern, Veröffentlichung unter RexJonas333/nachtrand2 auf GitHub Pages.
+### Neu
+
+- **Tastenbelegung**: 15 Aktionen frei belegbar (Einstellungen > Steuerung). Die Eingabe übersetzt die gedrückte Taste in den Standard-Code, deshalb funktioniert die Belegung überall (Spiel, Gespräch, Werkzeuge). Doppelte Tasten werden getauscht. Esc, F-Tasten und Zahlen bleiben fest. Zahlen 1–5 wählen Werkzeuge direkt.
+- **Gamepad komplett (Xbox-Belegung)**: Belegung je Lage (Spiel, Gespräch, Menü, Kamerafahrt, Fotomodus). Im Gespräch wählt das Steuerkreuz die Antwort. In allen Menüs (Titel, Pause, Einstellungen, Tagebuch, Karte, Fotomodus) bewegt Steuerkreuz oder Stick die Auswahl, A bestätigt, links/rechts verstellt Regler und Listen (`src/ui/padnav.js`). LB/RB wechseln Werkzeuge. Hilfe-Tabelle in den Einstellungen.
+- **Fotomodus (P)** (`src/systems/photo.js`): freie Kamera bis 30 m um die Figur, nie unter Boden oder Wasser. Tageszeit, sechs Filter (Schwarzweiß, Sepia, Cyanotypie, Abendlicht, Tuschezeichnung), Tiefenschärfe mit Fokus und Blende (eigener Tiefen-Durchgang, nur im Fotomodus aktiv), Belichtung, Brennweite, Neigung, Figur ein/aus. Enter speichert ein PNG. Beim Verlassen wird alles zurückgesetzt.
+- **Barrierefreiheit komplett**: Untertitel in drei Größen und mit drei Hintergründen, Formen zusätzlich zur Farbe im Kompass, „Keine Blitze“ (ruhiges Leuchten statt Blitz, kein Blitzstrahl, kein Wackeln), Warnung vor der ersten Fahrt in die Sturmnacht, „Zeitkritische Rätsel langsamer“ gilt jetzt auch für den Blitz-Rhythmus (vorher nur Tanzwald).
+- **Neues Spiel+ „Die zweite Karte“** (`src/systems/ngplus.js`): im Titel, sobald ein Ende erreicht ist. Werkzeuge, Ausbauten, Muschelhorn, Enden und Sternbilder bleiben, alles andere beginnt neu. Tageshimmel (blauer, klarer, weniger Dunst), Nächte vergehen viermal so schnell. In jeder Region stehen die Vermessungspunkte neben einem anderen Leuchtfeuer, der alte Ort wird zur neuen Peilmarke. 16 Tagesfunde (zwei je Region), im Tagebuch unter Funde. Am Ende ein kurzes Gespräch mit Mira mit drei Antworten.
+- **Spielstand als Datei**: sichern im Pausenmenü, laden im Titel. Prüft Format und Version.
+- **Leistung**: kleine Einzelteile (Bewohner, Sammelsachen, Leuchtpunkte, bewegliche Kleinteile unter 6 m) werden ab etwa 110 m (je nach Stufe 77 bis 176 m, größere Teile weiter) nicht mehr gezeichnet, auch nicht im Schatten. Beim Vermessen, im Fotomodus und bei Sternbildern gilt die vierfache Weite. Umsetzung über Render-Ebenen, die Spiellogik merkt davon nichts.
+- **Balancing**: Schlafsand-Rechnung geprüft (siehe unten). Keine Preisänderung nötig.
+- Epilog-Bilder ohne Anzeige-Reste (Region 1 neu aufgenommen, Region 2 anderes Bild).
+- README neu als Spielseite mit Bildern, Entwicklungsgeschichte nach `docs/ENTWICKLUNG.md`, Leistungstabelle `docs/leistung.md`, `.nojekyll` für GitHub Pages. Version 1.0.0.
+
+### Leistung (Draw-Calls am Steg, Stufe Hoch)
+
+| Region | vorher | nachher |
+|---|---|---|
+| Leuchtturm-Insel | 392 | 364 |
+| Weiden | 580 | 396 |
+| Hafenstadt | 554 | 486 |
+| Tanzwald | 700 | 571 |
+| Papierwüste | 505 | 434 |
+| Haus am Deich | 516 | 384 |
+| Sturmnacht | 445 | 353 |
+| Wartezimmer | 505 | 491 |
+| Unterseite | 364 | 326 |
+
+Stufe Niedrig: jetzt 127 bis 168 Draw-Calls (vorher bis 469). Alle Werte in `docs/leistung.md`.
+
+### Balancing: Schlafsand
+
+- Häufchen je Region: 39 bis 54, zusammen 353.
+- Geheimnisse für Laterne, Faden und Radiergummi: je 10, dazu Nebenaufgaben (8 bis 15), Kartenblätter (je 10), Strandgut jede Nacht.
+- Grob kumuliert: nach Region 1 etwa 70, nach Region 4 etwa 290, nach Region 6 etwa 440, am Ende über 570.
+- Alle zwölf Ausbauten kosten zusammen 475. Die teuersten (Glockenspiel 55, Signalmast 60) werden damit etwa ab Region 6 bis 7 bezahlbar. Das passt zum Zweck (Schnellreise kurz vor dem Finale). Keine Änderung.
+
+### Tests
+
+- `tools/phase9_bot.py`: 65 von 65 Prüfungen bestanden. Tastenbelegung (auch per Menü), simuliertes Gamepad in Spiel, Menü und Gespräch, Fotomodus mit echtem PNG-Download, Barrierefreiheit (Untertitel, Formen, Blitz-Warnung, keine Blitze, langsamer), Spielstand-Datei hin und zurück, Neues Spiel+ in allen acht Regionen (versetzte Punkte vermessbar, alle 16 Tagesfunde), Ende im Neuen Spiel+ und Gespräch mit Mira.
+- `tools/durchgang.py`: Leistung aller Regionen auf allen vier Stufen.
+- phase1_bot bis phase8_bot und Sackgassen-Test (jetzt mit Lampenraum und Hotel): alle bestanden. phase5_bot hatte wieder den Zeitfehler an der kleinen Tür; die Prüfung wartet jetzt länger, im zweiten Lauf bestanden.
+
+### Risiken
+
+- Draw-Calls auf Hoch liegen in Tanzwald, Hafenstadt, Wartezimmer und Papierwüste über dem Ziel 400 (434 bis 571). Im Tanzwald liegen auch die Dreiecke über 3 Mio. (4,2 Mio.). Für eine RX 5700 unkritisch, echte Bildraten fehlen weiter.
+- Das Gamepad ist nur simuliert getestet, nicht mit einem echten Xbox-Controller.
+- Versetzte Vermessungspunkte im Neuen Spiel+ stehen auf ebenem, freiem Boden neben einem Leuchtfeuer. Ob jeder davon zu Fuß bequem erreichbar ist, prüft der Bot nicht (er setzt die Figur hin).
+- Die Tiefenschärfe im Fotomodus zeichnet die Szene ein zweites Mal. Auf schwachen Rechnern ruckelt der Fotomodus mit Tiefenschärfe.
+- Veröffentlichung offen: Das Repo RexJonas333/nachtrand2 gibt es noch nicht.
+
+## Veröffentlichung (offen)
+
+1. Leeres, öffentliches Repo `RexJonas333/nachtrand2` auf GitHub anlegen (ohne README, ohne Lizenz).
+2. „fertig“ schreiben. Dann wird der Stand hochgeladen und GitHub Pages (Branch `main`, Ordner `/`) eingeschaltet.
+3. Adresse danach: https://rexjonas333.github.io/nachtrand2/

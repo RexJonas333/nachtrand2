@@ -144,6 +144,7 @@ export class Audio {
       case 'waltzMiss': this.tone({ f: 196, type: 'triangle', dur: 0.4, gain: 0.05, slide: 0.8 }); break;
       case 'laugh': for (let i = 0; i < 6; i++) this.tone({ f: 330 + (i % 2) * 60 - i * 8, type: 'triangle', dur: 0.12, gain: 0.035, delay: 0.15 + i * 0.13, attack: 0.02, rev: 0.4 }); break;
       case 'tick': this.tone({ f: 1320, dur: 0.05, gain: 0.04, type: 'triangle' }); break;
+      case 'shutter': this.burst({ type: 'highpass', f: 2400, dur: 0.035, gain: 0.08 }); this.burst({ type: 'bandpass', f: 1400, q: 2, dur: 0.05, gain: 0.06, delay: 0.07 }); break;
       case 'print': this.tone({ f: 70, type: 'triangle', dur: 0.3, gain: 0.3, slide: 0.6 }); this.burst({ type: 'lowpass', f: 500, dur: 0.25, gain: 0.25 }); for (let i = 0; i < 5; i++) this.burst({ type: 'bandpass', f: 2600 + r() * 900, q: 6, dur: 0.04, gain: 0.07, delay: 0.25 + i * 0.07 }); this.tone({ f: 1760, dur: 0.6, gain: 0.03, delay: 0.65, rev: 0.6 }); break;
       case 'inkFill': for (let i = 0; i < 4; i++) this.tone({ f: 220 + i * 60, dur: 0.25, gain: 0.05, delay: i * 0.08, slide: 1.5 }); this.burst({ type: 'lowpass', f: 400, dur: 0.5, gain: 0.12 }); break;
       case 'typeRun': for (let i = 0; i < 14; i++) this.burst({ type: 'bandpass', f: 2200 + r() * 1200, q: 5, dur: 0.035, gain: 0.06, delay: i * 0.09 + r() * 0.03 }); this.tone({ f: 1975, dur: 0.8, gain: 0.03, delay: 1.35, rev: 0.6 }); break;

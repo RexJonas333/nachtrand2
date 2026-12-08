@@ -167,7 +167,9 @@ export function buildBeacon(R, { id, name, x, z }) {
 }
 
 // ------------------------------------------------------------------ Vermessungspunkt (Theodolit auf Säule)
-export function buildSurvey(R, { id, name, x, z, y, radius = 110, landmarks, pillar = true }) {
+export function buildSurvey(R, { id, name, x, z, y, radius = 110, landmarks, pillar = true, ng = false }) {
+  // Neues Spiel+: Vermessungspunkte werden nach dem Aufbau versetzt (systems/ngplus.js)
+  if (!ng && R.G.ngPlus && !R.scene) { (R._ngSurveys ||= []).push({ id, name, x, z, y, radius, landmarks, pillar }); return null; }
   const gy = y ?? R.ground(x, z);
   if (pillar) {
     const pil = new THREE.CylinderGeometry(0.28, 0.36, 1.15, 8); pil.translate(x, gy + 0.575, z);
@@ -269,6 +271,7 @@ export function buildSand(R, { id, x, z, amount = 3 }) {
   m.position.set(x, y + 0.06, z);
   const s = R.sprite(V3(x, y + 0.25, z), 0.7, 0xb0a0ff, 0.4);
   const taken = () => !!R.save.sand?.[id];
+  R.sandTotal = (R.sandTotal || 0) + amount;
   R.interact({ id: 'sand_' + id, pos: V3(x, y + 0.3, z), radius: 1.4, enabled: () => !taken(), label: () => 'Schlafsand einsammeln', action: g => g.takeSand(R, id, amount) });
   R.updaters.push((dt, t) => { const v = !taken(); m.visible = s.visible = v; if (v) s.material.opacity = 0.25 + 0.15 * Math.sin(t * 3 + x); });
 }

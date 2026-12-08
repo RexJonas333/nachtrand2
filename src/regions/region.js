@@ -76,9 +76,11 @@ export class Region {
     progress(0.86, 'Bauten werden errichtet …');
     await frame();
     this.populate();
+    g.ngp?.decorate(this);
     restorePrints(this);
     this.buildGlows();
     this.mergeStatic();
+    this.setupCull();
     this.collision.add(this.vegetation.colliders);
     this.collision.add(this.colliders);
     g.pipeline.noAO.length = 0;
@@ -197,6 +199,38 @@ export class Region {
     this.mergeInfo = { merged, removed, moving: moving.size, local };
   }
   dyn(o) { o.userData.dyn = true; return o; }
+
+  // Leistung: kleine Einzelteile (Bewohner, Sammelsachen, Leuchtpunkte, bewegliche Kleinteile) werden ab einer
+  // Entfernung nicht mehr gezeichnet, auch nicht im Schatten. Über Ebenen statt .visible, damit Updater nichts davon merken.
+  setupCull() {
+    const list = [], ws = new THREE.Vector3(), sc = new THREE.Vector3();
+    this.group.updateMatrixWorld(true);
+    this.group.traverse(o => {
+      if (!(o.isMesh || o.isSprite || o.isPoints) || o.name === 'static' || o.isInstancedMesh || o.frustumCulled === false || o.userData.noCull) return;
+      let r = 0.5;
+      if (o.geometry) { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); r = o.geometry.boundingSphere?.radius ?? 0.5; }
+      o.matrixWorld.decompose(ws, new THREE.Quaternion(), sc);
+      r *= Math.max(sc.x, sc.y, sc.z);
+      if (o.isSprite) r = Math.max(r, 0.3);
+      if (r > 6) return;
+      list.push({ o, r, far: false });
+    });
+    this.cullList = list; this.cullFrame = 0; this.cullCount = 0;
+  }
+  updateCull(cam, base) {
+    const L = this.cullList; if (!L || !L.length) return;
+    if (++this.cullFrame % 5) return;
+    const cx = cam.position.x, cy = cam.position.y, cz = cam.position.z;
+    let n = 0;
+    for (const c of L) {
+      const e = c.o.matrixWorld.elements, dx = e[12] - cx, dy = e[13] - cy, dz = e[14] - cz;
+      const lim = base * Math.min(2.5, Math.max(0.6, c.r / 0.8));
+      const far = dx * dx + dy * dy + dz * dz > lim * lim;
+      if (far !== c.far) { c.far = far; c.o.layers.mask = far ? 1 << 5 : 1; }
+      if (far) n++;
+    }
+    this.cullCount = n;
+  }
 
   populate() {}       // in den Regionen überschrieben
   onEnter() {}        // nach dem Laden, wenn die Figur steht

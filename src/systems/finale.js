@@ -101,6 +101,7 @@ export class Finale {
     g.player.position.y = g.region.floorY + 0.02;
     g.state = 'cine'; g.player.frozen = true; g.hud.show(false);
     await this.worldScene(e);
+    if (S.ngPlus) { await this.miraTalk(); g.state = 'cine'; g.player.frozen = true; g.hud.show(false); }
     this.stage = 'epilog';
     await this.epilog();
     this.stage = 'credits';
@@ -244,6 +245,24 @@ export class Finale {
     }
     await this.cine(4, view);
     this.freeLook = false;
+  }
+  // Neues Spiel+: am Ende ein kurzes Gespräch mit Mira
+  async miraTalk() {
+    const g = this.g, S = this.S, R = g.region;
+    if (this.fast) { S.flags.miraTalk = true; return; }
+    if (R?.miraModel) R.miraModel.head.rotation.x = 0;
+    await g.dialogue.run(async d => {
+      await d.say('', '(Die junge Frau im Sessel ist wach. Sie sieht nicht zum Bett. Sie sieht dich an, als wärst du schon die ganze Zeit da gewesen.)');
+      await d.say('Mira', 'Du bist noch da.', { voice: 'high' });
+      await d.say('Mira', 'Ich hab die Karte zweimal gezeichnet. Einmal nachts, einmal bei Tag. Bei Tag sieht man mehr. Nachts sieht man, was leuchtet.', { voice: 'high' });
+      const c = await d.choose(['Was davon war echt?', 'Kommst du wieder her?', 'Danke.']);
+      if (c === 0) await d.say('Mira', 'Die Inseln nicht. Aber dass sie meinen Namen gesagt hat, das schon. Manchmal reicht ein Name.', { voice: 'high' });
+      if (c === 1) await d.say('Mira', 'Jeden Sonntag. Sie erkennt mich nicht immer. Ich bring trotzdem den Bleistift mit.', { voice: 'high' });
+      if (c === 2) await d.say('Mira', 'Wofür? Du hast doch die ganze Arbeit gemacht. (Sie lacht leise.) Na gut. Gern.', { voice: 'high' });
+      await d.say('Mira', 'Ich glaube, sie hat die Karte gar nicht für sich gezeichnet. Sondern damit jemand den Weg zurück findet.', { voice: 'high' });
+      await d.say('', '(Sie steckt den Bleistift ein. Draußen singt eine Amsel.)');
+    });
+    S.flags.miraTalk = true;
   }
   // freie Kopfbewegung in der echten Welt (vom Spiel jedes Bild aufgerufen)
   update(dt) {
